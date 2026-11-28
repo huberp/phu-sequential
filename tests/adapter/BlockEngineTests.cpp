@@ -10,6 +10,7 @@
 #include "support/AllocationGuard.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -46,6 +47,10 @@ TEST_CASE("BlockEngine: startup input timing versus later chord boundary across 
     const int inputOffset = GENERATE(0, 1, 2);
     const double ppqAheadSamples = GENERATE(-0.4, 0.0, 0.4);
     CAPTURE(inputOffset, ppqAheadSamples);
+    // D-63: a negative fractional PPQ reaches beat zero on sample 1, not sample 0.
+    const int anchorSample = ppqAheadSamples < 0.0 ? 1 : 0;
+    const bool initialStepPlays = inputOffset <= anchorSample + 1;
+    const int initialOnSample = std::max(inputOffset, anchorSample);
 
     auto config = defaultSequencerConfiguration();
     for (auto& lane : config.lanes) {
@@ -97,11 +102,11 @@ TEST_CASE("BlockEngine: startup input timing versus later chord boundary across 
             if (firstOn[lane] < 0) {
                 firstOn[lane] = absolute;
             }
-            if (absolute == inputOffset && inputOffset <= 1) {
+            if (absolute == initialOnSample && initialStepPlays) {
                 ++startOns[lane];
                 CHECK(message.getNoteNumber() == 38 - 12 * static_cast<int>(lane));
             }
-            if (absolute == boundarySample) {
+            if (absolute == boundarySample + anchorSample) {
                 ++boundaryOns[lane];
                 CHECK(message.getNoteNumber() == 36 - 12 * static_cast<int>(lane));
             }
@@ -110,9 +115,9 @@ TEST_CASE("BlockEngine: startup input timing versus later chord boundary across 
 
     for (std::size_t lane = 0; lane < firstOn.size(); ++lane) {
         CAPTURE(lane);
-        CHECK(startOns[lane] == (inputOffset <= 1 ? 1 : 0));
+        CHECK(startOns[lane] == (initialStepPlays ? 1 : 0));
         CHECK(boundaryOns[lane] == 1);
-        CHECK(firstOn[lane] == (inputOffset <= 1 ? inputOffset : (lane == 0 ? 6000 : 12000)));
+        CHECK(firstOn[lane] == (initialStepPlays ? initialOnSample : (lane == 0 ? 6000 : 12000) + anchorSample));
     }
 }
 
@@ -726,4 +731,109 @@ TEST_CASE("BlockEngine: host loop wrap meets a chord that arrives one sample aft
         secondStepPlayed = secondStepPlayed || (event.on && event.sample == secondStep && event.pitch == chords[0]);
     }
     CHECK(secondStepPlayed);
+}
+
+TEST_CASE("BlockEngine: on-grid chords preserve half-note text-grid bar starts",
+          "[BlockEngine][REQ-4][half-note-chords][negative-preroll]") {
+    const double bpm = GENERATE(120.0, 121.0);
+    const int blockSize = GENERATE(480, 4096);
+    const int startupDelay = GENERATE(0, 1);
+    const int prerollSamples = GENERATE(0, 64, 960);
+    const int followIndex = GENERATE(2, 3);
+    CAPTURE(bpm, blockSize, startupDelay, prerollSamples, followIndex);
+    const double spb = sampleRate * 60.0 / bpm;
+    const auto atBeat = [spb, prerollSamples](double beat) {
+        return prerollSamples + static_cast<std::int64_t>(std::ceil(beat * spb - 1.0e-6));
+    };
+
+    auto config = defaultSequencerConfiguration();
+    for (auto& lane : config.lanes) {
+        lane.mute = true;
+    }
+    auto& lane = config.lanes[5];
+    lane.mute = false;
+    lane.followIndex = followIndex;
+    lane.outputChannel = 12;
+    lane.gatePercent = 103;
+    lane.timingSource = TimingSource::textGrid;
+    lane.stepCount = 7;  // Inactive Base setting from the pictured lane.
+    lane.subdivision = Subdivision::dotted;
+    const auto grid = parseTextGrid("1/2, 1/8, 1/8, 1/16, 1/16, 1/16, 1/32, 1/32");
+    REQUIRE(grid.isValid());
+    PatternSnapshot patterns;
+    patterns.lanes[5].appliedTextGrid = *grid.grid;
+
+    struct Event { std::int64_t sample; bool on; int pitch; };
+    std::vector<Event> input;
+    // Bitwig trace 2026-11-28: initial PPQ = -64 / 24000, chord Ons at sample 65.
+    for (const int pitch : {69, 67, 62, 50}) {
+        input.push_back({atBeat(0.0) + startupDelay, true, pitch});
+    }
+    // G3 becomes F3 halfway through bar 2; D2/D3/A3 remain held.
+    input.push_back({atBeat(6.0), false, 67});
+    input.push_back({atBeat(6.0), true, 65});
+    for (const int pitch : {69, 62, 50, 65}) {
+        input.push_back({atBeat(8.0), false, pitch});
+    }
+    for (const int pitch : {67, 64, 60, 48}) {
+        input.push_back({atBeat(8.0), true, pitch});
+    }
+
+    BlockEngine engine;
+    engine.prepare();
+    engine.core().setPatterns(patterns);
+    std::vector<Event> output;
+    for (std::int64_t cursor = 0; cursor < atBeat(16.0); cursor += blockSize) {
+        const int length = static_cast<int>(std::min<std::int64_t>(blockSize, atBeat(16.0) - cursor));
+        juce::MidiBuffer midi;
+        for (const auto& event : input) {
+            if (event.sample >= cursor && event.sample < cursor + length) {
+                midi.addEvent(event.on
+                                  ? juce::MidiMessage::noteOn(1, event.pitch, static_cast<juce::uint8>(100))
+                                  : juce::MidiMessage::noteOff(1, event.pitch),
+                              static_cast<int>(event.sample - cursor));
+            }
+        }
+        auto info = transportAt(static_cast<double>(cursor - prerollSamples) / spb);
+        info.tempoBeatsPerMinute = bpm;
+        engine.process(midi, length, info, sampleRate, false, config);
+        for (const auto metadata : midi) {
+            const auto message = metadata.getMessage();
+            if (message.isNoteOnOrOff() && message.getChannel() == 12) {
+                output.push_back({cursor + metadata.samplePosition, message.isNoteOn(), message.getNoteNumber()});
+            }
+        }
+    }
+
+    constexpr std::array<double, 8> starts{0.0, 2.0, 2.5, 3.0, 3.25, 3.5, 3.75, 3.875};
+    std::vector<Event> onsets;
+    for (const auto& event : output) {
+        if (event.on) {
+            onsets.push_back(event);
+        }
+    }
+    REQUIRE(onsets.size() == 32);
+    for (int bar = 0; bar < 4; ++bar) {
+        for (std::size_t step = 0; step < starts.size(); ++step) {
+            const double beat = bar * 4.0 + starts[step];
+            const auto index = static_cast<std::size_t>(bar) * starts.size() + step;
+            const int delay = beat == 0.0 ? startupDelay : 0;
+            CHECK(onsets[index].sample == atBeat(beat) + delay);
+            const int expectedPitch = followIndex == 2
+                ? (beat < 6.0 ? 67 : beat < 8.0 ? 65 : 64)
+                : (beat < 8.0 ? 69 : 67);
+            CHECK(onsets[index].pitch == expectedPitch);
+        }
+        const auto& halfNote = onsets[static_cast<std::size_t>(bar) * starts.size()];
+        const auto onset = std::find_if(output.begin(), output.end(), [&halfNote](const Event& event) {
+            return event.on && event.pitch == halfNote.pitch && event.sample == halfNote.sample;
+        });
+        REQUIRE(onset != output.end());
+        const auto end = std::find_if(onset + 1, output.end(), [&halfNote](const Event& event) {
+            return !event.on && event.pitch == halfNote.pitch;
+        });
+        REQUIRE(end != output.end());
+        CHECK(end->sample >= atBeat(bar * 4.0 + 2.0));
+    }
+    CHECK(engine.droppedOutputEventsTotal() == 0);
 }

@@ -242,6 +242,8 @@ phu-sequential is a MIDI effect: put it **before** the instrument that should pl
 
 - The lanes are locked to the host's musical position (beats). There is no internal clock.
 - **Start:** every lane starts at step 1 when the transport starts.
+- If the host starts before beat zero (negative musical position/pre-roll), lanes wait for beat zero
+  before step 1. This keeps the pattern aligned with the song rather than the pre-roll buffer.
 - **Stop:** all generated notes receive a Note-Off immediately.
 - Lanes are free-running: rests, missing chord notes or mute do not stop or reset the lane's
   position. Lanes with different lengths drift against each other and realign musically

@@ -648,6 +648,23 @@ TEST_CASE("LaneEngine: resynchronize derives the next step from the playhead per
     CHECK(fixture.engine.nextTimelineBeat() == Catch::Approx(3.0));  // step 2 starts at 2.0 (< 2.3): skipped
 }
 
+TEST_CASE("LaneEngine: a bypassed negative startup anchors resumption to beat zero",
+          "[M14][REQ-10-17][REQ-21-4]") {
+    LaneFixture fixture;
+    const auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
+    const LanePattern pattern;
+    fixture.updateSettings(params, pattern);
+    fixture.engine.anchorTransportStart(-0.125);
+
+    auto ctx = fixture.context();
+    fixture.engine.resynchronize(0.25, 0, false, ctx);
+    CHECK(fixture.engine.nextTimelineBeat() == Catch::Approx(1.0));
+    fixture.setHeldNote(fixture.chordInputChannel, 60, 100);
+    fixture.runUntil(1.0);
+    REQUIRE(fixture.output.size() == 1);
+    CHECK(fixture.output.events()[0].kind == MidiEventKind::noteOn);
+}
+
 TEST_CASE("LaneEngine: resynchronize releases lane voices at the given offset when requested",
           "[M14][REQ-10-6]") {
     LaneFixture fixture;
