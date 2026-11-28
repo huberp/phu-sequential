@@ -134,6 +134,8 @@ bool LaneEngine::resynchronizeRequested() const noexcept {
 }
 
 void LaneEngine::anchorTransportStart(Beats playheadBeat) noexcept {
+    // Negative PPQ is host pre-roll, not the musical start of the pattern (D-63).
+    playheadBeat = std::max(playheadBeat, Beats{0});
     phaseOffsetBeat_ = playheadBeat;
     running_ = false;
     rendezvousPending_ = false;
@@ -143,12 +145,9 @@ void LaneEngine::anchorTransportStart(Beats playheadBeat) noexcept {
 }
 
 void LaneEngine::startTransport(Beats playheadBeat) noexcept {
-    phaseOffsetBeat_ = playheadBeat;
+    anchorTransportStart(playheadBeat);
     running_ = true;
     rendezvousPending_ = true;
-    rendezvousDeferred_ = false;
-    nextStepStart_ = NextStepStart{playheadBeat, 0, 0};
-    currentStepIndex_ = -1;
     resynchronizeRequested_ = false;
 }
 
