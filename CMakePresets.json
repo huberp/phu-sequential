@@ -266,33 +266,39 @@
     {
       "name": "macos-arm64-release-build",
       "displayName": "Build macOS ARM64 VST3+AU Release",
-      "configurePreset": "macos-arm64-release"
+      "configurePreset": "macos-arm64-release",
+      "configuration": "Release"
     },
     {
       "name": "macos-arm64-debug-build",
       "displayName": "Build macOS ARM64 VST3+AU Debug",
-      "configurePreset": "macos-arm64-debug"
+      "configurePreset": "macos-arm64-debug",
+      "configuration": "Debug"
     },
     {
       "name": "macos-x64-release-build",
       "displayName": "Build macOS x86_64 VST3+AU Release",
-      "configurePreset": "macos-x64-release"
+      "configurePreset": "macos-x64-release",
+      "configuration": "Release"
     },
     {
       "name": "macos-x64-debug-build",
       "displayName": "Build macOS x86_64 VST3+AU Debug",
-      "configurePreset": "macos-x64-debug"
+      "configurePreset": "macos-x64-debug",
+      "configuration": "Debug"
     },
     {
       "name": "macos-arm64-release-build-vst3",
       "displayName": "Build macOS ARM64 VST3 only (Release)",
       "configurePreset": "macos-arm64-release",
+      "configuration": "Release",
       "targets": ["phu-sequential_VST3"]
     },
     {
       "name": "macos-arm64-release-build-au",
       "displayName": "Build macOS ARM64 AU only (Release)",
       "configurePreset": "macos-arm64-release",
+      "configuration": "Release",
       "targets": ["phu-sequential_AU"]
     },
 

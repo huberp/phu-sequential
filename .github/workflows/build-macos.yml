@@ -64,7 +64,7 @@ jobs:
       - name: Run Tests
         run: |
           BUILD_DIR="build/macos-${{ inputs.arch == 'x64' && 'x64' || 'arm64' }}-release"
-          cd "$BUILD_DIR" && ctest --output-on-failure
+          ctest --test-dir "$BUILD_DIR" -C Release --output-on-failure --no-tests=error
 
       - name: Download pluginval
         if: ${{ inputs.run-pluginval }}
@@ -81,11 +81,10 @@ jobs:
           set +e
 
           BUILD_PRESET_DIR="build/macos-${{ inputs.arch == 'x64' && 'x64' || 'arm64' }}-release"
-          VST3_PATH=$(find "$BUILD_PRESET_DIR" \
-            -name "*.vst3" -type d | head -n 1)
+          VST3_PATH="$BUILD_PRESET_DIR/src/phu-sequential_artefacts/Release/VST3/phu-sequential.vst3"
 
-          if [ -z "$VST3_PATH" ]; then
-            echo "ERROR: VST3 plugin not found!"
+          if [ ! -d "$VST3_PATH" ]; then
+            echo "ERROR: Release VST3 plugin not found at $VST3_PATH"
             echo "validation_status=no_plugin" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -175,11 +174,11 @@ jobs:
           mkdir -p dist staging
 
           BUILD_PRESET_DIR="build/macos-${ARCH}-release"
-          VST3_PATH=$(find "$BUILD_PRESET_DIR" -name "*.vst3" -type d | head -n 1)
-          AU_PATH=$(find "$BUILD_PRESET_DIR" -name "*.component" -type d | head -n 1)
+          VST3_PATH="$BUILD_PRESET_DIR/src/phu-sequential_artefacts/Release/VST3/phu-sequential.vst3"
+          AU_PATH="$BUILD_PRESET_DIR/src/phu-sequential_artefacts/Release/AU/phu-sequential.component"
 
-          if [ -z "$VST3_PATH" ] || [ -z "$AU_PATH" ]; then
-            echo "ERROR: VST3 and/or AU bundle not found in $BUILD_PRESET_DIR"
+          if [ ! -d "$VST3_PATH" ] || [ ! -d "$AU_PATH" ]; then
+            echo "ERROR: Release VST3 and/or AU bundle not found in $BUILD_PRESET_DIR"
             exit 1
           fi
 

@@ -1,3 +1,6 @@
+add_test(NAME MacOSBuildPresetConfigurations
+    COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/MacOSBuildPresetsTests.cmake")
+
 add_executable(SequentialCoreTests
     support/AllocationGuard.cpp
     support/ScenarioRunner.cpp
