@@ -59,7 +59,7 @@ jobs:
       - name: Build
         run: |
           PRESET="macos-${{ inputs.arch == 'x64' && 'x64' || 'arm64' }}-release-build"
-          cmake --build --preset "$PRESET"
+          cmake --build --parallel --preset "$PRESET"
 
       - name: Run Tests
         run: |
