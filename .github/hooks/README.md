@@ -12,51 +12,38 @@ To improve token efficiency and AI agent effectiveness by:
 ## Hooks Configured
 
 ### 1. `sessionStart` Hook
-- **Script**: `scripts/inject-docs.sh`
+- **Scripts**: `scripts/inject-docs.sh` (Bash), `scripts/inject-docs.ps1` (Windows PowerShell)
 - **Trigger**: At the start of every Copilot session
-- **Action**: Injects the Table of Contents from the specification and the module map (quick reference for modules M01–M24)
-- **Output**: ~11.7 KB of navigation context (spec TOC + module-map + navigation notes)
+- **Action**: Injects the Table of Contents from the specification and the module map (quick reference for modules M01–M28)
+- **Output**: Specification TOC, module map and navigation hints
 
-### 2. `userPromptSubmitted` Hook  
-- **Script**: `scripts/inject-contextual-docs.sh`
-- **Trigger**: When user submits a prompt
+### 2. `userPromptTransformed` Hook
+- **Scripts**: `scripts/inject-contextual-docs.sh` (Bash), `scripts/inject-contextual-docs.ps1` (Windows PowerShell)
+- **Trigger**: After a submitted prompt is transformed for the model
 - **Action**: Dynamically injects relevant documentation based on whole-word keyword matching in the prompt
-- **Output**: Documentation sections matching the user's query (up to 8000 bytes); empty object when nothing matches
-- **Behavior**: Matches keywords to architecture sections (M01–M24, threading, build, test, design decisions) and specific spec documents (sequencer, timing, steps, velocity, voice, transport)
+- **Output**: The unchanged transformed prompt plus matching module-map rows and documentation pointers (up to 8000 characters); empty object when nothing matches
+- **Behavior**: Matches keywords to architecture sections (M01–M28, threading, build, test, design decisions) and specific spec documents
+- **Persistence**: The augmented model-facing prompt is saved in session history and replayed on resume.
 
 ## Keyword Mapping
 
-The `inject-contextual-docs.sh` script maps keywords to specific documentation files:
+The shared routing map in `scripts/contextual-doc-topics.tsv` is the single source of
+truth for topic patterns, documentation paths and injected hints. Both platform
+scripts read it; module IDs M01-M28 are matched separately against `docs/module-map.md`.
 
-| Keywords | Documentation File |
-|----------|-------------------|
-| sequencer, lane, lanes | spec/03-sequencer-lanes.md |
-| timing | spec/04-timing.md |
-| step, steps | spec/05-steps.md |
-| velocity | spec/06-velocity.md |
-| voice | spec/08-voice-management.md |
-| transport | spec/09-transport.md |
-| M01-M11, M18 | docs/architecture/03-sequencing-modules.md |
-| M12-M17 | docs/architecture/04-arpeggiator-modules.md |
-| M19-M24, juce, adapter | docs/architecture/06-juce-adapter.md |
-| threading | docs/architecture/07-threading.md |
-| build, cmake, ci | docs/architecture/08-build-decisions.md |
-| test | docs/architecture/11-testing-architecture.md |
-| design decision | docs/architecture/10-design-decisions.md |
+## Injection Scope
 
-## Token Savings
-
-| Scenario | Without Hooks | With Hooks | Savings |
-|----------|---------------|------------|---------|
-| Session start | ~195KB (full docs) | ~11.7KB (spec TOC + module-map) | 94% |
-| Specific prompt (e.g., sequencer) | ~25KB (full spec) | ~8KB (capped specific files) | 68% |
-| Module question (e.g., M01) | ~170KB (full arch) | Pointer to module-map row + architecture section | 79%+ |
+| Hook result | Injected context |
+|---|---|
+| Session start | Specification TOC, module map and navigation hints |
+| Matching prompt | Matching module-map rows and file pointers, capped at 8000 characters |
+| No matching topic | `{}` (no additional context) |
 
 ## Requirements
 
-- `jq` must be installed on the system
-- Hooks configuration file must be on the default branch
-- For cloud agents: hooks run in Linux sandbox at `/workspace`
+- Bash hooks require `jq`; local Windows hooks require PowerShell 7 or later (`pwsh`).
+- Cloud agents load repository hooks from the default branch and run in Linux at `/workspace`.
+- Local Copilot sessions can use uncommitted repository-level hook configuration.
 
 ## Testing
 
@@ -66,23 +53,34 @@ Test locally with Copilot CLI:
 # Test sessionStart hook
 echo '{}' | ./scripts/inject-docs.sh | jq .
 
-# Test userPromptSubmitted hook with a prompt
-echo '{"prompt": "How do sequencer lanes work?"}' | ./scripts/inject-contextual-docs.sh | jq .
+# Test userPromptTransformed hook with a prompt
+echo '{"prompt": "How do sequencer lanes work?", "transformedPrompt": "How do sequencer lanes work?"}' | ./scripts/inject-contextual-docs.sh | jq .
+
+# Test the hooks on Windows with PowerShell 7
+pwsh -NoLogo -NoProfile -NonInteractive -File ./scripts/inject-docs.ps1 | ConvertFrom-Json
+'{"prompt":"How do solo and mute work?","transformedPrompt":"How do solo and mute work?"}' | pwsh -NoLogo -NoProfile -NonInteractive -File ./scripts/inject-contextual-docs.ps1 | ConvertFrom-Json
 ```
+
+For regression checks, run `pwsh -NoProfile -File ./tests/hooks/ContextualDocHooksTests.ps1`
+and, with Bash and `jq` available, repeat with `-Platform Bash`.
 
 ## Cloud Agent Compatibility
 
-✅ Both hooks are fully compatible with GitHub Copilot Cloud Agents:
-- Run in the ephemeral Linux sandbox
-- Access files from `/workspace` (cloned repository)
-- Only `bash` field is honored (not `powershell`)
-- Output limit: 10 MiB per hook
+Cloud agents use the `bash` configuration field and run in an ephemeral Linux sandbox.
+The hooks reference documents `userPromptTransformed` as firing for cloud agents;
+verify its output is consumed in the target cloud environment before relying on it.
+
+On local Windows, Copilot CLI selects the `powershell` field. The scripts use `pwsh`
+and do not require `jq` on that platform. Runtime integration has not been verified.
 
 ## Files
 
 - `.github/hooks/doc-injection.json` - Hook configuration
 - `scripts/inject-docs.sh` - Session start injection script
+- `scripts/inject-docs.ps1` - Windows session start injection script
 - `scripts/inject-contextual-docs.sh` - Dynamic prompt-based injection script
+- `scripts/inject-contextual-docs.ps1` - Windows dynamic prompt-based injection script
+- `scripts/contextual-doc-topics.tsv` - Shared prompt-to-documentation routing rules
 
 ## References
 

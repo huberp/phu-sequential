@@ -4,12 +4,14 @@ VST3 MIDI arpeggiator sequencer (C++20, JUCE only in `src/`, Catch2 v3 tests).
 
 ## Rules for every change
 
-1. **Spec first**: [spec/README.md](../spec/README.md) is the source of truth (cited as `§n`). It wins over every other document.
-2. **Architecture**: [docs/README.md](../docs/README.md) defines layout, target names, namespaces and module interfaces (modules `M01`–`M24`).
-3. **Report deviations** from spec/architecture to the user explicitly.
+1. **Spec first**: [spec/README.md](../spec/README.md) is the source of truth (cited as `§n`). It wins over every other document. If the spec is silent on a point, follow [docs/README.md](../docs/README.md) and the design decisions (D-nn); if those are also silent, state the assumption explicitly in your response and do not edit `spec/README.md` unless asked.
+2. **Architecture**: [docs/README.md](../docs/README.md) defines layout, target names, namespaces and module interfaces (modules `M01`–`M28`).
+3. **Report deviations**: If your change deviates from the spec or architecture, state the deviation and the reason explicitly. If you notice a pre-existing deviation outside your change, mention it briefly in one line but do not fix it unless asked.
 4. **Keep docs in sync**: if you change names, interfaces or module organization, update [docs/README.md](../docs/README.md) (and `docs/module-map.md` if files/tests move) in the same commit.
 5. C++/JUCE rules (RT safety, namespaces, Catch2 pitfalls): `.github/instructions/cpp.instructions.md` (auto-applied to C++ files).
 6. All code, tests and scripts must work on every CI platform (Windows x64, Linux x64/arm64, macOS x64/arm64): CMake-native/cross-platform mechanisms only. See `.github/workflows/`.
+7. Add compact inline documentation for all public functions and classes. Add references to the relevant spec sections where applicable.
+8. Keep `scripts/contextual-doc-topics.tsv` aligned with recurring prompt topics and their documentation. Update it when adding, moving or renaming specs/architecture docs, or when recent tasks expose missing topic coverage; both contextual injection scripts consume this shared map.
 
 ## Navigate cheaply (do NOT read whole docs)
 

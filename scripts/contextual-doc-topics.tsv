@@ -1,0 +1,33 @@
+# ERE topics<TAB>repo-relative file<TAB>hint; keep patterns compatible with grep -E and .NET regex.
+solo|soloed|soloing|mute|audition|isolate|m and s	spec/03-sequencer-lanes.md	spec §4.7
+solo|soloed|soloing|mute|button|buttons|m and s	spec/13-ui.md	spec §14
+solo|soloed|soloing|mute|button|buttons|m and s	docs/architecture/06-juce-adapter.md	M23
+user[_ -]?guide|manual|usage	docs/USER_GUIDE.md	user guide
+sequencers?|lanes?|latch|channel mode|chord.follow	spec/03-sequencer-lanes.md	spec §4
+timing|grid|swing|subdivision	spec/04-timing.md	spec §5
+steps?|gate	spec/05-steps.md	spec §6
+velocity	spec/06-velocity.md	spec §7
+output routing|transpose	spec/07-output-routing.md	spec §8
+voices?|note-?offs?	spec/08-voice-management.md	spec §9
+transport	spec/09-transport.md	spec §10
+live changes?	spec/10-live-changes.md	spec §11
+parameters?|automation	spec/11-parameters.md	spec §12
+state|presets?	spec/12-state-presets.md	spec §13
+ui|editor	spec/13-ui.md	spec §14
+implementation	spec/14-implementation.md	spec §15-16
+robustness|real-?time	spec/15-robustness.md	spec §17
+testability	spec/16-testability.md	spec §18
+code style	spec/17-code-style.md	spec §19
+initial state|defaults?	spec/18-initial-state.md	spec §20
+bypass	spec/19-bypass.md	spec §21
+input processing|chords?|channel filter|pass-?through	spec/02-input-processing.md	spec §3
+arp|arpeggiator	docs/architecture/04-arpeggiator-modules.md	M12-M17
+juce|adapters?	docs/architecture/06-juce-adapter.md	M19-M24
+host trace|trace file|trace replay|missing notes|note loss	docs/architecture/06-juce-adapter.md	arch §6.8 (M28)
+threading	docs/architecture/07-threading.md	arch §7
+pch|precompiled headers?|build|cmake|ci	docs/architecture/08-build-decisions.md	arch §8
+installer|installers|packaging|wix|msi|productbuild	spec/23-installers.md	spec §25
+installer|installers|packaging|wix|msi|productbuild	docs/architecture/13-installers.md	arch §13
+tests?	docs/architecture/11-testing-architecture.md	arch §11 (rows: docs/test-matrix.md)
+design decisions?	docs/architecture/10-design-decisions.md	D-n index
+ambiguit(y|ies)	docs/architecture/12-spec-ambiguities.md	A-n
