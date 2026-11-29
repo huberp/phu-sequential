@@ -77,6 +77,9 @@ Spec: `spec/arp-spec.md` (wins on conflict). Modules `Mnn`: `docs/architecture.m
 | REQ-4.6-6 | 4.6 | After un-mute/restart: plays only if source has held note now; latch memory not restored | M14,M17 | latch; release; mute; unmute → silent; with key held → plays | #10,#11 | todo |
 | REQ-4.6-7 | 4.6 | Latch velocity: most recent followed note's velocity | M14,M09 | latch; NOn 60 vel 100; release; NOn 64 vel 40 → next step vel 40 | #10 | todo |
 | REQ-4.6-8 | 4.6 | Latch automatable | M20 | param exists | #13 | done |
+| REQ-4.7-1 | 4.7 | Normal solo click toggles membership; multiple lanes may be soloed; clicking the last solo off clears the overlay | M19 | add two lanes, remove each, verify mask and effective-muted lanes | — | done |
+| REQ-4.7-2 | 4.7 | Shift-click replaces the solo set with exactly the clicked lane | M19 | solo multiple lanes, Shift-click another and then the same lane | — | done |
+| REQ-4.7-3 | 4.7 | Solo overlays but never changes manual Mute parameters | M19,M20 | solo mask mutes non-solo lanes; manual mutes remain; empty mask restores manual state | — | done |
 
 ## §5 Timing
 
@@ -266,6 +269,7 @@ Spec: `spec/arp-spec.md` (wins on conflict). Modules `Mnn`: `docs/architecture.m
 | REQ-14-17 | 14 | Playback position indicator per lane | M23 | `currentStepIndex` → x; hidden if out of range (arch §4.9) | #15 | todo |
 | REQ-14-18 | 14 | Text grid editable regardless of source; invalid shown red | M23 | edit while BT active; invalid marked | #15 | todo |
 | REQ-14-19 | 14 | Text Grid active: Base Timing, Subdivision, Swing, Step Count disabled | M23 | enabled flags | #15 | todo |
+| REQ-14-20 | 14 | Solo button matches Mute in size, is yellow-orange, and is adjacent to Mute | M23 | automated bounds/color assertions | — | done |
 
 ## §15–§17 Implementation, architecture, real time
 

@@ -10,15 +10,21 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <cstdint>
+#include <functional>
+
 namespace phu::plugin::editor {
 
 // One lane: sidebar + control strip | text grid field above the step display; lane number badge in lane color. [MT]
 class LaneRow final : public juce::Component {
 public:
-    LaneRow(juce::AudioProcessorValueTreeState&, LaneEditHistory&, int laneIndex);
+    // Creates a lane row with a callback for its transient solo control (spec sec. 4.7).
+    LaneRow(juce::AudioProcessorValueTreeState&, LaneEditHistory&, int laneIndex,
+            LaneControlStrip::SoloClickHandler);
 
+    // Updates the visual mute and solo states from the current parameters and solo mask.
     void update(const arpeggiator::LaneParameters&, const arpeggiator::LaneDocument&,
-                const arpeggiator::LaneDisplayGeometry&);
+                const arpeggiator::LaneDisplayGeometry&, std::uint32_t soloMask);
     void setScrollOffset(int pixels) { stepDisplay_.setScrollOffset(pixels); }
     void setCurrentStep(int stepIndex) { stepDisplay_.setCurrentStep(stepIndex); }
 

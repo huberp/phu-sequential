@@ -34,16 +34,20 @@ ParameterReader::ParameterReader(juce::AudioProcessorValueTreeState& apvts)
     }
 }
 
-arpeggiator::ParameterSnapshot ParameterReader::read() const noexcept
+arpeggiator::ParameterSnapshot ParameterReader::read(std::uint32_t soloMask) const noexcept
 {
     arpeggiator::ParameterSnapshot snapshot;
     snapshot.thru = load(thru_);
     snapshot.consume = load(consume_);
     snapshot.chordInputChannel = load(chordInputChannel_);
+    constexpr auto validLaneMask =
+        (std::uint32_t{1} << sequencing::constants::lanes::laneCount) - std::uint32_t{1};
+    soloMask &= validLaneMask;
     for (std::size_t lane = 0; lane < lanes_.size(); ++lane) {
         const auto& p = lanes_[lane];
         auto& raw = snapshot.lanes[lane];
-        raw.mute = load(p[0]);
+        const auto laneBit = std::uint32_t{1} << lane;
+        raw.mute = load(p[0]) != 0 || (soloMask != 0 && (soloMask & laneBit) == 0);
         raw.latch = load(p[1]);
         raw.inputMode = load(p[2]);
         raw.followIndex = load(p[3]);

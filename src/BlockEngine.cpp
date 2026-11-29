@@ -128,8 +128,8 @@ arpeggiator::SequencerCore& BlockEngine::core() noexcept {
 void processPluginBlock(BlockEngine& engine, const ParameterReader& parameters,
                         sequencing::TripleBuffer<arpeggiator::PatternSnapshot>& patterns, juce::MidiBuffer& midi,
                         int numSamples, const arpeggiator::TransportInfo& transport, double sampleRate,
-                        bool bypassed) noexcept {
-    const auto config = arpeggiator::buildConfiguration(parameters.read());
+                        bool bypassed, std::uint32_t soloMask) noexcept {
+    const auto config = arpeggiator::buildConfiguration(parameters.read(soloMask));
     if (patterns.update()) {
         engine.core().setPatterns(patterns.read());
     }

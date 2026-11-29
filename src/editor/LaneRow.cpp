@@ -2,11 +2,16 @@
 
 #include "editor/EditorLayout.h"
 #include "editor/EditorLookAndFeel.h"
+#include "LaneSoloState.h"
+
+#include <utility>
 
 namespace phu::plugin::editor {
 
-LaneRow::LaneRow(juce::AudioProcessorValueTreeState& apvts, LaneEditHistory& edits, int laneIndex)
-    : laneIndex_(laneIndex), strip_(apvts, edits, laneIndex, *this), textGrid_(edits, laneIndex),
+LaneRow::LaneRow(juce::AudioProcessorValueTreeState& apvts, LaneEditHistory& edits, int laneIndex,
+                 LaneControlStrip::SoloClickHandler soloClickHandler)
+    : laneIndex_(laneIndex), strip_(apvts, edits, laneIndex, std::move(soloClickHandler), *this),
+      textGrid_(edits, laneIndex),
       stepDisplay_(edits, laneIndex)
 {
     addAndMakeVisible(textGrid_);
@@ -14,16 +19,17 @@ LaneRow::LaneRow(juce::AudioProcessorValueTreeState& apvts, LaneEditHistory& edi
 }
 
 void LaneRow::update(const arpeggiator::LaneParameters& parameters, const arpeggiator::LaneDocument& document,
-                     const arpeggiator::LaneDisplayGeometry& geometry)
+                     const arpeggiator::LaneDisplayGeometry& geometry, std::uint32_t soloMask)
 {
     const auto colour = juce::Colour(document.color.red, document.color.green, document.color.blue);
     if (colour != laneColour_) {
         laneColour_ = colour;
         repaint();
     }
-    strip_.update(parameters, colour);
+    strip_.update(parameters, colour, LaneSoloState::isSoloed(soloMask, laneIndex_));
     textGrid_.setText(document.textGridText);
-    stepDisplay_.setState({geometry, document.pattern.steps, parameters.velocityMode, colour, parameters.mute});
+    const bool muted = parameters.mute || LaneSoloState::mutesLane(soloMask, laneIndex_);
+    stepDisplay_.setState({geometry, document.pattern.steps, parameters.velocityMode, colour, muted});
 }
 
 void LaneRow::paint(juce::Graphics& g)

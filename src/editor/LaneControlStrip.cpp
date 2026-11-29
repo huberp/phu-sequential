@@ -5,6 +5,7 @@
 #include "sequencing/sources/SourceSelection.h"
 
 #include <string>
+#include <utility>
 
 namespace phu::plugin::editor {
 
@@ -101,13 +102,14 @@ void LaneColorPicker::mouseUp(const juce::MouseEvent& event)
 }
 
 LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, LaneEditHistory& edits, int laneIndex,
-                                   juce::Component& parent)
-    : apvts_(apvts), laneIndex_(laneIndex), colorPicker_(edits, laneIndex)
+                                   SoloClickHandler soloClickHandler, juce::Component& parent)
+    : apvts_(apvts), laneIndex_(laneIndex), soloClickHandler_(std::move(soloClickHandler)),
+      colorPicker_(edits, laneIndex)
 {
     for (auto* component : std::initializer_list<juce::Component*>{
-             &mute_, &latch_, &inputMode_, &followIndex_, &followChannel_, &outputChannel_, &transpose_, &gate_,
-             &timingBase_, &timingGrid_, &laneCommands_, &baseTiming_, &subdivision_, &swing_, &stepCount_, &velocityMode_,
-             &colorPicker_}) {
+             &mute_, &solo_, &latch_, &inputMode_, &followIndex_, &followChannel_, &outputChannel_, &transpose_,
+             &gate_, &timingBase_, &timingGrid_, &laneCommands_, &baseTiming_, &subdivision_, &swing_, &stepCount_,
+             &velocityMode_, &colorPicker_}) {
         parent.addAndMakeVisible(*component);
     }
     laneCommands_.setName("Lane commands");
@@ -167,7 +169,17 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     };
     styleToggle(mute_);
     styleToggle(latch_);
+    solo_.setClickingTogglesState(false);
     mute_.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xffc0392b));
+    solo_.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xfff0a030));
+    solo_.setColour(juce::TextButton::textColourOnId, juce::Colours::black);
+    solo_.setName("Solo");
+    solo_.setTooltip("Solo this lane; Shift-click to solo only this lane");
+    solo_.onClick = [this] {
+        if (soloClickHandler_) {
+            soloClickHandler_(juce::ModifierKeys::getCurrentModifiers().isShiftDown());
+        }
+    };
     timingBase_.setRadioGroupId(1 + laneIndex);
     timingGrid_.setRadioGroupId(1 + laneIndex);
     timingBase_.setClickingTogglesState(true);
@@ -225,9 +237,10 @@ void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
     top.removeFromLeft(badgeWidth + layout::gap);  // lane number badge is painted by the lane row
     colorPicker_.setBounds(top);
     sidebar.removeFromTop(layout::gap);
-    auto toggles = layout::splitHorizontally(sidebar.removeFromTop(layout::controlHeight), {1, 1});
+    auto toggles = layout::splitHorizontally(sidebar.removeFromTop(layout::controlHeight), {1, 1, 1});
     mute_.setBounds(toggles[0]);
-    latch_.setBounds(toggles[1]);
+    solo_.setBounds(toggles[1]);
+    latch_.setBounds(toggles[2]);
     sidebar.removeFromTop(layout::gap);
     auto source = layout::splitHorizontally(sidebar.removeFromTop(layout::controlHeight), {1, 1});
     timingBase_.setBounds(source[0]);
@@ -251,7 +264,7 @@ void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
     velocityMode_.setBounds(row2[4]);
 }
 
-void LaneControlStrip::update(const arpeggiator::LaneParameters& parameters, juce::Colour laneColour)
+void LaneControlStrip::update(const arpeggiator::LaneParameters& parameters, juce::Colour laneColour, bool isSoloed)
 {
     const bool chordFollow = parameters.inputMode == sequencing::InputMode::chordFollow;
     followIndex_.setVisible(chordFollow);
@@ -263,6 +276,7 @@ void LaneControlStrip::update(const arpeggiator::LaneParameters& parameters, juc
         component->setEnabled(baseTimingActive);
     }
     colorPicker_.setColour(laneColour);
+    solo_.setToggleState(isSoloed, juce::dontSendNotification);
 }
 
 }  // namespace phu::plugin::editor

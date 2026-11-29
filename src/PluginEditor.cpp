@@ -21,7 +21,9 @@ PluginEditor::PluginEditor(PluginProcessor& processor)
     addAndMakeVisible(globalBar_);
 
     for (int lane = 0; lane < laneCount; ++lane) {
-        auto row = std::make_unique<phu::plugin::editor::LaneRow>(processor.parameters(), processor.laneEditHistory(), lane);
+        auto row = std::make_unique<phu::plugin::editor::LaneRow>(
+            processor.parameters(), processor.laneEditHistory(), lane,
+            [this, lane](bool soloOnly) { processorRef.soloButtonClicked(lane, soloOnly); });
         laneContainer_.addAndMakeVisible(*row);
         laneRows_[static_cast<std::size_t>(lane)] = std::move(row);
     }
@@ -120,6 +122,7 @@ void PluginEditor::refresh()
         documentDirty_ = false;
     }
     const auto configuration = phu::arpeggiator::buildConfiguration(parameterReader_.read());
+    const auto soloMask = processorRef.soloMask();
 
     std::array<phu::sequencing::GridLayout, laneCount> layouts;
     for (int lane = 0; lane < laneCount; ++lane) {
@@ -132,7 +135,7 @@ void PluginEditor::refresh()
     scale_ = phu::arpeggiator::computeDisplayScale(layouts, static_cast<double>(stepAreaWidth));
     for (int lane = 0; lane < laneCount; ++lane) {
         const auto index = static_cast<std::size_t>(lane);
-        laneRows_[index]->update(configuration.lanes[index], document_.lane(lane), scale_.lanes[index]);
+        laneRows_[index]->update(configuration.lanes[index], document_.lane(lane), scale_.lanes[index], soloMask);
     }
     updateScrollBar(stepAreaWidth);
 }
