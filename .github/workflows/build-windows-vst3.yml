@@ -61,7 +61,7 @@ jobs:
           cmake @cmakeArgs
 
       - name: Build
-        run: cmake --build --parallel ${{ env.BUILD_DIR }} --config Release
+        run: cmake --build ${{ env.BUILD_DIR }} --parallel --config Release
 
       - name: Test
         shell: pwsh
