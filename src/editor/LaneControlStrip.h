@@ -8,6 +8,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <initializer_list>
+#include <functional>
 #include <memory>
 
 namespace phu::plugin::editor {
@@ -30,17 +31,24 @@ private:
 // All lane parameters via APVTS attachments (sec. 12, 14). Lays itself out into the regions of a lane row. [MT]
 class LaneControlStrip final {
 public:
-    LaneControlStrip(juce::AudioProcessorValueTreeState&, LaneEditHistory&, int laneIndex, juce::Component& parent);
+    using SoloClickHandler = std::function<void(bool soloOnly)>;
+
+    // Creates the strip and routes solo clicks to the owning processor (spec sec. 4.7).
+    LaneControlStrip(juce::AudioProcessorValueTreeState&, LaneEditHistory&, int laneIndex,
+                     SoloClickHandler, juce::Component& parent);
 
     void layOut(const layout::LaneRowRegions&);
     // Enabled/visible states derived from the lane parameters (sec. 14, D-46).
-    void update(const arpeggiator::LaneParameters&, juce::Colour laneColour);
+    // isSoloed is supplied by the owning processor's transient solo state (spec sec. 4.7).
+    void update(const arpeggiator::LaneParameters&, juce::Colour laneColour, bool isSoloed);
 
 private:
     juce::AudioProcessorValueTreeState& apvts_;
     int laneIndex_;
+    SoloClickHandler soloClickHandler_;
 
     juce::TextButton mute_{"M"};
+    juce::TextButton solo_{"S"};
     juce::TextButton latch_{"L"};
     juce::ComboBox inputMode_;
     juce::Slider followIndex_;

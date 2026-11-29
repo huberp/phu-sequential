@@ -17,6 +17,7 @@
 | Path | Mechanism | Payload | Latency |
 |---|---|---|---|
 | Host/editor → audio: parameters | APVTS `std::atomic<float>` per parameter; `ParameterReader::read()` once per block | `ParameterSnapshot` → `SequencerConfiguration` (by value, on the stack/member) | next block (D-21) |
+| Editor → audio: solo override | `LaneSoloState` atomic bit mask; audio reads once per block | effective mute overlay; manual Mute parameters remain unchanged | next block |
 | Editor/state → audio: pattern data | `TripleBuffer<PatternSnapshot>`; single producer = `PatternStore` under its mutex; consumer = audio thread | 8 × `LanePattern` (≈ 10 KB, trivially copyable) | next block |
 | Audio → editor: playback | `TripleBuffer<PlaybackStatus>`; producer audio, consumer editor timer | lane step indices, running, latch, transport, drops | ≤ 1/30 s |
 | Audio → message: step-tail discards (D-32) | `TripleBuffer<StepDiscardState>`; producer audio (written when `BlockResult::discardStateChanged`), consumer processor timer → `PatternStore::applyDiscardState` | per lane: `discardRevision`, `discardedAtRevision[64]` | ≤ 1/30 s; until acknowledged by a snapshot the core masks the slots itself |

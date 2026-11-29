@@ -100,7 +100,7 @@ void PluginProcessor::processInternal(juce::AudioBuffer<float>& buffer, juce::Mi
     hostTrace_->addMidi(phu::plugin::HostTraceRecord::Kind::input, midi);
 #endif
     phu::plugin::processPluginBlock(engine_, parameterReader_, patternStore_.audioSide(), midi, numSamples, transport,
-                                    sampleRate_, bypassed);
+                                    sampleRate_, bypassed, laneSoloState_.mask());
 #if PHU_HOST_TRACE
     hostTrace_->addMidi(phu::plugin::HostTraceRecord::Kind::output, midi);
     hostTrace_->endBlock();

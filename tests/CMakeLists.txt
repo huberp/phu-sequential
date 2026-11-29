@@ -68,6 +68,7 @@ add_executable(SequentialAdapterTests
     adapter/HostTraceTests.cpp
     adapter/MidiConversionTests.cpp
     adapter/BlockEngineTests.cpp
+    adapter/LaneSoloStateTests.cpp
     adapter/ParameterTests.cpp
     adapter/StateTests.cpp
     ../src/HostTransport.cpp

@@ -40,7 +40,7 @@ macOS/Windows presets: see `README.md`.
 
 ## Recommended workflow for a module issue
 
-Tests first, then header/skeleton, then implementation (TDD). Delegating those steps to cheap subagents (e.g. claude-haiku-4.5) worked well (PR #25); then review and fix manually. Tick the module's `todo` rows in `docs/test-matrix.md` in the same PR.
+Tests first, then header/skeleton, then implementation (TDD). Follow this order strictly to ensure proper test coverage and adherence to the spec. Tick the module's `todo` rows in `docs/test-matrix.md` in the same PR.
 
 ## Layout
 

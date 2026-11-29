@@ -122,3 +122,23 @@ TEST_CASE("Parameters: reader reflects host automation", "[M20][REQ-12-5]") {
     CHECK(config.lanes[2].mute);
     CHECK_FALSE(config.lanes[1].mute);
 }
+
+TEST_CASE("Parameters: solo overlay preserves manual mute values", "[M20][REQ-4.7-3]") {
+    DummyProcessor processor;
+    juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
+    ParameterReader reader(apvts);
+
+    const auto set = [&](const juce::String& id, float value) {
+        auto* parameter = apvts.getParameter(id);
+        parameter->setValueNotifyingHost(parameter->convertTo0to1(value));
+    };
+    set(laneId(0, LaneParameter::mute), 1.0f);
+
+    const auto soloMask = (std::uint32_t{1} << 1) | (std::uint32_t{1} << 3);
+    const auto soloed = reader.read(soloMask);
+    CHECK(soloed.lanes[0].mute);
+    CHECK_FALSE(soloed.lanes[1].mute);
+    CHECK(soloed.lanes[2].mute);
+    CHECK_FALSE(soloed.lanes[3].mute);
+    CHECK_FALSE(reader.read().lanes[2].mute);
+}

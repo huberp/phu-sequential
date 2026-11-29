@@ -8,6 +8,7 @@
 
 #include <array>
 #include <atomic>
+#include <cstdint>
 
 namespace phu::plugin {
 
@@ -16,7 +17,8 @@ class ParameterReader {
 public:
     explicit ParameterReader(juce::AudioProcessorValueTreeState&);  // [MT]
 
-    [[nodiscard]] arpeggiator::ParameterSnapshot read() const noexcept;  // [RT]
+    // Reads the current parameters and applies solo as a non-destructive mute overlay. [RT]
+    [[nodiscard]] arpeggiator::ParameterSnapshot read(std::uint32_t soloMask = 0) const noexcept;  // [RT]
 
 private:
     std::atomic<float>* thru_ = nullptr;

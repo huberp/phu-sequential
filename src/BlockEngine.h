@@ -49,10 +49,11 @@ class ParameterReader;
 
 // [RT] One plugin block exactly as PluginProcessor::processInternal runs it (arch step 1 + process()):
 // parameters -> configuration, newly published patterns -> core, then BlockEngine::process. Shared by
-// the processor and the host-trace replay (M28) so both stay identical.
+// the processor and the host-trace replay (M28) so both stay identical. soloMask applies the transient
+// solo overlay without changing stored parameters (spec sec. 4.7).
 void processPluginBlock(BlockEngine& engine, const ParameterReader& parameters,
                         sequencing::TripleBuffer<arpeggiator::PatternSnapshot>& patterns, juce::MidiBuffer& midi,
                         int numSamples, const arpeggiator::TransportInfo& transport, double sampleRate,
-                        bool bypassed) noexcept;
+                        bool bypassed, std::uint32_t soloMask = 0) noexcept;
 
 }  // namespace phu::plugin
