@@ -77,6 +77,8 @@ target_link_libraries(phu-sequential
         juce::juce_recommended_warning_flags
 )
 
+phu_add_juce_pch(phu-sequential)
+
 # Offscreen editor renderer used by CI ("take-screenshot"); not part of the plugin.
 option(PHU_BUILD_SCREENSHOT_TOOL "Build the editor screenshot tool (phu-screenshot)" OFF)
 if(PHU_BUILD_SCREENSHOT_TOOL)
@@ -97,4 +99,5 @@ if(PHU_BUILD_SCREENSHOT_TOOL)
             juce::juce_gui_basics
         PUBLIC
             juce::juce_recommended_config_flags)
+    phu_add_juce_pch(phu-screenshot)
 endif()

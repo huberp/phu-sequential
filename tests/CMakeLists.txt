@@ -39,6 +39,8 @@ target_link_libraries(SequentialCoreTests PRIVATE
     Catch2::Catch2WithMain
 )
 
+phu_add_catch2_pch(SequentialCoreTests)
+
 set_target_properties(SequentialCoreTests PROPERTIES
     CXX_STANDARD 20
     CXX_STANDARD_REQUIRED ON
@@ -94,6 +96,9 @@ target_link_libraries(SequentialAdapterTests PRIVATE
     juce::juce_audio_basics
     juce::juce_audio_processors
 )
+
+# JUCE is the larger shared header set here, so it is the adapter target's PCH focus.
+phu_add_juce_pch(SequentialAdapterTests)
 
 set_target_properties(SequentialAdapterTests PROPERTIES
     CXX_STANDARD 20
