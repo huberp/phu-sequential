@@ -34,7 +34,7 @@ rhythm, velocity pattern, gate, transpose and output channel.
   with swing) or a free *Grid* text field such as `1/8, 1/16, 1/16, 1/4.` for irregular rhythms.
 - **Up to 64 steps per lane** - click to switch steps on or off, drag to set per-step velocity.
 - **Four velocity modes** - incoming, by step (absolute), delta by step, relative (percent).
-- **Gate, transpose, latch, mute and output channel per lane.**
+- **Gate, transpose, latch, mute, temporary solo and output channel per lane.**
 - **Sample-accurate and host-synced** - follows the host transport, tempo changes, loops and locates.
   No internal clock, no drift.
 - **Safe voice handling** - every generated Note-On gets a Note-Off; stopping the transport, bypassing
@@ -122,9 +122,20 @@ Each of the 8 lane rows has a control strip on the left and the step display on 
 |---|---|
 | **Lane number / Color** | Lane badge and color picker. The color is used for the lane's steps. |
 | **M** (Mute) | Silences the lane. The lane keeps running, so unmuting is always in sync. |
+| **S** (Solo) | Temporarily includes this lane in the solo set. Normal click toggles it; Shift-click solos only this lane. |
 | **L** (Latch) | The lane keeps playing the last chord/note after you release the keys, until new notes arrive. |
 | **Base / Grid** | Timing source: regular base timing or the text grid (see 4.4). |
 | **Lane commands** | Reverse, Rotate left, Rotate right, Invert, Clear lane, Fill lane. |
+
+Use **Solo** to audition one lane, or a combination of lanes, while you edit or compare parts. While any
+lane is soloed, non-soloed lanes are temporarily silenced; normal clicks add or remove lanes from the
+solo set, and Shift-click isolates one lane. Clearing the last solo restores playback according to
+each lane's existing Mute setting.
+
+**Automation uses the Mute buttons only.** Solo is temporary UI state: it is not host-automatable or
+saved with the project or preset, and it does not change Mute settings. To automate which lanes are
+silenced over time, automate each lane's **M (Mute)** parameter. Solo can temporarily overlay that
+automation while auditioning; when solo is cleared, the automated Mute states remain in effect.
 
 **Row 1 - what and where to play**
 
