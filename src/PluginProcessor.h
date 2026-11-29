@@ -3,6 +3,7 @@
 #include "BlockEngine.h"
 #include "HostTrace.h"
 #include "LaneEditHistory.h"
+#include "LaneSoloState.h"
 #include "ParameterReader.h"
 #include "PatternStore.h"
 #include "PresetManager.h"
@@ -56,6 +57,10 @@ public:
     phu::plugin::PatternStore& patternStore() noexcept { return patternStore_; }
     phu::plugin::PresetManager& presetManager() noexcept { return presetManager_; }
     phu::plugin::LaneEditHistory& laneEditHistory() noexcept { return laneEditHistory_; }
+    // Applies a lane's solo-button click to the transient solo set (spec sec. 4.7).
+    void soloButtonClicked(int laneIndex, bool soloOnly) noexcept { laneSoloState_.click(laneIndex, soloOnly); }
+    // Returns the current transient solo set for the editor.
+    [[nodiscard]] phu::plugin::LaneSoloState::Mask soloMask() const noexcept { return laneSoloState_.mask(); }
 
     // Wait-free playback position for the editor: step index currently sounding in the lane, -1 if not running.
     [[nodiscard]] int currentStepIndex(int laneIndex) const noexcept;
@@ -69,6 +74,7 @@ private:
     phu::plugin::PatternStore patternStore_;
     phu::plugin::LaneEditHistory laneEditHistory_;
     phu::plugin::PresetManager presetManager_;
+    phu::plugin::LaneSoloState laneSoloState_;
     phu::plugin::BlockEngine engine_;
     std::array<std::atomic<int>, phu::sequencing::constants::lanes::laneCount> currentStepIndex_{};
     double sampleRate_ = 44100.0;

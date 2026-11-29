@@ -2,7 +2,7 @@
 
 ## 4. Sequencer Lanes
 
-The plugin has exactly 8 sequencer lanes. Each lane is independently configurable. Each lane has a mute switch. Each lane has a lane color chosen with a color picker (Section 14). The lane color is purely visual and has no effect on MIDI processing. Each lane uses exactly one input mode.
+The plugin has exactly 8 sequencer lanes. Each lane is independently configurable. Each lane has a mute switch and a solo switch (Section 4.7). Each lane has a lane color chosen with a color picker (Section 14). The lane color is purely visual and has no effect on MIDI processing. Each lane uses exactly one input mode.
 
 ### 4.1 Non-Exclusivity
 
@@ -33,3 +33,9 @@ Only consumption of the first empty-source step at transport start can wait one 
 ### 4.6 Latch Mode
 
 Each lane has a switchable latch parameter. Latch off: the lane stops according to Section 9.2 when the input note is released. Latch on: when the input note is released, the lane continues on the most recently followed note. With latch on, each newly played note of the source updates the followed note at the next step start. Latch on ends through transport stop, mute, bypass (Section 21), or switching latch off. When latch ends, all sounding notes of the lane immediately receive Note-Offs, and the latched note (latch memory) is cleared. Mute and transport stop clear the latch memory; the Latch parameter itself stays unchanged. After un-mute or the next transport start, the lane plays only if its source currently has a held note (the live held-note state, Section 10); the latch memory is not restored. The latch parameter is automatable.
+
+### 4.7 Solo
+
+Solo is a temporary per-instance UI state, not an automatable parameter and not saved in plugin or preset state. A normal solo click toggles that lane in or out of the solo set; any number of lanes may be soloed. While the set is non-empty, every lane outside it is effectively muted. Shift-clicking a lane replaces the solo set with that lane alone, even if it was already the only soloed lane.
+
+Solo never changes a lane's Mute parameter. A lane is effectively muted when its Mute parameter is on, or when at least one lane is soloed and it is not in the solo set. Clearing the last solo therefore restores the lanes' existing Mute settings.

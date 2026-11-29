@@ -447,7 +447,7 @@ TEST_CASE("Lane command selector executes repeatable lane edits with undo", "[M2
     PatternStore store;
     LaneEditHistory history(apvts, store);
     juce::Component parent;
-    phu::plugin::editor::LaneControlStrip strip(apvts, history, 1, parent);
+    phu::plugin::editor::LaneControlStrip strip(apvts, history, 1, {}, parent);
     strip.layOut(phu::plugin::editor::layout::computeLaneRowRegions(
         {0, 0, 1000, phu::sequencing::constants::editor::laneRowHeight}));
 
@@ -528,6 +528,37 @@ TEST_CASE("Lane command selector executes repeatable lane edits with undo", "[M2
     CHECK(bits() == "0010");
     history.undo();
     CHECK(history.get(1) == before);
+}
+
+TEST_CASE("Solo button matches mute button dimensions and color", "[M23][REQ-14-20]") {
+    juce::ScopedJuceInitialiser_GUI gui;
+    DummyProcessor processor;
+    juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
+    PatternStore store;
+    LaneEditHistory history(apvts, store);
+    juce::Component parent;
+    phu::plugin::editor::LaneControlStrip strip(apvts, history, 1, {}, parent);
+    strip.layOut(phu::plugin::editor::layout::computeLaneRowRegions(
+        {0, 0, 1000, phu::sequencing::constants::editor::laneRowHeight}));
+
+    juce::TextButton* mute = nullptr;
+    juce::TextButton* solo = nullptr;
+    for (auto* child : parent.getChildren()) {
+        if (auto* button = dynamic_cast<juce::TextButton*>(child); button != nullptr) {
+            if (button->getButtonText() == "M") {
+                mute = button;
+            } else if (button->getButtonText() == "S") {
+                solo = button;
+            }
+        }
+    }
+
+    REQUIRE(mute != nullptr);
+    REQUIRE(solo != nullptr);
+    CHECK(mute->getWidth() == solo->getWidth());
+    CHECK(mute->getHeight() == solo->getHeight());
+    CHECK(solo->getX() == mute->getRight() + phu::plugin::editor::layout::gap);
+    CHECK(solo->findColour(juce::TextButton::buttonOnColourId) == juce::Colour(0xfff0a030));
 }
 
 TEST_CASE("PatternStore: every edit and load is published to the audio side with a rising revision",
