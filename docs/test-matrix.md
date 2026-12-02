@@ -354,3 +354,5 @@ None blocking. REQ-21-5: spec silent whether a Note-Off for a note begun during 
 | REQ-24-2 | 24.5 | FillRandom deterministic for equal seed/probability; redo reproduces | M27 | execute, undo, redo → same pattern | – | done |
 | REQ-24-3 | 24.6 | Macro = one undo step, reverse-order undo | M25,M27 | FillRandom + Rotate; one undo → original | – | done |
 | REQ-24-4 | 24.8 | Registry creates commands by name; unknown name → null | M27 | register, create, list names | – | done |
+| REQ-24-5 | 24.2.5 | `PasteLaneCommand` deep-copies the clipboard `LaneState` into the target, keeps the target colour, clamps values, keeps step-count/text-grid invariants; undo restores the previous state; paste onto the source lane changes nothing | M27 | paste to other lane; colour kept; mute/latch pasted; undo/redo; self-paste | – | todo |
+| REQ-24-6 | 24.2.5, 14 | Lane clipboard is session-local: empty clipboard → paste disabled/no-op; not serialized in state/presets; survives state load | M19, M23 | copy, paste, getStateInformation round-trip; empty paste | – | todo |
