@@ -55,14 +55,17 @@ jobs:
       - name: Check Catch2 string_view usage
         run: cmake -P scripts/check_catch2_string_view.cmake
 
+      - name: Resolve preset
+        run: echo "PRESET=linux-${{ inputs.arch }}-vst3-release" >> "$GITHUB_ENV"
+
       - name: Configure CMake
-        run: cmake --preset linux-${{ inputs.arch }}-vst3-release -DPHU_BUILD_SCREENSHOT_TOOL=${{ inputs.take-screenshot && 'ON' || 'OFF' }}
+        run: cmake --preset "$PRESET" -DPHU_BUILD_SCREENSHOT_TOOL=${{ inputs.take-screenshot && 'ON' || 'OFF' }}
 
       - name: Build
-        run: cmake --build --parallel 8 --preset linux-${{ inputs.arch }}-vst3-release-build
+        run: cmake --build --parallel 8 --preset "$PRESET-build"
 
       - name: Run Tests
-        run: cmake --build --parallel 8 --preset linux-${{ inputs.arch }}-vst3-release-build --target test
+        run: ctest --test-dir "build/$PRESET" --output-on-failure --no-tests=error
 
       - name: Take editor screenshots
         if: ${{ inputs.take-screenshot }}
