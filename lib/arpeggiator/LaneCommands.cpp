@@ -255,4 +255,12 @@ SetTextGridCommand::SetTextGridCommand(LaneStateAccess& access, int laneIndex, s
           finalize(lane);
       }) {}
 
+PasteLaneCommand::PasteLaneCommand(LaneStateAccess& access, int laneIndex, LaneState clipboard)
+    : FunctionLaneCommand(access, laneIndex, "Paste Lane", [clipboard = std::move(clipboard)](LaneState& lane) {
+          const auto color = lane.document.color;
+          lane = clipboard;
+          lane.document.color = color;
+          finalize(lane);
+      }) {}
+
 }  // namespace phu::arpeggiator

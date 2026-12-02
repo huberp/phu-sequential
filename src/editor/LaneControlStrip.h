@@ -44,6 +44,7 @@ public:
 
 private:
     juce::AudioProcessorValueTreeState& apvts_;
+    LaneEditHistory& edits_;
     int laneIndex_;
     SoloClickHandler soloClickHandler_;
 

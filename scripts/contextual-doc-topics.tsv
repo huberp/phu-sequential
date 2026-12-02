@@ -28,6 +28,8 @@ threading	docs/architecture/07-threading.md	arch §7
 pch|precompiled headers?|build|cmake|ci	docs/architecture/08-build-decisions.md	arch §8
 installer|installers|packaging|wix|msi|productbuild	spec/23-installers.md	spec §25
 installer|installers|packaging|wix|msi|productbuild	docs/architecture/13-installers.md	arch §13
+copy[- ]?paste|paste|clipboard|duplicate lane	spec/22-lane-commands.md	spec §24.2.5
+copy[- ]?paste|paste|clipboard|duplicate lane	docs/architecture/04-arpeggiator-modules.md	M27 §4.11 (D-64)
 tests?	docs/architecture/11-testing-architecture.md	arch §11 (rows: docs/test-matrix.md)
 design decisions?	docs/architecture/10-design-decisions.md	D-n index
 ambiguit(y|ies)	docs/architecture/12-spec-ambiguities.md	A-n
