@@ -43,6 +43,22 @@ void LaneEditHistory::executeCoalesced(
     coalesceKey_ = key;
 }
 
+void LaneEditHistory::copyLane(int laneIndex) {
+    clipboard_.copy(get(laneIndex));
+}
+
+bool LaneEditHistory::pasteLane(int laneIndex) {
+    const auto* content = clipboard_.get();
+    if (content == nullptr) {
+        return false;
+    }
+    const auto lane = *content;
+    execute([laneIndex, &lane](arpeggiator::LaneStateAccess& access) {
+        return std::make_unique<arpeggiator::PasteLaneCommand>(access, laneIndex, lane);
+    });
+    return true;
+}
+
 void LaneEditHistory::undo() {
     coalesceKey_.clear();
     undoManager_.undo();

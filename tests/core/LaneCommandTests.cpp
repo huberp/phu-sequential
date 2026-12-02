@@ -145,6 +145,53 @@ TEST_CASE("Lane commands: step values use the active velocity mode and are clamp
     CHECK(steps.step(4).valueByMode[byStep] == velocity::defaultByStepValue);
 }
 
+TEST_CASE("PasteLaneCommand: pastes the whole LaneState except the target colour", "[M27][REQ-24-5]") {
+    FakeAccess access;
+    UndoManager manager;
+    run(manager, std::make_unique<SetStepCountCommand>(access, 0, 8));
+    run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 3, 8, 0));
+    run(manager, std::make_unique<SetTransposeCommand>(access, 0, 7));
+    run(manager, std::make_unique<SetMuteCommand>(access, 0, true));
+    run(manager, std::make_unique<SetLatchCommand>(access, 0, true));
+    run(manager, std::make_unique<SetTextGridCommand>(access, 0, "1/4 1/8 1/8"));
+    const auto source = access.get(0);
+    const auto targetBefore = access.get(3);
+
+    run(manager, std::make_unique<PasteLaneCommand>(access, 3, source));
+    auto expected = source;
+    expected.document.color = targetBefore.document.color;
+    CHECK(access.get(3) == expected);
+    CHECK(access.get(3).document.color != source.document.color);
+    CHECK(access.get(0) == source);
+
+    manager.undo();
+    CHECK(access.get(3) == targetBefore);
+    manager.redo();
+    CHECK(access.get(3) == expected);
+}
+
+TEST_CASE("PasteLaneCommand: pasting onto the copied lane changes nothing", "[M27][REQ-24-5]") {
+    FakeAccess access;
+    UndoManager manager;
+    run(manager, std::make_unique<EuclideanPatternCommand>(access, 1, 5, 16, 0));
+    const auto before = access.get(1);
+    run(manager, std::make_unique<PasteLaneCommand>(access, 1, before));
+    CHECK(access.get(1) == before);
+}
+
+TEST_CASE("PasteLaneCommand: out-of-range clipboard values are clamped, I-1 holds", "[M27][REQ-24-5]") {
+    FakeAccess access;
+    UndoManager manager;
+    auto bad = defaultLaneState(0);
+    bad.configuration.transpose = 999;
+    bad.configuration.stepCount = 4;
+    bad.document.pattern.steps.setEnabled(10, false);  // beyond the step count
+    run(manager, std::make_unique<PasteLaneCommand>(access, 2, bad));
+    const auto lane = access.get(2);
+    CHECK(lane.configuration.transpose == lanes::maximumTranspose);
+    CHECK(lane.document.pattern.steps.step(10) == defaultStepData());
+}
+
 TEST_CASE("Lane commands: euclidean pattern", "[M27][REQ-24-1]") {
     FakeAccess access;
     UndoManager manager;

@@ -22,7 +22,9 @@ enum LaneCommandItem {
     fillLane,
     fillRandom,
     arithmeticSequence,
-    euclideanPattern
+    euclideanPattern,
+    copyLane,
+    pasteLane
 };
 
 juce::RangedAudioParameter& parameterOf(juce::AudioProcessorValueTreeState& apvts, int lane, LaneParameter parameter)
@@ -103,7 +105,7 @@ void LaneColorPicker::mouseUp(const juce::MouseEvent& event)
 
 LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, LaneEditHistory& edits, int laneIndex,
                                    SoloClickHandler soloClickHandler, juce::Component& parent)
-    : apvts_(apvts), laneIndex_(laneIndex), soloClickHandler_(std::move(soloClickHandler)),
+    : apvts_(apvts), edits_(edits), laneIndex_(laneIndex), soloClickHandler_(std::move(soloClickHandler)),
       colorPicker_(edits, laneIndex)
 {
     for (auto* component : std::initializer_list<juce::Component*>{
@@ -124,6 +126,10 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     laneCommands_.addItem("Fill random...", fillRandom);
     laneCommands_.addItem("Arithmetic sequence...", arithmeticSequence);
     laneCommands_.addItem("Euclidean pattern...", euclideanPattern);
+    laneCommands_.addSeparator();
+    laneCommands_.addItem("Copy lane", copyLane);
+    laneCommands_.addItem("Paste lane", pasteLane);
+    laneCommands_.setItemEnabled(pasteLane, edits.clipboard().hasContent());
     for (const int item : {fillRandom, arithmeticSequence, euclideanPattern}) {
         laneCommands_.setItemEnabled(item, false);
     }
@@ -161,6 +167,13 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
             edits.execute([lane](arpeggiator::LaneStateAccess& access) {
                 return std::make_unique<arpeggiator::FillLaneCommand>(access, lane);
             });
+            break;
+        case copyLane:
+            edits.copyLane(lane);
+            laneCommands_.setItemEnabled(pasteLane, true);
+            break;
+        case pasteLane:
+            edits.pasteLane(lane);
             break;
         default:
             jassertfalse;
@@ -266,6 +279,7 @@ void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
 
 void LaneControlStrip::update(const arpeggiator::LaneParameters& parameters, juce::Colour laneColour, bool isSoloed)
 {
+    laneCommands_.setItemEnabled(pasteLane, edits_.clipboard().hasContent());
     const bool chordFollow = parameters.inputMode == sequencing::InputMode::chordFollow;
     followIndex_.setVisible(chordFollow);
     followChannel_.setVisible(!chordFollow);

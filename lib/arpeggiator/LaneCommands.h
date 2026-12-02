@@ -133,4 +133,11 @@ public:
     SetTextGridCommand(LaneStateAccess& access, int laneIndex, std::string text);
 };
 
+// Lane clipboard (sec. 24.2.5, D-64): replaces the lane with `clipboard` (deep copy, sec. 22.3), keeping the
+// target's lane color. Solo is not part of LaneState and is not pasted.
+class PasteLaneCommand final : public FunctionLaneCommand {
+public:
+    PasteLaneCommand(LaneStateAccess& access, int laneIndex, LaneState clipboard);
+};
+
 }  // namespace phu::arpeggiator

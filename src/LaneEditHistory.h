@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LaneClipboard.h"
 #include "PatternStore.h"
 #include "arpeggiator/LaneCommandRegistry.h"
 #include "arpeggiator/LaneCommands.h"
@@ -43,12 +44,17 @@ public:
     [[nodiscard]] bool canRedo() const noexcept { return undoManager_.canRedo(); }
     [[nodiscard]] arpeggiator::LaneCommandRegistry& registry() noexcept { return registry_; }
     [[nodiscard]] sequencing::UndoManager& undoManager() noexcept { return undoManager_; }
+    [[nodiscard]] LaneClipboard& clipboard() noexcept { return clipboard_; }
+    // Lane copy/paste (sec. 24.2.5): copy stores the lane; paste is a no-op while the clipboard is empty.
+    void copyLane(int laneIndex);
+    bool pasteLane(int laneIndex);
 
 private:
     juce::AudioProcessorValueTreeState& apvts_;
     PatternStore& store_;
     sequencing::UndoManager undoManager_;
     arpeggiator::LaneCommandRegistry registry_;
+    LaneClipboard clipboard_;
     std::string coalesceKey_;
 };
 

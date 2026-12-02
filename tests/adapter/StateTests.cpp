@@ -421,6 +421,34 @@ TEST_CASE("LaneEditHistory: commands run through APVTS and store, undo/redo and 
     CHECK_FALSE(history.canRedo());
 }
 
+TEST_CASE("LaneEditHistory: copy/paste lane uses the session clipboard and keeps the target colour", "[M27][REQ-24-5][REQ-24-6]") {
+    DummyProcessor processor;
+    juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
+    PatternStore store;
+    LaneEditHistory history(apvts, store);
+
+    CHECK_FALSE(history.clipboard().hasContent());
+    CHECK_FALSE(history.pasteLane(1));  // empty clipboard: no-op
+    CHECK_FALSE(history.canUndo());
+
+    history.execute("SetTranspose", 0, phu::arpeggiator::CommandArguments{{5}, {}});
+    history.execute("SetMute", 0, phu::arpeggiator::CommandArguments{{1}, {}});
+    const auto source = captureLaneState(apvts, store, 0);
+    const auto targetBefore = captureLaneState(apvts, store, 1);
+    history.copyLane(0);
+    CHECK(history.clipboard().hasContent());
+
+    CHECK(history.pasteLane(1));
+    auto expected = source;
+    expected.document.color = targetBefore.document.color;
+    CHECK(captureLaneState(apvts, store, 1) == expected);
+
+    history.undo();
+    CHECK(captureLaneState(apvts, store, 1) == targetBefore);
+    history.clear();
+    CHECK(history.clipboard().hasContent());  // clipboard survives history/state reset
+}
+
 TEST_CASE("LaneEditHistory: coalesced edits collapse into one undo step", "[M27][REQ-24-3]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
