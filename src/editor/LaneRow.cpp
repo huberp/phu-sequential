@@ -83,7 +83,7 @@ void LaneRow::resized()
 {
     const auto regions = layout::computeLaneRowRegions(getLocalBounds());
     strip_.layOut(regions);
-    textGrid_.setBounds(regions.textGrid);
+    textGrid_.setBounds(regions.textGrid.withTrimmedLeft(layout::timingSourceButtonWidth + layout::gap));
     stepDisplay_.setBounds(regions.stepArea);
 }
 
