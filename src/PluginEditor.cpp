@@ -24,6 +24,15 @@ PluginEditor::PluginEditor(PluginProcessor& processor)
         auto row = std::make_unique<phu::plugin::editor::LaneRow>(
             processor.parameters(), processor.laneEditHistory(), lane,
             [this, lane](bool soloOnly) { processorRef.soloButtonClicked(lane, soloOnly); });
+        row->setMoveHandlers(
+            [this](int fromLane, int rowOffset) {
+                const int from = document_.laneOrder().positionOf(fromLane);
+                moveLaneTo(from, from + rowOffset);
+            },
+            [this, lane](int delta) {
+                const int from = document_.laneOrder().positionOf(lane);
+                moveLaneTo(from, from + delta);
+            });
         laneContainer_.addAndMakeVisible(*row);
         laneRows_[static_cast<std::size_t>(lane)] = std::move(row);
     }
@@ -85,7 +94,8 @@ void PluginEditor::resized()
     laneContainer_.setSize(rowWidth, layout::laneContainerHeight());
     for (int lane = 0; lane < laneCount; ++lane) {
         laneRows_[static_cast<std::size_t>(lane)]->setBounds(
-            0, lane * editor_constants::laneRowHeight, rowWidth, editor_constants::laneRowHeight);
+            0, document_.laneOrder().positionOf(lane) * editor_constants::laneRowHeight, rowWidth,
+            editor_constants::laneRowHeight);
     }
 
     const auto stepArea = layout::computeLaneRowRegions({0, 0, rowWidth, editor_constants::laneRowHeight}).stepArea;
@@ -118,8 +128,13 @@ void PluginEditor::scrollBarMoved(juce::ScrollBar*, double newRangeStart)
 void PluginEditor::refresh()
 {
     if (documentDirty_) {
+        const auto previousOrder = document_.laneOrder();
         document_ = processorRef.patternStore().copyDocument();
         documentDirty_ = false;
+        if (!(previousOrder == document_.laneOrder())) {
+            resized();  // re-lays out the rows by display position, then calls refresh() again
+            return;
+        }
     }
     const auto configuration = phu::arpeggiator::buildConfiguration(parameterReader_.read());
     const auto soloMask = processorRef.soloMask();
@@ -135,9 +150,20 @@ void PluginEditor::refresh()
     scale_ = phu::arpeggiator::computeDisplayScale(layouts, static_cast<double>(stepAreaWidth));
     for (int lane = 0; lane < laneCount; ++lane) {
         const auto index = static_cast<std::size_t>(lane);
+        const int position = document_.laneOrder().positionOf(lane);
+        laneRows_[index]->setHeader(document_.lane(lane).name, position > 0, position < laneCount - 1);
         laneRows_[index]->update(configuration.lanes[index], document_.lane(lane), scale_.lanes[index], soloMask);
     }
     updateScrollBar(stepAreaWidth);
+}
+
+void PluginEditor::moveLaneTo(int from, int to)
+{
+    to = std::clamp(to, 0, laneCount - 1);
+    if (processorRef.laneEditHistory().moveLane(from, to)) {
+        documentDirty_ = true;
+        refresh();
+    }
 }
 
 void PluginEditor::updateScrollBar(int stepAreaWidth)

@@ -10,6 +10,8 @@
 #include <initializer_list>
 #include <functional>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace phu::plugin::editor {
 
@@ -37,6 +39,12 @@ public:
     LaneControlStrip(juce::AudioProcessorValueTreeState&, LaneEditHistory&, int laneIndex,
                      SoloClickHandler, juce::Component& parent);
 
+    // Requests moving this lane one display position up (-1) or down (+1) (sec. 4.8).
+    using MoveHandler = std::function<void(int delta)>;
+    void setMoveHandler(MoveHandler handler) { moveHandler_ = std::move(handler); }
+    // Name field text (empty shows "Lane N") and Up/Down availability (sec. 14).
+    void setHeader(const std::string& name, bool canMoveUp, bool canMoveDown);
+
     void layOut(const layout::LaneRowRegions&);
     // Enabled/visible states derived from the lane parameters (sec. 14, D-46).
     // isSoloed is supplied by the owning processor's transient solo state (spec sec. 4.7).
@@ -47,6 +55,11 @@ private:
     LaneEditHistory& edits_;
     int laneIndex_;
     SoloClickHandler soloClickHandler_;
+    MoveHandler moveHandler_;
+    void commitName();
+    juce::TextEditor nameEditor_;
+    juce::TextButton moveUp_{juce::String::fromUTF8("\xe2\x96\xb2")};
+    juce::TextButton moveDown_{juce::String::fromUTF8("\xe2\x96\xbc")};
 
     juce::TextButton mute_{"M"};
     juce::TextButton solo_{"S"};

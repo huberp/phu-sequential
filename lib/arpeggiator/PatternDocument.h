@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arpeggiator/LaneConfiguration.h"
+#include "arpeggiator/LaneOrder.h"
 #include "arpeggiator/SequencerConfiguration.h"
 #include "sequencing/Constants.h"
 #include "sequencing/TextGridParser.h"
@@ -27,6 +28,7 @@ struct LaneDocument {
     LanePattern pattern;          // step data + applied (last valid) text grid
     std::string textGridText;     // exactly what the user typed, possibly invalid (sec. 5.3)
     LaneColor color;
+    std::string name;             // user-editable, <= lanes::maximumNameLength; empty = default "Lane N" (sec. 4.8)
 
     // Compares persisted content only; revision counters are runtime bookkeeping.
     friend bool operator==(const LaneDocument&, const LaneDocument&) noexcept;
@@ -47,6 +49,12 @@ public:
     // The text is always stored; the applied grid changes only when the text is valid (sec. 5.3).
     sequencing::TextGridParseResult setTextGridText(int laneIndex, std::string text);
     void setLaneColor(int laneIndex, LaneColor);
+    // Truncated to lanes::maximumNameLength characters.
+    void setLaneName(int laneIndex, std::string name);
+    // Display order (sec. 4.8): global, not part of any lane, never read by the audio thread. An invalid order
+    // is replaced by the ascending order. Does not change the revision (no snapshot content changes).
+    void setLaneOrder(const LaneOrder&) noexcept;
+    [[nodiscard]] const LaneOrder& laneOrder() const noexcept { return order_; }
 
     // Wholesale replacement (state loading). Revision stays monotonic.
     void setLane(int laneIndex, LaneDocument);
@@ -61,6 +69,7 @@ public:
 
 private:
     std::array<LaneDocument, sequencing::constants::lanes::laneCount> lanes_;
+    LaneOrder order_;
     std::uint64_t revision_ = 1;
 };
 

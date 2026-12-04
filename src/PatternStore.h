@@ -21,6 +21,8 @@ public:
     void setStepValue(int lane, int step, sequencing::VelocityMode, int value);
     sequencing::TextGridParseResult setTextGridText(int lane, std::string text);
     void setLaneColor(int lane, arpeggiator::LaneColor);
+    // Display order (sec. 4.8): editor-only state, no snapshot is published.
+    void setLaneOrder(const arpeggiator::LaneOrder&);
 
     // State/preset load: replaces all lane content at once. The published revision stays monotonic
     // so the core never ignores the loaded snapshot as stale.

@@ -329,7 +329,7 @@ TEST_CASE("LaneCommandRegistry: create by name, unknown name yields null, names 
 
     LaneCommandRegistry defaults;
     defaults.registerDefaultCommands();
-    CHECK(defaults.getCommandNames().size() == 24);
+    CHECK(defaults.getCommandNames().size() == 25);
     CommandArguments args;
     args.numbers = {100, 5};
     auto fill = defaults.createCommand("FillRandom", access, 0, args);

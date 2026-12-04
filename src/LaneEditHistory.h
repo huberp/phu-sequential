@@ -4,6 +4,7 @@
 #include "PatternStore.h"
 #include "arpeggiator/LaneCommandRegistry.h"
 #include "arpeggiator/LaneCommands.h"
+#include "arpeggiator/LaneOrder.h"
 #include "sequencing/UndoManager.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -17,12 +18,15 @@ namespace phu::plugin {
 // Adapter side of M25/M27 (D-55, D-56): LaneStateAccess over APVTS + PatternStore, the undo manager and the
 // command registry. All editor edits of lane state go through execute()/executeCoalesced(). Message thread only,
 // no audio-thread path (sec. 23.8). [MT]
-class LaneEditHistory final : public arpeggiator::LaneStateAccess {
+class LaneEditHistory final : public arpeggiator::LaneStateAccess, public arpeggiator::LaneOrderAccess {
 public:
     LaneEditHistory(juce::AudioProcessorValueTreeState&, PatternStore&);
 
     [[nodiscard]] arpeggiator::LaneState get(int laneIndex) const override;
     void set(int laneIndex, const arpeggiator::LaneState&) override;
+    // LaneOrderAccess (D-65): display order in the PatternStore; writes no host parameter.
+    [[nodiscard]] arpeggiator::LaneOrder get() const override;
+    void set(const arpeggiator::LaneOrder&) override;
 
     // Runs `makeCommand` with this object as the LaneStateAccess and pushes the result onto the undo stack.
     void execute(const std::function<std::unique_ptr<arpeggiator::LaneCommand>(arpeggiator::LaneStateAccess&)>& makeCommand);
@@ -48,6 +52,9 @@ public:
     // Lane copy/paste (sec. 24.2.5): copy stores the lane; paste is a no-op while the clipboard is empty.
     void copyLane(int laneIndex);
     bool pasteLane(int laneIndex);
+    // Moves the lane at display position `from` to `to` as one undo step (sec. 24.2.6); returns false (and records
+    // nothing) for an out-of-range or unchanged move.
+    bool moveLane(int from, int to);
 
 private:
     juce::AudioProcessorValueTreeState& apvts_;

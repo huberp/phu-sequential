@@ -79,6 +79,7 @@ void LaneCommandRegistry::registerDefaultCommands() {
         const auto channel = [&](std::size_t i) { return static_cast<std::uint8_t>(std::clamp(a.number(i), 0, 255)); };
         return std::make_unique<SetLaneColorCommand>(s, l, LaneColor{channel(0), channel(1), channel(2)});
     });
+    registerCommand("SetLaneName", [](LaneStateAccess& s, int l, A a) { return std::make_unique<SetLaneNameCommand>(s, l, a.text); });
     registerCommand("SetTextGrid", [](LaneStateAccess& s, int l, A a) { return std::make_unique<SetTextGridCommand>(s, l, a.text); });
 }
 

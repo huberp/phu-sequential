@@ -111,9 +111,19 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     for (auto* component : std::initializer_list<juce::Component*>{
              &mute_, &solo_, &latch_, &inputMode_, &followIndex_, &followChannel_, &outputChannel_, &transpose_,
              &gate_, &timingBase_, &timingGrid_, &laneCommands_, &baseTiming_, &subdivision_, &swing_, &stepCount_,
-             &velocityMode_, &colorPicker_}) {
+             &velocityMode_, &colorPicker_, &nameEditor_, &moveUp_, &moveDown_}) {
         parent.addAndMakeVisible(*component);
     }
+    nameEditor_.setMultiLine(false);
+    nameEditor_.setReturnKeyStartsNewLine(false);
+    nameEditor_.setInputRestrictions(sequencing::constants::lanes::maximumNameLength);
+    nameEditor_.setTextToShowWhenEmpty("Lane " + juce::String(laneIndex + 1), juce::Colours::grey);
+    nameEditor_.onReturnKey = [this] { commitName(); };
+    nameEditor_.onFocusLost = [this] { commitName(); };
+    moveUp_.setTooltip("Move lane up");
+    moveDown_.setTooltip("Move lane down");
+    moveUp_.onClick = [this] { if (moveHandler_) moveHandler_(-1); };
+    moveDown_.onClick = [this] { if (moveHandler_) moveHandler_(1); };
     laneCommands_.setName("Lane commands");
     laneCommands_.setTextWhenNothingSelected("Lane commands");
     laneCommands_.addItem("Reverse", reverseSteps);
@@ -242,13 +252,37 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     timingSourceAttachment_->sendInitialUpdate();
 }
 
+void LaneControlStrip::commitName()
+{
+    const auto text = nameEditor_.getText().toStdString();
+    const int lane = laneIndex_;
+    edits_.executeCoalesced("laneName" + std::to_string(lane), [lane, text](arpeggiator::LaneStateAccess& access) {
+        return std::make_unique<arpeggiator::SetLaneNameCommand>(access, lane, text);
+    });
+    edits_.endGesture();
+}
+
+void LaneControlStrip::setHeader(const std::string& name, bool canMoveUp, bool canMoveDown)
+{
+    if (!nameEditor_.hasKeyboardFocus(true)) {
+        nameEditor_.setText(juce::String(name), juce::dontSendNotification);
+    }
+    moveUp_.setEnabled(canMoveUp);
+    moveDown_.setEnabled(canMoveDown);
+}
+
 void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
 {
     auto sidebar = regions.sidebar;
     const int badgeWidth = layout::controlHeight;
     auto top = sidebar.removeFromTop(layout::controlHeight);
     top.removeFromLeft(badgeWidth + layout::gap);  // lane number badge is painted by the lane row
-    colorPicker_.setBounds(top);
+    nameEditor_.setBounds(top);
+    sidebar.removeFromTop(layout::gap);
+    auto order = layout::splitHorizontally(sidebar.removeFromTop(layout::controlHeight), {2, 1, 1});
+    colorPicker_.setBounds(order[0]);
+    moveUp_.setBounds(order[1]);
+    moveDown_.setBounds(order[2]);
     sidebar.removeFromTop(layout::gap);
     auto toggles = layout::splitHorizontally(sidebar.removeFromTop(layout::controlHeight), {1, 1, 1});
     mute_.setBounds(toggles[0]);

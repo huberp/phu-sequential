@@ -128,6 +128,11 @@ class SetLaneColorCommand final : public FunctionLaneCommand {
 public:
     SetLaneColorCommand(LaneStateAccess& access, int laneIndex, LaneColor color);
 };
+class SetLaneNameCommand final : public FunctionLaneCommand {
+public:
+    // Truncated to lanes::maximumNameLength characters (sec. 24.2.4).
+    SetLaneNameCommand(LaneStateAccess& access, int laneIndex, std::string name);
+};
 class SetTextGridCommand final : public FunctionLaneCommand {
 public:
     SetTextGridCommand(LaneStateAccess& access, int laneIndex, std::string text);

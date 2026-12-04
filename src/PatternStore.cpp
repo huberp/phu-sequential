@@ -54,6 +54,14 @@ void PatternStore::setLaneColor(int lane, arpeggiator::LaneColor color) {
     sendChangeMessage();
 }
 
+void PatternStore::setLaneOrder(const arpeggiator::LaneOrder& order) {
+    {
+        const std::lock_guard lock(mutex_);
+        document_.setLaneOrder(order);
+    }
+    sendChangeMessage();
+}
+
 void PatternStore::replaceDocument(arpeggiator::PatternDocument document) {
     {
         const std::lock_guard lock(mutex_);
@@ -62,6 +70,7 @@ void PatternStore::replaceDocument(arpeggiator::PatternDocument document) {
         for (int lane = 0; lane < sequencing::constants::lanes::laneCount; ++lane) {
             document_.setLane(lane, document.lane(lane));
         }
+        document_.setLaneOrder(document.laneOrder());
         publishLocked();
     }
     sendChangeMessage();

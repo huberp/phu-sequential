@@ -449,6 +449,66 @@ TEST_CASE("LaneEditHistory: copy/paste lane uses the session clipboard and keeps
     CHECK(history.clipboard().hasContent());  // clipboard survives history/state reset
 }
 
+TEST_CASE("State: lane names and display order round-trip; missing or invalid fields use defaults", "[M22][REQ-13-11]") {
+    PluginStateData state;
+    state.document.setLaneName(2, "Bass");
+    state.document.setLaneOrder(phu::arpeggiator::LaneOrder{}.moved(2, 0));
+
+    for (const auto kind : {StateKind::state, StateKind::preset}) {
+        const auto result = fromXmlText(toXmlText(state, kind));
+        CHECK(result.outcome == LoadOutcome::loaded);
+        CHECK(result.data.document == state.document);
+        CHECK(result.data.document.laneOrder().laneAt(0) == 2);
+    }
+
+    auto tree = toValueTree(state, StateKind::state);
+    tree.removeChild(tree.getChildWithName("LaneOrder"), nullptr);
+    tree.getChild(1).removeProperty("name", nullptr);
+    const auto old = fromValueTree(tree);
+    CHECK(old.outcome == LoadOutcome::loaded);  // no format-version bump, no clamping report
+    CHECK(old.data.document.laneOrder() == phu::arpeggiator::LaneOrder{});
+
+    tree = toValueTree(state, StateKind::state);
+    tree.getChildWithName("LaneOrder").setProperty("order", "1,1,3,4,5,6,7,8", nullptr);
+    const auto invalid = fromValueTree(tree);
+    CHECK(invalid.outcome == LoadOutcome::loadedWithClamping);
+    CHECK(invalid.data.document.laneOrder() == phu::arpeggiator::LaneOrder{});
+
+    tree = toValueTree(state, StateKind::state);
+    for (auto lane : tree) {
+        if (lane.hasType("Lane")) {
+            lane.setProperty("name", juce::String("0123456789012345678901234567890"), nullptr);
+        }
+    }
+    const auto longName = fromValueTree(tree).data.document.lane(0).name;
+    CHECK(longName.size() == 24);
+}
+
+TEST_CASE("LaneEditHistory: moveLane is undoable, writes no parameter and keeps lane content", "[M27][REQ-24-7]") {
+    DummyProcessor processor;
+    juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
+    PatternStore store;
+    LaneEditHistory history(apvts, store);
+    history.execute("SetTranspose", 2, phu::arpeggiator::CommandArguments{{7}, {}});
+    history.execute("SetLaneName", 2, phu::arpeggiator::CommandArguments{{}, "Bass"});
+    const auto lane = captureLaneState(apvts, store, 2);
+    const auto parameters = captureState(apvts, store).parameters;
+
+    CHECK_FALSE(history.moveLane(1, 1));
+    CHECK_FALSE(history.moveLane(0, 8));
+    CHECK(history.moveLane(2, 0));
+    CHECK(store.copyDocument().laneOrder().laneAt(0) == 2);
+    CHECK(captureLaneState(apvts, store, 2) == lane);
+    CHECK(captureState(apvts, store).parameters == parameters);
+
+    history.undo();
+    CHECK(store.copyDocument().laneOrder() == phu::arpeggiator::LaneOrder{});
+    history.redo();
+    CHECK(store.copyDocument().laneOrder().laneAt(0) == 2);
+    history.clear();
+    CHECK(store.copyDocument().laneOrder().laneAt(0) == 2);  // the order is state, not history
+}
+
 TEST_CASE("LaneEditHistory: coalesced edits collapse into one undo step", "[M27][REQ-24-3]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());

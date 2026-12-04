@@ -246,6 +246,11 @@ SetLatchCommand::SetLatchCommand(LaneStateAccess& access, int laneIndex, bool la
 SetLaneColorCommand::SetLaneColorCommand(LaneStateAccess& access, int laneIndex, LaneColor color)
     : FunctionLaneCommand(access, laneIndex, "Set Lane Color", [color](LaneState& lane) { lane.document.color = color; }) {}
 
+SetLaneNameCommand::SetLaneNameCommand(LaneStateAccess& access, int laneIndex, std::string name)
+    : FunctionLaneCommand(access, laneIndex, "Set Lane Name", [name = std::move(name)](LaneState& lane) {
+          lane.document.name = name.substr(0, static_cast<std::size_t>(lanes::maximumNameLength));
+      }) {}
+
 SetTextGridCommand::SetTextGridCommand(LaneStateAccess& access, int laneIndex, std::string text)
     : FunctionLaneCommand(access, laneIndex, "Set Text Grid", [text = std::move(text)](LaneState& lane) {
           lane.document.textGridText = text;
