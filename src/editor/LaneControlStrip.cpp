@@ -289,10 +289,6 @@ void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
     solo_.setBounds(toggles[1]);
     latch_.setBounds(toggles[2]);
     sidebar.removeFromTop(layout::gap);
-    auto source = layout::splitHorizontally(sidebar.removeFromTop(layout::controlHeight), {1, 1});
-    timingBase_.setBounds(source[0]);
-    timingGrid_.setBounds(source[1]);
-    sidebar.removeFromTop(layout::gap);
     laneCommands_.setBounds(sidebar.removeFromTop(layout::controlHeight));
 
     auto row1 = layout::splitHorizontally(regions.controlRow1, {3, 2, 2, 2, 2});
@@ -303,7 +299,12 @@ void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
     transpose_.setBounds(row1[3]);
     gate_.setBounds(row1[4]);
 
-    auto row2 = layout::splitHorizontally(regions.controlRow2, {2, 2, 2, 2, 3});
+    // Base / Grid sit left of their controls, same width, one below the other (sec. 14).
+    auto row2Rest = regions.controlRow2;
+    timingBase_.setBounds(row2Rest.removeFromLeft(layout::timingSourceButtonWidth));
+    row2Rest.removeFromLeft(layout::gap);
+    timingGrid_.setBounds(regions.textGrid.withWidth(layout::timingSourceButtonWidth));
+    auto row2 = layout::splitHorizontally(row2Rest, {2, 2, 2, 2, 3});
     baseTiming_.setBounds(row2[0]);
     subdivision_.setBounds(row2[1]);
     swing_.setBounds(row2[2]);
