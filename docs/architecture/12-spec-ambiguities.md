@@ -54,6 +54,7 @@ Every gap, ambiguity or contradiction found in `spec/arp-spec.md` while designin
 | A-46 | §24.8 | Registry shown as `getInstance()` singleton. | Adapter-owned instance instead (D-56); API otherwise as spec. |
 | A-47 | §23, §13 | Interaction of undo history with state/preset load and with host automation of lane parameters is unspecified. | History cleared on state/preset load; host automation is not recorded as commands; only editor edits are. Owner decision pending. |
 | A-48 | §24.2.5, §22.1 | Whether Paste restores the target's lane colour and whether mute/latch/solo are pasted. | Decided (D-64): everything in `LaneState` is pasted except colour; solo is outside `LaneState` and not pasted. Clipboard is session-local. |
+| A-49 | §4.8, §13 | Whether reordering swaps lane contents or only the display, and how it relates to automation. | Decided (D-65): display order only; names/order saved in state and presets; processing order is by lane number. |
 
 ---
 

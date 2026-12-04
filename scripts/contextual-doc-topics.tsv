@@ -30,6 +30,10 @@ installer|installers|packaging|wix|msi|productbuild	spec/23-installers.md	spec �
 installer|installers|packaging|wix|msi|productbuild	docs/architecture/13-installers.md	arch §13
 copy[- ]?paste|paste|clipboard|duplicate lane	spec/22-lane-commands.md	spec §24.2.5
 copy[- ]?paste|paste|clipboard|duplicate lane	docs/architecture/04-arpeggiator-modules.md	M27 §4.11 (D-64)
+reorder|re-order|move lanes?|lane order|display order|lane name|rename|naming lanes?	spec/03-sequencer-lanes.md	spec §4.8
+reorder|re-order|move lanes?|lane order|display order|lane name|rename|naming lanes?	spec/22-lane-commands.md	spec §24.2.6
+reorder|re-order|move lanes?|lane order|display order|lane name|rename|naming lanes?	docs/architecture/04-arpeggiator-modules.md	M21/M27 (D-65)
+reorder|re-order|move lanes?|lane order|display order|lane name|rename|naming lanes?	docs/architecture/06-juce-adapter.md	M23 lane header (D-65)
 tests?	docs/architecture/11-testing-architecture.md	arch §11 (rows: docs/test-matrix.md)
 design decisions?	docs/architecture/10-design-decisions.md	D-n index
 ambiguit(y|ies)	docs/architecture/12-spec-ambiguities.md	A-n
