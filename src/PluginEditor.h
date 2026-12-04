@@ -35,6 +35,7 @@ private:
     void scrollBarMoved(juce::ScrollBar*, double newRangeStart) override;
 
     void refresh();
+    void moveLaneTo(int fromPosition, int toPosition);  // clamps toPosition; one undo step (sec. 24.2.6)
     void updateScrollBar(int stepAreaWidth);
 
     PluginProcessor& processorRef;

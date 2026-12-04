@@ -52,6 +52,7 @@ Lane commands are organized into the following categories:
 | SetMuteCommand / SetLatchCommand | Sets mute / latch | on/off |
 | SetLaneColorCommand | Sets lane color | RGB |
 | SetTextGridCommand | Sets text grid content | grid string |
+| SetLaneNameCommand | Sets the lane name (truncated to 24 characters) | name |
 
 #### 24.2.5 Lane Clipboard Commands
 
@@ -59,9 +60,17 @@ Lane commands are organized into the following categories:
 |---------|-------------|------------|
 | PasteLaneCommand | Replaces the target lane with a copy of a previously copied `LaneState` | clipboard `LaneState` |
 
-Copy is a read-only action (a deep copy of the lane's `LaneState`, Section 22.3) and is not a command; it is not recorded in the undo history. `PasteLaneCommand` pastes every field of `LaneState` (Section 22.1: step data, lane configuration, mute, latch, text grid), except the lane color, which keeps the target lane's value (colors identify lane position, Section 20). Solo is not part of `LaneState` (Section 4.7) and is never pasted. Pasted values are validated and clamped as in Section 24.3; step count and text grid are applied together so the invariants of Sections 5.2 and 5.4 hold. Pasting onto the lane that was copied changes nothing. The paste is one undo step and is applied glitch-free (Section 11).
+Copy is a read-only action (a deep copy of the lane's `LaneState`, Section 22.3) and is not a command; it is not recorded in the undo history. `PasteLaneCommand` pastes every field of `LaneState` (Section 22.1: step data, lane configuration, mute, latch, text grid, lane name), except the lane color, which keeps the target lane's value (colors identify lane position, Section 20). Solo is not part of `LaneState` (Section 4.7) and is never pasted. Pasted values are validated and clamped as in Section 24.3; step count and text grid are applied together so the invariants of Sections 5.2 and 5.4 hold. Pasting onto the lane that was copied changes nothing. The paste is one undo step and is applied glitch-free (Section 11).
 
 The clipboard holds at most one `LaneState`, lives in the plugin instance, is session-local, and is not part of the plugin state or presets (Section 13). Paste does nothing while the clipboard is empty.
+
+#### 24.2.6 Lane Order Commands
+
+| Command | Description | Parameters |
+|---------|-------------|------------|
+| MoveLaneCommand | Moves a lane from one display position to another; the lanes in between shift by one | from position (0-7), to position (0-7) |
+
+`MoveLaneCommand` changes only the lane display order (Section 4.8), not any `LaneState`; it is therefore not a `LaneCommand` (Section 24.3) but a generic undoable command (Section 23) on the display order. Moving up or down by one is a move to the adjacent position. A move to the same position, or with an out-of-range position, changes nothing and is not recorded. It writes no host parameter and is applied without audio-thread interaction.
 
 ### 24.3 Command Implementation Pattern
 

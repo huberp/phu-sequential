@@ -10,7 +10,7 @@ This document has been split into focused sub-documents for better token efficie
 |---------|----------|-------------|
 | §1-2 | [Overview](01-overview.md) | Overview, Plugin Format and Category |
 | §3 | [Input Processing](02-input-processing.md) | Chord definition, channel filter, pass-through, sorting |
-| §4 | [Sequencer Lanes](03-sequencer-lanes.md) | Lane configuration, chord-follow, channel mode, latch |
+| §4 | [Sequencer Lanes](03-sequencer-lanes.md) | Lane configuration, chord-follow, channel mode, latch, solo, lane name and display order |
 | §5 | [Timing](04-timing.md) | Base timing, custom grid (text grid), step count |
 | §6 | [Steps](05-steps.md) | Step on/off, gate parameter |
 | §7 | [Velocity](06-velocity.md) | Velocity modes, clamping, sampling |
@@ -29,7 +29,7 @@ This document has been split into focused sub-documents for better token efficie
 | §21 | [Bypass](19-bypass.md) | Host bypass behavior |
 | §22 | [Lane State Management](20-lane-state-management.md) | LaneState as canonical representation, serialization, copy semantics |
 | §23 | [Command and Undo Infrastructure](21-command-undo-infrastructure.md) | Command pattern, undo manager, reusability |
-| §24 | [Lane Commands](22-lane-commands.md) | Step manipulation, pattern generation, configuration commands |
+| §24 | [Lane Commands](22-lane-commands.md) | Step manipulation, pattern generation, configuration, clipboard and lane order commands |
 | §25 | [Installers](23-installers.md) | Cross-platform packaging, dependencies, installation and releases |
 
 ---

@@ -4,6 +4,7 @@
 #include "editor/EditorLookAndFeel.h"
 #include "LaneSoloState.h"
 
+#include <cmath>
 #include <utility>
 
 namespace phu::plugin::editor {
@@ -30,6 +31,38 @@ void LaneRow::update(const arpeggiator::LaneParameters& parameters, const arpegg
     textGrid_.setText(document.textGridText);
     const bool muted = parameters.mute || LaneSoloState::mutesLane(soloMask, laneIndex_);
     stepDisplay_.setState({geometry, document.pattern.steps, parameters.velocityMode, colour, muted});
+}
+
+void LaneRow::setMoveHandlers(MoveHandler dropHandler, LaneControlStrip::MoveHandler stepHandler)
+{
+    dropHandler_ = std::move(dropHandler);
+    strip_.setMoveHandler(std::move(stepHandler));
+}
+
+void LaneRow::mouseDown(const juce::MouseEvent& event)
+{
+    const auto badge = layout::computeLaneRowRegions(getLocalBounds())
+                           .sidebar.withSize(layout::controlHeight, layout::controlHeight);
+    draggingBadge_ = badge.contains(event.getPosition());
+    if (draggingBadge_) {
+        setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+    }
+}
+
+void LaneRow::mouseDrag(const juce::MouseEvent&) {}
+
+void LaneRow::mouseUp(const juce::MouseEvent& event)
+{
+    if (!draggingBadge_) {
+        return;
+    }
+    draggingBadge_ = false;
+    setMouseCursor(juce::MouseCursor::NormalCursor);
+    const int rowHeight = getHeight();
+    if (rowHeight > 0 && dropHandler_) {
+        const int delta = static_cast<int>(std::floor(static_cast<double>(event.getPosition().y) / rowHeight));
+        dropHandler_(laneIndex_, delta);  // rows relative to the dragged row
+    }
 }
 
 void LaneRow::paint(juce::Graphics& g)

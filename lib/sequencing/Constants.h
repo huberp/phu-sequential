@@ -35,6 +35,7 @@ namespace lanes {
 inline constexpr int laneCount               = 8;
 inline constexpr int minimumStepCount        = 1;
 inline constexpr int maximumStepCount        = 64;
+inline constexpr int maximumNameLength       = 24;  // sec. 4.8
 inline constexpr int defaultStepCount        = 16;
 inline constexpr int minimumFollowIndex      = 0;
 inline constexpr int maximumFollowIndex      = 15;

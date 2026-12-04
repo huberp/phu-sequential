@@ -47,6 +47,23 @@ void LaneEditHistory::copyLane(int laneIndex) {
     clipboard_.copy(get(laneIndex));
 }
 
+arpeggiator::LaneOrder LaneEditHistory::get() const {
+    return store_.copyDocument().laneOrder();
+}
+
+void LaneEditHistory::set(const arpeggiator::LaneOrder& order) {
+    store_.setLaneOrder(order);
+}
+
+bool LaneEditHistory::moveLane(int from, int to) {
+    if (arpeggiator::LaneOrder{}.moved(from, to) == arpeggiator::LaneOrder{}) {
+        return false;
+    }
+    coalesceKey_.clear();
+    undoManager_.execute(std::make_unique<arpeggiator::MoveLaneCommand>(*this, from, to));
+    return true;
+}
+
 bool LaneEditHistory::pasteLane(int laneIndex) {
     const auto* content = clipboard_.get();
     if (content == nullptr) {

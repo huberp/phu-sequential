@@ -39,3 +39,11 @@ Each lane has a switchable latch parameter. Latch off: the lane stops according 
 Solo is a temporary per-instance UI state, not an automatable parameter and not saved in plugin or preset state. A normal solo click toggles that lane in or out of the solo set; any number of lanes may be soloed. While the set is non-empty, every lane outside it is effectively muted. Shift-clicking a lane replaces the solo set with that lane alone, even if it was already the only soloed lane.
 
 Solo never changes a lane's Mute parameter. A lane is effectively muted when its Mute parameter is on, or when at least one lane is soloed and it is not in the solo set. Clearing the last solo therefore restores the lanes' existing Mute settings.
+
+### 4.8 Lane Identity, Name and Display Order
+
+Each lane has a fixed identity, its lane number 1 to 8. The identity determines the lane's host parameters (Section 12), its processing, voices and solo state. It never changes.
+
+Each lane has a user-editable name of 0 to 24 characters (default: empty; the UI then shows "Lane N", N being the lane number). The name is non-automatable plugin state (Section 13) and part of `LaneState` (Section 22).
+
+The editor shows the lanes in a user-defined display order, a permutation of the lane numbers (default: ascending). The user changes it by moving a lane up or down, or by dragging the lane header (Section 14). Changing the display order changes only where a lane is shown: parameters and their host automation, processing order, sounding voices, solo state and lane color stay with the lane identity, so a move is glitch-free and never writes a host parameter. The display order is plugin state and part of presets (Section 13). Lane copy/paste (Section 24.2.5) and lane commands address lanes by lane number, not by display position.

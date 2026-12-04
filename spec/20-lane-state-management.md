@@ -4,7 +4,7 @@
 
 ### 22.1 LaneState as Canonical Representation
 
-Each lane's complete configuration and step data is represented by a single `LaneState` object. This object serves as the sole source of truth for all lane-related data across the plugin, including: step on/off states and velocity values (per step and velocity mode), input mode, follow index (0 to 15) or follow channel (1 to 16), output channel, transpose, gate, timing source, base timing, subdivision, swing, step count, text grid content, velocity mode, latch, mute, and lane color (RGB).
+Each lane's complete configuration and step data is represented by a single `LaneState` object. This object serves as the sole source of truth for all lane-related data across the plugin, including: step on/off states and velocity values (per step and velocity mode), input mode, follow index (0 to 15) or follow channel (1 to 16), output channel, transpose, gate, timing source, base timing, subdivision, swing, step count, text grid content, velocity mode, latch, mute, lane name (Section 4.8), and lane color (RGB). The lane display order is not part of any `LaneState`; it is a separate plugin-state value.
 
 Automatable lane parameters (Section 12) remain host parameters. `LaneState` holds their values as a snapshot; applying a `LaneState` writes them through the parameter system with host notification.
 

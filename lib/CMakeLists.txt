@@ -62,6 +62,8 @@ target_sources(SequentialCoreLib PRIVATE
     arpeggiator/ParameterSnapshot.h
     arpeggiator/ConfigurationBuilder.h
     arpeggiator/ConfigurationBuilder.cpp
+    arpeggiator/LaneOrder.h
+    arpeggiator/LaneOrder.cpp
     arpeggiator/PatternDocument.h
     arpeggiator/PatternDocument.cpp
     arpeggiator/LaneState.h

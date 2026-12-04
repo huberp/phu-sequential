@@ -86,6 +86,19 @@ void PatternDocument::setLaneColor(int laneIndex, LaneColor color) {
     ++revision_;
 }
 
+void PatternDocument::setLaneName(int laneIndex, std::string name) {
+    if (!validLane(laneIndex)) {
+        return;
+    }
+    name.resize(std::min(name.size(), static_cast<std::size_t>(lanes::maximumNameLength)));
+    lanes_[static_cast<std::size_t>(laneIndex)].name = std::move(name);
+    ++revision_;
+}
+
+void PatternDocument::setLaneOrder(const LaneOrder& order) noexcept {
+    order_ = order.sanitized();
+}
+
 void PatternDocument::setLane(int laneIndex, LaneDocument document) {
     if (!validLane(laneIndex)) {
         return;
@@ -117,10 +130,13 @@ PatternSnapshot PatternDocument::makeSnapshot() const {
 
 bool operator==(const LaneDocument& x, const LaneDocument& y) noexcept {
     return x.pattern.steps == y.pattern.steps && x.pattern.appliedTextGrid == y.pattern.appliedTextGrid &&
-           x.textGridText == y.textGridText && x.color == y.color;
+           x.textGridText == y.textGridText && x.color == y.color && x.name == y.name;
 }
 
 bool operator==(const PatternDocument& a, const PatternDocument& b) noexcept {
+    if (!(a.order_ == b.order_)) {
+        return false;
+    }
     for (int i = 0; i < lanes::laneCount; ++i) {
         if (!(a.lanes_[static_cast<std::size_t>(i)] == b.lanes_[static_cast<std::size_t>(i)])) {
             return false;

@@ -29,6 +29,7 @@ constexpr auto presetInfoType = "PresetInfo";
 constexpr auto globalType = "Global";
 constexpr auto laneType = "Lane";
 constexpr auto textGridType = "TextGrid";
+constexpr auto laneOrderType = "LaneOrder";
 constexpr auto stepsType = "Steps";
 constexpr auto stepsOnKey = "on";
 
@@ -293,6 +294,14 @@ arpeggiator::LaneState readLane(const juce::ValueTree& lane, int laneIndex, Read
         document.color = arpeggiator::defaultLaneColor(laneIndex);
     }
 
+    if (lane.hasProperty("name")) {
+        document.name = lane.getProperty("name").toString().toStdString();
+        if (document.name.size() > static_cast<std::size_t>(lanes::maximumNameLength)) {
+            document.name.resize(static_cast<std::size_t>(lanes::maximumNameLength));
+            reader.clamped = true;
+        }
+    }
+
     if (const auto grid = lane.getChildWithName(textGridType); grid.isValid()) {
         document.textGridText = grid.getProperty("text").toString().toStdString();
         const auto appliedText = grid.getProperty("applied").toString().toStdString();
@@ -333,6 +342,14 @@ juce::ValueTree toValueTree(const PluginStateData& state, StateKind kind, const 
     global.setProperty("chordInputChannel", state.parameters.global.chordInputChannel, nullptr);
     root.appendChild(global, nullptr);
 
+    juce::ValueTree order(laneOrderType);
+    juce::StringArray positions;
+    for (const int lane : state.document.laneOrder().positions) {
+        positions.add(juce::String(lane + 1));
+    }
+    order.setProperty("order", positions.joinIntoString(","), nullptr);
+    root.appendChild(order, nullptr);
+
     for (int i = 0; i < lanes::laneCount; ++i) {
         root.appendChild(laneToValueTree(arpeggiator::LaneState{state.parameters.lanes[static_cast<std::size_t>(i)],
                                                                 state.document.lane(i)},
@@ -354,6 +371,7 @@ juce::ValueTree laneToValueTree(const arpeggiator::LaneState& state, int laneInd
         lane.setProperty(laneKey(parameter), laneAttribute(parameters, parameter), nullptr);
     }
     lane.setProperty("color", colorText(document.color), nullptr);
+    lane.setProperty("name", toJuce(document.name), nullptr);
 
     juce::ValueTree grid(textGridType);
     grid.setProperty("text", toJuce(document.textGridText), nullptr);
@@ -424,6 +442,22 @@ LoadResult fromValueTree(const juce::ValueTree& input, std::span<const Migration
         data.parameters.global.consume = reader.readBool(global, "consume", defaults.consume);
         data.parameters.global.chordInputChannel = reader.readInt(
             global, "chordInputChannel", defaults.chordInputChannel, midi::firstChannel, midi::lastChannel);
+    }
+
+    if (const auto order = tree.getChildWithName(laneOrderType); order.isValid()) {
+        arpeggiator::LaneOrder parsedOrder;
+        const auto parts = splitCsv(order.getProperty("order").toString());
+        bool valid = parts.size() == lanes::laneCount;
+        for (int i = 0; valid && i < lanes::laneCount; ++i) {
+            std::int64_t lane = 0;
+            valid = parseInteger(parts[i], lane) && lane >= 1 && lane <= lanes::laneCount;
+            parsedOrder.positions[static_cast<std::size_t>(i)] = static_cast<int>(lane) - 1;
+        }
+        if (valid && parsedOrder.isValid()) {
+            data.document.setLaneOrder(parsedOrder);
+        } else {
+            reader.clamped = true;  // invalid permutation: ascending order (sec. 13)
+        }
     }
 
     for (const auto& lane : tree) {

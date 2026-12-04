@@ -26,6 +26,7 @@ add_executable(SequentialCoreTests
     core/PassThroughFilterTests.cpp
     core/SequencerCoreTests.cpp
     core/ConfigurationBuilderTests.cpp
+    core/LaneOrderTests.cpp
     core/PatternDocumentTests.cpp
     core/LaneStateTests.cpp
     core/UndoManagerTests.cpp
