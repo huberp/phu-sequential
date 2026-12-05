@@ -37,3 +37,4 @@ reorder|re-order|move lanes?|lane order|display order|lane name|rename|naming la
 tests?	docs/architecture/11-testing-architecture.md	arch §11 (rows: docs/test-matrix.md)
 design decisions?	docs/architecture/10-design-decisions.md	D-n index
 ambiguit(y|ies)	docs/architecture/12-spec-ambiguities.md	A-n
+spec (writing|style)|guardrails?|requirement wording|REQ-	docs/spec-writing-guardrails.md	spec writing style

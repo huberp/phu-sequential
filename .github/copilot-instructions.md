@@ -12,6 +12,7 @@ VST3 MIDI arpeggiator sequencer (C++20, JUCE only in `src/`, Catch2 v3 tests).
 6. All code, tests and scripts must work on every CI platform (Windows x64, Linux x64/arm64, macOS x64/arm64): CMake-native/cross-platform mechanisms only. See `.github/workflows/`.
 7. Add compact inline documentation for all public functions and classes. Add references to the relevant spec sections where applicable.
 8. Keep `scripts/contextual-doc-topics.tsv` aligned with recurring prompt topics and their documentation. Update it when adding, moving or renaming specs/architecture docs, or when recent tasks expose missing topic coverage; both contextual injection scripts consume this shared map.
+9. **Spec writing style**: when adding or editing text under `spec/`, follow [docs/spec-writing-guardrails.md](../docs/spec-writing-guardrails.md) (testable single-keyword requirements, no hedging/vague words, state each fact once, stable `REQ-` anchors; widely known acronyms such as MIDI/VST3 are fine, self-invented abbreviations are not). Do not rewrite untouched spec text.
 
 ## Navigate cheaply (do NOT read whole docs)
 
