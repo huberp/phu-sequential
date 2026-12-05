@@ -26,6 +26,14 @@ Lane commands are organized into the following categories:
 | ArithmeticSequenceCommand | Generates step values using arithmetic progression | start value, common difference, step count |
 | EuclideanPatternCommand | Generates steps using Euclidean algorithm | hits, steps, rotation |
 
+These commands act on the active steps of the lane (Section 5.4) and never change the step count.
+
+- **REQ-24-9** `FillRandomCommand` MUST set each active step on with a probability of `probability` percent, clamped to 0-100, and leave step values unchanged. The same `seed` and `probability` MUST produce the same pattern on every platform.
+- **REQ-24-10** `ArithmeticSequenceCommand` MUST write the value `start + i * common difference` to step `i` of the active velocity mode and switch that step on, for `i` from 0 to `step count` - 1. The command MUST clamp each value to the value range of the active velocity mode (Section 7.1) and `step count` to the active step count of the lane. The command MUST change nothing while the active velocity mode has no step values.
+- **REQ-24-11** `EuclideanPatternCommand` MUST distribute `hits` on-steps over `steps` steps with the Bjorklund algorithm, then rotate the pattern right by `rotation` positions (a negative `rotation` rotates left). The command MUST clamp `steps` to 1 through the active step count and `hits` to 0 through `steps`, and MUST switch off every active step at or beyond `steps`. Step values stay unchanged.
+
+The editor offers these commands in the lane command menu with a parameter input, see Section 14.
+
 #### 24.2.3 Step Editing Commands
 
 | Command | Description | Parameters |

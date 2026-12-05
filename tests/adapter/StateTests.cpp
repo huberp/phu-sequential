@@ -564,9 +564,7 @@ TEST_CASE("Lane command selector executes repeatable lane edits with undo", "[M2
     for (const auto* name : {"Fill random...", "Arithmetic sequence...", "Euclidean pattern..."}) {
         const int id = itemId(name);
         REQUIRE(id != 0);
-        CHECK_FALSE(selector->isItemEnabled(id));
-        selector->setSelectedId(id, juce::sendNotificationSync);
-        CHECK_FALSE(history.canUndo());
+        CHECK(selector->isItemEnabled(id));
     }
     CHECK(itemId("Set step on") == 0);
     CHECK(itemId("Set mute") == 0);

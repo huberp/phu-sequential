@@ -55,6 +55,31 @@ void rotateEnabled(std::vector<bool>& values, int amount) {
     values = std::move(rotated);
 }
 
+// Bjorklund's algorithm: distributes `hits` on-steps as evenly as possible over `length` steps (spec 24.2.2).
+std::vector<bool> bjorklund(int hits, int length) {
+    std::vector<std::vector<bool>> groups(static_cast<std::size_t>(hits), std::vector<bool>{true});
+    std::vector<std::vector<bool>> remainders(static_cast<std::size_t>(length - hits), std::vector<bool>{false});
+    while (remainders.size() > 1) {
+        const std::size_t paired = std::min(groups.size(), remainders.size());
+        for (std::size_t i = 0; i < paired; ++i) {
+            groups[i].insert(groups[i].end(), remainders[i].begin(), remainders[i].end());
+        }
+        if (groups.size() > remainders.size()) {
+            remainders.assign(groups.begin() + static_cast<std::ptrdiff_t>(paired), groups.end());
+            groups.resize(paired);
+        } else {
+            remainders.erase(remainders.begin(), remainders.begin() + static_cast<std::ptrdiff_t>(paired));
+        }
+    }
+    std::vector<bool> pattern;
+    for (const auto* list : {&groups, &remainders}) {
+        for (const auto& group : *list) {
+            pattern.insert(pattern.end(), group.begin(), group.end());
+        }
+    }
+    return pattern;
+}
+
 // splitmix64: fixed algorithm so a seed yields the same pattern on every platform.
 struct SeededRandom {
     std::uint64_t state;
@@ -126,6 +151,7 @@ ArithmeticSequenceCommand::ArithmeticSequenceCommand(LaneStateAccess& access, in
               const auto value = std::clamp<std::int64_t>(
                   static_cast<std::int64_t>(start) + static_cast<std::int64_t>(i) * difference, -1'000'000, 1'000'000);
               lane.document.pattern.steps.setValue(i, mode, static_cast<int>(value));
+              lane.document.pattern.steps.setEnabled(i, true);
           }
       }) {}
 
@@ -135,10 +161,7 @@ EuclideanPatternCommand::EuclideanPatternCommand(LaneStateAccess& access, int la
           const int active = activeStepCount(lane);
           const int length = std::clamp(steps, 1, active);
           const int onCount = std::clamp(hits, 0, length);
-          std::vector<bool> pattern(static_cast<std::size_t>(length));
-          for (int i = 0; i < length; ++i) {
-              pattern[static_cast<std::size_t>(i)] = (i * onCount) % length < onCount;
-          }
+          auto pattern = bjorklund(onCount, length);
           rotateEnabled(pattern, rotation);
           for (int i = 0; i < active; ++i) {
               lane.document.pattern.steps.setEnabled(i, i < length && pattern[static_cast<std::size_t>(i)]);

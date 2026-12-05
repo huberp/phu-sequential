@@ -145,6 +145,25 @@ TEST_CASE("Lane commands: step values use the active velocity mode and are clamp
     CHECK(steps.step(4).valueByMode[byStep] == velocity::defaultByStepValue);
 }
 
+TEST_CASE("Lane commands: arithmetic sequence switches steps on, clamps to the mode range, ignores Incoming",
+          "[M27][REQ-24-10]") {
+    FakeAccess access;
+    UndoManager manager;
+    run(manager, std::make_unique<ArithmeticSequenceCommand>(access, 0, 10, 20, 4));  // Incoming: no step values
+    CHECK(access.get(0) == defaultLaneState(0));
+
+    run(manager, std::make_unique<SetVelocityModeCommand>(access, 0, VelocityMode::byStep));
+    run(manager, std::make_unique<ClearLaneCommand>(access, 0));
+    run(manager, std::make_unique<ArithmeticSequenceCommand>(access, 0, 100, 20, 3));
+    const auto byStep = static_cast<std::size_t>(VelocityMode::byStep);
+    const auto& steps = access.get(0).document.pattern.steps;
+    CHECK(enabledBits(access.get(0), 4) == "1110");
+    CHECK(steps.step(1).valueByMode[byStep] == 120);
+    CHECK(steps.step(2).valueByMode[byStep] == midi::highestVelocity);
+    manager.undo();
+    CHECK(enabledBits(access.get(0), 4) == "0000");
+}
+
 TEST_CASE("PasteLaneCommand: pastes the whole LaneState except the target colour", "[M27][REQ-24-5]") {
     FakeAccess access;
     UndoManager manager;
@@ -198,8 +217,15 @@ TEST_CASE("Lane commands: euclidean pattern", "[M27][REQ-24-1]") {
     run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 4, 8, 0));
     CHECK(enabledBits(access.get(0), 8) == "10101010");
     run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 3, 8, 0));
-    const auto bits = enabledBits(access.get(0), 8);
-    CHECK(std::count(bits.begin(), bits.end(), '1') == 3);
+    CHECK(enabledBits(access.get(0), 8) == "10010010");
+    run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 5, 8, 0));
+    CHECK(enabledBits(access.get(0), 8) == "10110110");
+    run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 3, 8, 1));
+    CHECK(enabledBits(access.get(0), 8) == "01001001");
+    run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 3, 8, -1));
+    CHECK(enabledBits(access.get(0), 8) == "00100101");
+    run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 2, 4, 0));  // steps beyond 4 switch off
+    CHECK(enabledBits(access.get(0), 8) == "10100000");
     run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 99, 99, 0));  // clamped to the step count
     CHECK(enabledBits(access.get(0), lanes::defaultStepCount) == std::string(lanes::defaultStepCount, '1'));
 }

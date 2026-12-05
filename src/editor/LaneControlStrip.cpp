@@ -4,8 +4,11 @@
 #include "sequencing/Constants.h"
 #include "sequencing/sources/SourceSelection.h"
 
+#include <cstdint>
+#include <random>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace phu::plugin::editor {
 
@@ -35,6 +38,80 @@ juce::RangedAudioParameter& parameterOf(juce::AudioProcessorValueTreeState& apvt
 void styleToggle(juce::TextButton& button)
 {
     button.setClickingTogglesState(true);
+}
+
+// Parameter input of a pattern generation command (spec 24.2.2): one integer field per parameter and an Apply button.
+// Apply executes the command through the callback and closes the call-out; the values are clamped by the command.
+class CommandParameterPanel final : public juce::Component {
+public:
+    struct Field {
+        juce::String label;
+        double minimum;
+        double maximum;
+        double initial;
+    };
+    using ApplyHandler = std::function<void(const std::vector<std::int64_t>&)>;
+
+    CommandParameterPanel(const juce::String& title, const std::vector<Field>& fields, ApplyHandler onApply)
+        : onApply_(std::move(onApply))
+    {
+        title_.setText(title, juce::dontSendNotification);
+        title_.setFont(juce::FontOptions(14.0f, juce::Font::bold));
+        addAndMakeVisible(title_);
+        for (const auto& field : fields) {
+            auto& row = rows_.emplace_back(std::make_unique<Row>());
+            row->label.setText(field.label, juce::dontSendNotification);
+            row->slider.setName(field.label);
+            row->slider.setSliderStyle(juce::Slider::LinearBar);
+            row->slider.setTextBoxStyle(juce::Slider::TextBoxLeft, false, 80, 20);
+            row->slider.setRange(field.minimum, field.maximum, 1.0);
+            row->slider.setNumDecimalPlacesToDisplay(0);
+            row->slider.setValue(field.initial, juce::dontSendNotification);
+            addAndMakeVisible(row->label);
+            addAndMakeVisible(row->slider);
+        }
+        apply_.onClick = [this] {
+            std::vector<std::int64_t> values;
+            for (const auto& row : rows_) {
+                values.push_back(static_cast<std::int64_t>(row->slider.getValue()));
+            }
+            onApply_(values);
+            if (auto* box = findParentComponentOfClass<juce::CallOutBox>()) {
+                box->dismiss();
+            }
+        };
+        addAndMakeVisible(apply_);
+        setSize(260, 40 + static_cast<int>(rows_.size()) * 28 + 36);
+    }
+
+    void resized() override
+    {
+        auto area = getLocalBounds().reduced(8);
+        title_.setBounds(area.removeFromTop(24));
+        for (auto& row : rows_) {
+            auto line = area.removeFromTop(28);
+            row->label.setBounds(line.removeFromLeft(90));
+            row->slider.setBounds(line.reduced(0, 2));
+        }
+        apply_.setBounds(area.removeFromBottom(26).removeFromRight(80));
+    }
+
+private:
+    struct Row {
+        juce::Label label;
+        juce::Slider slider;
+    };
+    juce::Label title_;
+    std::vector<std::unique_ptr<Row>> rows_;
+    juce::TextButton apply_{"Apply"};
+    ApplyHandler onApply_;
+};
+
+void showCommandPanel(juce::Component& anchor, const juce::String& title,
+                      const std::vector<CommandParameterPanel::Field>& fields, CommandParameterPanel::ApplyHandler onApply)
+{
+    juce::CallOutBox::launchAsynchronously(std::make_unique<CommandParameterPanel>(title, fields, std::move(onApply)),
+                                           anchor.getScreenBounds(), nullptr);
 }
 
 }  // namespace
@@ -140,9 +217,6 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     laneCommands_.addItem("Copy lane", copyLane);
     laneCommands_.addItem("Paste lane", pasteLane);
     laneCommands_.setItemEnabled(pasteLane, edits.clipboard().hasContent());
-    for (const int item : {fillRandom, arithmeticSequence, euclideanPattern}) {
-        laneCommands_.setItemEnabled(item, false);
-    }
     laneCommands_.onChange = [this, &edits] {
         const int selected = laneCommands_.getSelectedId();
         const bool enabled = laneCommands_.isItemEnabled(selected);
@@ -177,6 +251,40 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
             edits.execute([lane](arpeggiator::LaneStateAccess& access) {
                 return std::make_unique<arpeggiator::FillLaneCommand>(access, lane);
             });
+            break;
+        case fillRandom:
+            showCommandPanel(laneCommands_, "Fill random", {{"Probability %", 0, 100, 50}, {"Seed", 0, 4294967295.0, double(std::random_device{}())}},
+                             [lane, &edits](const std::vector<std::int64_t>& v) {
+                                 edits.execute([&](arpeggiator::LaneStateAccess& access) {
+                                     return std::make_unique<arpeggiator::FillRandomCommand>(
+                                         access, lane, static_cast<int>(v[0]), static_cast<std::uint32_t>(v[1]));
+                                 });
+                             });
+            break;
+        case arithmeticSequence:
+            showCommandPanel(laneCommands_, "Arithmetic sequence",
+                             {{"Start", -1000, 1000, 1}, {"Difference", -1000, 1000, 1},
+                              {"Count", 1, sequencing::constants::lanes::maximumStepCount, 8}},
+                             [lane, &edits](const std::vector<std::int64_t>& v) {
+                                 edits.execute([&](arpeggiator::LaneStateAccess& access) {
+                                     return std::make_unique<arpeggiator::ArithmeticSequenceCommand>(
+                                         access, lane, static_cast<int>(v[0]), static_cast<int>(v[1]),
+                                         static_cast<int>(v[2]));
+                                 });
+                             });
+            break;
+        case euclideanPattern:
+            showCommandPanel(laneCommands_, "Euclidean pattern",
+                             {{"Hits", 0, sequencing::constants::lanes::maximumStepCount, 3},
+                              {"Steps", 1, sequencing::constants::lanes::maximumStepCount, 8},
+                              {"Rotation", -63, 63, 0}},
+                             [lane, &edits](const std::vector<std::int64_t>& v) {
+                                 edits.execute([&](arpeggiator::LaneStateAccess& access) {
+                                     return std::make_unique<arpeggiator::EuclideanPatternCommand>(
+                                         access, lane, static_cast<int>(v[0]), static_cast<int>(v[1]),
+                                         static_cast<int>(v[2]));
+                                 });
+                             });
             break;
         case copyLane:
             edits.copyLane(lane);
@@ -315,6 +423,8 @@ void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
 void LaneControlStrip::update(const arpeggiator::LaneParameters& parameters, juce::Colour laneColour, bool isSoloed)
 {
     laneCommands_.setItemEnabled(pasteLane, edits_.clipboard().hasContent());
+    // Step values exist only in the By Step, Delta By Step and Relative modes (spec 24.2.2).
+    laneCommands_.setItemEnabled(arithmeticSequence, parameters.velocityMode != sequencing::VelocityMode::incoming);
     const bool chordFollow = parameters.inputMode == sequencing::InputMode::chordFollow;
     followIndex_.setVisible(chordFollow);
     followChannel_.setVisible(!chordFollow);

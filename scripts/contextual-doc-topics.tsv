@@ -38,3 +38,4 @@ tests?	docs/architecture/11-testing-architecture.md	arch §11 (rows: docs/test-m
 design decisions?	docs/architecture/10-design-decisions.md	D-n index
 ambiguit(y|ies)	docs/architecture/12-spec-ambiguities.md	A-n
 spec (writing|style)|guardrails?|requirement wording|REQ-	docs/spec-writing-guardrails.md	spec writing style
+fill random|arithmetic sequence|euclidean|bjorklund|pattern generation	spec/22-lane-commands.md	spec §24.2.2
