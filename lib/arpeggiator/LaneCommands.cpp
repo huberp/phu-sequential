@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -102,11 +103,29 @@ ReverseStepsCommand::ReverseStepsCommand(LaneStateAccess& access, int laneIndex)
 
 RotateStepsCommand::RotateStepsCommand(LaneStateAccess& access, int laneIndex, int amount)
     : FunctionLaneCommand(access, laneIndex, "Rotate Steps", [amount](LaneState& lane) {
+          const bool grid_mode = lane.configuration.timingSource == TimingSource::textGrid;
+          std::optional<sequencing::TextGrid> grid;
+          if (grid_mode) {
+              grid = sequencing::parseTextGrid(lane.document.textGridText).grid;
+              if (!grid || grid->entryCount < 2) {
+                  return;  // grid mode needs a valid grid text with more than one entry (spec 24.2.1)
+              }
+              lane.document.pattern.appliedTextGrid = *grid;
+          }
           const int count = activeStepCount(lane);
+          if (count < 1) {
+              return;
+          }
           const auto steps = readSteps(lane, count);
           const int shift = ((amount % count) + count) % count;
           for (int i = 0; i < count; ++i) {
               writeStep(lane.document.pattern.steps, (i + shift) % count, steps[static_cast<std::size_t>(i)]);
+          }
+          if (grid) {
+              std::rotate(grid->entries.begin(), grid->entries.begin() + (count - shift) % count,
+                          grid->entries.begin() + count);
+              lane.document.textGridText = sequencing::formatTextGrid(*grid);
+              lane.document.pattern.appliedTextGrid = *grid;
           }
       }) {}
 

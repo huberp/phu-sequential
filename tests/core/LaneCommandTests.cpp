@@ -297,6 +297,28 @@ TEST_CASE("Lane commands: text grid is always stored but applied only when valid
     CHECK(access.get(0) == defaultLaneState(0));
 }
 
+TEST_CASE("RotateStepsCommand: rotates a valid text grid with its steps, else changes nothing", "[M27][REQ-24-19][REQ-24-20]") {
+    FakeAccess access;
+    UndoManager manager;
+    run(manager, std::make_unique<SetTextGridCommand>(access, 0, "1/4, 1/8, 1/16"));
+    run(manager, std::make_unique<SetTimingSourceCommand>(access, 0, TimingSource::textGrid));
+    run(manager, std::make_unique<SetStepOnCommand>(access, 0, 1, false));
+    run(manager, std::make_unique<SetStepOnCommand>(access, 0, 2, false));
+    CHECK(enabledBits(access.get(0), 3) == "100");
+    run(manager, std::make_unique<RotateStepsCommand>(access, 0, 1));
+    CHECK(static_cast<std::string>(access.get(0).document.textGridText) == "1/16, 1/4, 1/8");
+    CHECK(enabledBits(access.get(0), 3) == "010");
+    CHECK(access.get(0).document.pattern.appliedTextGrid.entryCount == 3);
+    run(manager, std::make_unique<RotateStepsCommand>(access, 0, -1));
+    CHECK(static_cast<std::string>(access.get(0).document.textGridText) == "1/4, 1/8, 1/16");
+    CHECK(enabledBits(access.get(0), 3) == "100");
+
+    run(manager, std::make_unique<SetTextGridCommand>(access, 0, "1/8,,"));
+    const auto before = access.get(0);
+    run(manager, std::make_unique<RotateStepsCommand>(access, 0, 1));
+    CHECK(access.get(0) == before);
+}
+
 TEST_CASE("RandomGridCommand: applies the grid, switches to Text Grid and is one undo step", "[M27][REQ-24-16]") {
     FakeAccess access;
     UndoManager manager;

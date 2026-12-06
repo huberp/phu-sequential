@@ -57,7 +57,8 @@ rhythm, velocity pattern, gate, transpose and output channel.
 | Linux | x64 | VST3 | `phu-sequential-linux-x64-<version>.zip` |
 | Linux | arm64 | VST3 | `phu-sequential-linux-arm64-<version>.zip` |
 
-Each zip contains the plugin bundle(s) and this guide as `USER_GUIDE.pdf`.
+Each zip contains the plugin bundle(s) (`phu-sequential.vst3`, on macOS also `phu-sequential.component`),
+this guide as `USER_GUIDE.pdf` and a short `INSTALL.txt`. The bundles are folders; copy each one as a whole.
 
 The host must support **MIDI effect plugins** (MIDI in, MIDI out, no audio), e.g. Bitwig Studio,
 Cubase, Reaper, Ableton Live (VST3) or Logic Pro (AU MIDI FX).
