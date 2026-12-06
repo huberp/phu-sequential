@@ -1,0 +1,15 @@
+phu-sequential - installation
+
+Copy the plugin bundle(s) from this zip, as whole folders, to the plugin folder of your system,
+then let your host rescan its plugins.
+
+Windows  phu-sequential.vst3        ->  C:\Program Files\Common Files\VST3\
+Linux    phu-sequential.vst3        ->  ~/.vst3/
+macOS    phu-sequential.vst3        ->  ~/Library/Audio/Plug-Ins/VST3/
+macOS    phu-sequential.component   ->  ~/Library/Audio/Plug-Ins/Components/
+
+Windows needs the Visual C++ 2015-2022 Redistributable (x64).
+macOS builds are not notarized: if Gatekeeper blocks a bundle, run
+  xattr -dr com.apple.quarantine <bundle>
+
+The full manual is USER_GUIDE.pdf.
