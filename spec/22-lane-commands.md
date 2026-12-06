@@ -32,6 +32,9 @@ Lane commands are organized into the following categories:
 - **REQ-24-9** `FillRandomCommand` MUST set each active step on with a probability of `probability` percent, clamped to 0-100, and leave step values unchanged. The same `seed` and `probability` MUST produce the same pattern on every platform.
 - **REQ-24-10** `ArithmeticSequenceCommand` MUST write the value `start + i * common difference` to step `i` of the active velocity mode and switch that step on, for `i` from 0 to `step count` - 1. The command MUST clamp each value to the value range of the active velocity mode (Section 7.1) and `step count` to the active step count of the lane. The command MUST change nothing while the active velocity mode has no step values.
 - **REQ-24-11** `EuclideanPatternCommand` MUST distribute `hits` on-steps over `steps` steps with the Bjorklund algorithm, then rotate the pattern right by `rotation` positions (a negative `rotation` rotates left). The command MUST clamp `steps` to 1 through the active step count and `hits` to 0 through `steps`, and MUST switch off every active step at or beyond `steps`. Step values stay unchanged.
+- **REQ-24-18** `RotateStepsCommand` MUST rotate the step values of the active steps right by `rotation` positions (a negative `rotation` rotates left).
+- **REQ-24-19** When the lane timing source is the text grid (Section 5.2), `RotateStepsCommand` MUST additionally rotate the entries of the text grid by the same amount and direction, MUST write the rotated grid to the text grid text in canonical form (Section 5.2), and MUST keep each step value with its entry.
+- **REQ-24-20** When the lane timing source is the text grid and the text grid text is invalid or has fewer than two entries, `RotateStepsCommand` MUST change nothing.
 
 The editor offers these commands in the lane command menu with a parameter input, see Section 14.
 
