@@ -12,7 +12,7 @@ on:
         type: boolean
         default: true
       tag:
-        description: 'Release tag (e.g. v1.2.3), required when internal is false. Created on the selected branch/commit if it does not exist yet.'
+        description: 'Release tag (e.g. v1.2.3), required when internal is false. When internal is true it only names the zips (default dev-<commit>). Created on the selected branch/commit if it does not exist yet.'
         required: false
         type: string
 
@@ -43,8 +43,13 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_INTERNAL" = "true" ]; then
-            # Internal build: version label only, no tag is created and no release is published.
-            echo "tag=internal-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            # Internal build: the tag only names the zips; none is created and no release is published.
+            LABEL="${INPUT_TAG:-dev-${GITHUB_SHA::7}}"
+            if ! [[ "$LABEL" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+              echo "ERROR: label '$LABEL' may only contain letters, digits, '.', '_' and '-'"
+              exit 1
+            fi
+            echo "tag=$LABEL" >> "$GITHUB_OUTPUT"
             echo "internal=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
