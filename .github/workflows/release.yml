@@ -152,6 +152,9 @@ jobs:
     name: Package and publish
     needs: [prepare, release-windows-x64, release-linux-x64, release-linux-arm64, release-macos-arm64, release-macos-x64, generate-pdf]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
     steps:
       - name: Checkout (INSTALL.txt)
         uses: actions/checkout@v7
@@ -212,13 +215,58 @@ jobs:
       - name: List release assets
         run: ls -lh dist/
 
-      - name: Upload internal build zips
+      - name: Upload internal zip (Windows x64)
         if: ${{ needs.prepare.outputs.internal == 'true' }}
         uses: actions/upload-artifact@v7
         with:
-          name: phu-sequential-${{ needs.prepare.outputs.tag }}
-          path: dist/*.zip
+          path: dist/phu-sequential-windows-x64-*.zip
+          archive: false
           if-no-files-found: error
+
+      - name: Upload internal zip (Linux x64)
+        if: ${{ needs.prepare.outputs.internal == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/phu-sequential-linux-x64-*.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload internal zip (Linux arm64)
+        if: ${{ needs.prepare.outputs.internal == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/phu-sequential-linux-arm64-*.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload internal zip (macOS arm64)
+        if: ${{ needs.prepare.outputs.internal == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/phu-sequential-macos-arm64-*.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload internal zip (macOS x64)
+        if: ${{ needs.prepare.outputs.internal == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/phu-sequential-macos-x64-*.zip
+          archive: false
+          if-no-files-found: error
+
+      # The per-platform artifacts are only hand-over data for this job; remove them so that the
+      # run page lists nothing but the final zips (internal) or nothing (release).
+      - name: Delete intermediate artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for name in windows-x64-vst3 linux-x64-vst3 linux-arm64-vst3 macos-arm64-plugin macos-x64-plugin pdf; do
+            id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
+              --jq ".artifacts[] | select(.name == \"$name\") | .id")
+            [ -n "$id" ] && gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id"
+          done
+          true
 
       - name: Create GitHub Release
         if: ${{ needs.prepare.outputs.internal != 'true' }}
