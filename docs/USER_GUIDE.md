@@ -40,6 +40,9 @@ rhythm, velocity pattern, gate, transpose and output channel.
 - **Safe voice handling** - every generated Note-On gets a Note-Off; stopping the transport, bypassing
   or removing the plugin never leaves hanging notes.
 - **Pass-through control** - Thru and Consume decide whether your input notes reach the output too.
+- **Lane commands** - reverse, rotate, invert, Fill random, Arithmetic sequence, Euclidean pattern and
+  Random grid generators.
+- **Copy / paste lanes and reorder them** by arrows or drag; lanes can be named.
 - **Undo / redo and user presets.**
 
 ---
@@ -102,7 +105,7 @@ Then let your host rescan its plugins.
 | **Thru** | Off / On | Off | Pass the input notes through to the output in addition to the generated notes. |
 | **Consume** | Off / On | On | Never pass through notes on channels that a lane listens to (Chord Input Channel and all lane follow channels), even when Thru is on. Prevents double notes. |
 | **Chord Input Channel** | 1 - 16 | 1 | MIDI channel whose held notes form the chord for all chord-follow lanes. |
-| **Undo / Redo** | - | - | Undo or redo lane edits (lane parameters, steps, text grids, colors, lane commands). |
+| **Undo / Redo** | - | - | Undo or redo lane edits (lane parameters, steps, text grids, colors, names, lane commands, paste and lane moves). |
 | **Preset name** | - | (no preset) | Name of the loaded preset. |
 | **Previous / Next arrows** | - | - | Load the previous or next preset in the list. |
 | **Load...** | - | - | Choose a preset from the list. |
@@ -120,12 +123,14 @@ Each of the 8 lane rows has a control strip on the left and the step display on 
 
 | Control | Description |
 |---|---|
-| **Lane number / Color** | Lane badge and color picker. The color is used for the lane's steps. |
+| **Lane number / Color** | Lane badge and color picker. The color is used for the lane's steps. The lane number is fixed; drag the badge to reorder lanes (see 4.6). |
+| **Lane name** | Optional name of up to 24 characters. While empty, the field shows "Lane N". Press Enter or leave the field to apply it. |
+| **Up / Down arrows** | Move the lane one position up or down in the display (see 4.6). Up is disabled for the first and Down for the last lane. |
 | **M** (Mute) | Silences the lane. The lane keeps running, so unmuting is always in sync. |
 | **S** (Solo) | Temporarily includes this lane in the solo set. Normal click toggles it; Shift-click solos only this lane. |
 | **L** (Latch) | The lane keeps playing the last chord/note after you release the keys, until new notes arrive. |
 | **Base / Grid** | Timing source: regular base timing or the text grid (see 4.4). |
-| **Lane commands** | Reverse, Rotate left, Rotate right, Invert, Clear lane, Fill lane. |
+| **Lane commands** | Menu of one-click edits, generators and copy/paste for the lane (see 4.3.1 and 4.6). |
 
 Use **Solo** to audition one lane, or a combination of lanes, while you edit or compare parts. While any
 lane is soloed, non-soloed lanes are temporarily silenced; normal clicks add or remove lanes from the
@@ -169,10 +174,46 @@ grid defines the steps). Each source keeps its own settings when you switch.
 - All lanes share one time scale, so you can compare rhythms between lanes at a glance.
 - A position indicator shows the playing step of each lane.
 
-The lane commands act on the steps: **Reverse** reverses the order, **Rotate left / right** shifts the
-pattern by one step, **Invert** toggles every step on/off, **Clear lane** switches all steps off and
-**Fill lane** switches all steps on. *Fill random*, *Arithmetic sequence* and *Euclidean pattern*
-are shown in the menu but not available yet.
+### 4.3.1 Lane Commands
+
+The **Lane commands** menu in each lane strip edits that lane. Every command is one undo step
+(**Undo / Redo** in the global bar) and is applied without audio glitches. Selecting a command
+does not change the other lanes.
+
+**Step commands** (run immediately)
+
+| Command | Effect |
+|---|---|
+| **Reverse** | Reverses the order of the steps. |
+| **Rotate left / Rotate right** | Shifts the pattern by one step; repeat for larger shifts. |
+| **Invert** | Toggles every step on/off. |
+| **Clear lane** | Switches all steps off. |
+| **Fill lane** | Switches all steps on. |
+
+**Generators** (the entries ending in "..." open a small panel; set the values and press **Apply**)
+
+| Command | Panel values | Effect |
+|---|---|---|
+| **Fill random...** | Probability % (0 - 100), Seed | Switches each step on with the given probability. Step values stay unchanged. The seed is pre-filled with a new random value each time; the same seed and probability always give the same pattern. |
+| **Arithmetic sequence...** | Start, Difference, Count | Writes `Start + i x Difference` to step *i* of the current velocity mode and switches those steps on. Values are limited to the mode's range (see 4.5). Has no effect in Incoming mode, which has no step values. |
+| **Euclidean pattern...** | Hits, Steps, Rotation | Spreads *Hits* on-steps as evenly as possible over *Steps* steps (Bjorklund algorithm), rotates the result right by *Rotation* (negative = left) and switches off the remaining steps. Step values stay unchanged. |
+| **Random grid...** | Length, Entries, allowed note values, Seed | Builds a random text grid (see below) and switches the lane to the Grid source. |
+
+Fill random, Arithmetic sequence and Euclidean pattern never change the step count; they work on
+the lane's current steps.
+
+**Random grid.** Fills a fixed total length with a chosen number of note values and plays it from
+the text grid (see 4.4):
+
+- **Length:** the total length of the grid: 4/1, 2/1 or any note value of 4.4 (default 1/1).
+- **Entries:** the number of note values, 1 - 64.
+- **Allowed note values:** a checkbox per denominator (1/1 to 1/64) for the plain, dotted and
+  triplet value. Only checked values are used; values may repeat. By default all plain values are on.
+- **Seed:** the same settings and seed always produce the same grid. Every valid grid is equally likely.
+- The grid always adds up to exactly the chosen length. If no grid is possible (for example too many
+  entries for the length, or no value that fits), the panel shows the reason and **Apply** is disabled.
+- Applying keeps existing step data position by position, drops surplus steps and gives new steps
+  the default (on). Undo restores the lane including its previous timing source.
 
 ### 4.4 Text Grid
 
@@ -206,10 +247,32 @@ can be edited while the lane uses the Base source; it takes effect when you swit
 
 Results are limited to 0 - 127. A step whose result is 0 is silent; the lane still advances.
 
-### 4.6 Presets and Undo
+### 4.6 Copying, Pasting and Moving Lanes
+
+**Copy and paste a lane.** Use **Copy lane** and **Paste lane** at the end of the Lane commands menu.
+
+- **Copy lane** stores a complete copy of the lane: steps and step values, all lane parameters,
+  Mute, Latch, text grid and lane name. It changes nothing and cannot be undone.
+- **Paste lane** replaces the lane you choose it on with the copy. It is disabled while nothing has
+  been copied.
+- The lane **color** is not pasted; each lane keeps its own. **Solo** is never copied or pasted.
+- Pasting onto the lane you copied from changes nothing. Paste is one undo step.
+- The clipboard holds one lane, lasts for the current session of the plugin instance and is not saved
+  with the project or presets. Use it to duplicate a part to another lane or to try variations.
+
+**Reorder lanes.** Move a lane with the **Up / Down arrows** in its strip, or drag the lane number
+badge to another row and release it there. The lanes in between shift by one position.
+
+- Moving changes only where a lane is shown. The lane number, its host parameters and automation,
+  sounding notes, Solo state and color stay with the lane, so moving is glitch-free and does not
+  change the sound.
+- A move is undoable. The display order is saved with the project and with presets.
+- Copy/paste and commands always act on the lane you use them on, whatever its position.
+
+### 4.7 Presets and Undo
 
 - **Save...** stores the complete state (global parameters, all lane parameters, steps, text grids,
-  colors) as a user preset file (`*.phuseq`).
+  colors, lane names, lane display order) as a user preset file (`*.phuseq`).
 - User presets live in the folder `phu/phu-sequential/Presets` inside the user application data
   folder:
   - Windows: `%APPDATA%\phu\phu-sequential\Presets`
@@ -297,6 +360,12 @@ Base timing source only.
   Index 0 - 2, Base 1/4, Gate 50 % for short stabs.
 - **Polyrhythm:** set lanes to 16, 12 and 10 steps; they realign every few bars.
 - **Accents:** Velocity Mode *Relative* keeps the dynamics of your playing and adds accents on top.
+- **Euclidean rhythms:** *Euclidean pattern...* with 5 hits over 8 steps, then *Rotate right* for
+  variations.
+- **Random rhythms:** *Random grid...* with length 1/1, 12 entries and a few dotted and triplet
+  values, then click Apply again with a new seed (or edit the seed) for another take.
+- **Variations:** *Copy lane*, *Paste lane* onto another lane, then change one setting or run a
+  generator on the copy.
 - **Irregular grooves:** switch a lane to **Grid** and type a rhythm such as
   `1/8., 1/8., 1/8` (tresillo).
 - **Hold while editing:** switch **Latch** on so the lanes keep playing while you edit.
