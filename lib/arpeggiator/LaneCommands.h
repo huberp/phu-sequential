@@ -1,6 +1,7 @@
 #pragma once
 
 #include "arpeggiator/LaneCommand.h"
+#include "sequencing/RandomGrid.h"
 #include "arpeggiator/LaneConfiguration.h"
 #include "sequencing/NoteValues.h"
 #include "sequencing/sources/SourceSelection.h"
@@ -58,6 +59,13 @@ public:
 };
 
 // Step editing (sec. 24.2.3); out-of-range step indices leave the lane unchanged.
+// Random text grid (§24.2.2, REQ-24-16/17, D-66): applies a generated grid, switches Timing Source to Text Grid,
+// and leaves the lane unchanged when no grid satisfies the parameters. One execute() is one undo step.
+class RandomGridCommand final : public FunctionLaneCommand {
+public:
+    RandomGridCommand(LaneStateAccess& access, int laneIndex, const sequencing::RandomGridParameters& parameters);
+};
+
 class SetStepOnCommand final : public FunctionLaneCommand {
 public:
     SetStepOnCommand(LaneStateAccess& access, int laneIndex, int stepIndex, bool on);

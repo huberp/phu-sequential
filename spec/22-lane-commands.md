@@ -25,14 +25,24 @@ Lane commands are organized into the following categories:
 | FillRandomCommand | Fills lane with random step states | probability (0-100%), seed (int) |
 | ArithmeticSequenceCommand | Generates step values using arithmetic progression | start value, common difference, step count |
 | EuclideanPatternCommand | Generates steps using Euclidean algorithm | hits, steps, rotation |
+| RandomGridCommand | Generates a random text grid of a given total length and entry count | target length, entry count, allowed note values, seed (int) |
 
-These commands act on the active steps of the lane (Section 5.4) and never change the step count.
+`FillRandomCommand`, `ArithmeticSequenceCommand` and `EuclideanPatternCommand` act on the active steps of the lane (Section 5.4) and never change the step count.
 
 - **REQ-24-9** `FillRandomCommand` MUST set each active step on with a probability of `probability` percent, clamped to 0-100, and leave step values unchanged. The same `seed` and `probability` MUST produce the same pattern on every platform.
 - **REQ-24-10** `ArithmeticSequenceCommand` MUST write the value `start + i * common difference` to step `i` of the active velocity mode and switch that step on, for `i` from 0 to `step count` - 1. The command MUST clamp each value to the value range of the active velocity mode (Section 7.1) and `step count` to the active step count of the lane. The command MUST change nothing while the active velocity mode has no step values.
 - **REQ-24-11** `EuclideanPatternCommand` MUST distribute `hits` on-steps over `steps` steps with the Bjorklund algorithm, then rotate the pattern right by `rotation` positions (a negative `rotation` rotates left). The command MUST clamp `steps` to 1 through the active step count and `hits` to 0 through `steps`, and MUST switch off every active step at or beyond `steps`. Step values stay unchanged.
 
 The editor offers these commands in the lane command menu with a parameter input, see Section 14.
+
+`RandomGridCommand` replaces the text grid of the lane (Section 5.2) and is therefore not limited to the active steps.
+
+- **REQ-24-12** `RandomGridCommand` MUST generate a text grid with exactly `entry count` entries whose lengths add up to exactly `target length`. `entry count` MUST be between 1 and 64. The command MUST compute lengths with exact integer arithmetic.
+- **REQ-24-13** `target length` MUST be one of 4/1, 2/1, or a note value of Section 5.2 (denominator 1, 2, 4, 8, 16, 32 or 64, with an optional suffix t or .). The default is 1/1.
+- **REQ-24-14** `allowed note values` MUST be a selection per denominator (1, 2, 4, 8, 16, 32, 64) of any combination of the plain, dotted (suffix .) and triplet (suffix t) value. Every generated entry MUST be an allowed note value. Entries MAY repeat.
+- **REQ-24-15** The command MUST choose each generated grid with equal probability from all grids that satisfy REQ-24-12 and REQ-24-14, where two grids are equal when they have the same entries in the same order. The same parameters and `seed` MUST produce the same grid on every platform.
+- **REQ-24-16** The command MUST apply the generated grid like a text grid entered by the user (Section 5.2): the step data is transferred position by position, surplus data is discarded and missing steps receive defaults. The command MUST set the Timing Source of the lane to Text Grid. The command and the Timing Source change are one undo step.
+- **REQ-24-17** When no grid satisfies REQ-24-12 and REQ-24-14, the command MUST change nothing and MUST NOT be recorded in the undo history.
 
 #### 24.2.3 Step Editing Commands
 

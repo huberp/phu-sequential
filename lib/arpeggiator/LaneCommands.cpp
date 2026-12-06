@@ -1,6 +1,7 @@
 #include "arpeggiator/LaneCommands.h"
 
 #include "sequencing/Constants.h"
+#include "sequencing/SeededRandom.h"
 #include "sequencing/StepData.h"
 #include "sequencing/TextGridParser.h"
 #include "sequencing/velocity/VelocityModeRegistry.h"
@@ -80,18 +81,6 @@ std::vector<bool> bjorklund(int hits, int length) {
     return pattern;
 }
 
-// splitmix64: fixed algorithm so a seed yields the same pattern on every platform.
-struct SeededRandom {
-    std::uint64_t state;
-    std::uint32_t next() noexcept {
-        state += 0x9E3779B97F4A7C15ULL;
-        auto z = state;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-        return static_cast<std::uint32_t>((z ^ (z >> 31)) >> 32);
-    }
-};
-
 }  // namespace
 
 FunctionLaneCommand::FunctionLaneCommand(LaneStateAccess& access, int laneIndex, std::string name,
@@ -132,7 +121,7 @@ FillRandomCommand::FillRandomCommand(LaneStateAccess& access, int laneIndex, int
                                      std::uint32_t seed)
     : FunctionLaneCommand(access, laneIndex, "Fill Random", [probabilityPercent, seed](LaneState& lane) {
           const int probability = std::clamp(probabilityPercent, 0, 100);
-          SeededRandom random{seed};
+          sequencing::SeededRandom random{seed};
           for (int i = 0; i < activeStepCount(lane); ++i) {
               lane.document.pattern.steps.setEnabled(i, static_cast<int>(random.next() % 100U) < probability);
           }
@@ -166,6 +155,19 @@ EuclideanPatternCommand::EuclideanPatternCommand(LaneStateAccess& access, int la
           for (int i = 0; i < active; ++i) {
               lane.document.pattern.steps.setEnabled(i, i < length && pattern[static_cast<std::size_t>(i)]);
           }
+      }) {}
+
+RandomGridCommand::RandomGridCommand(LaneStateAccess& access, int laneIndex,
+                                     const sequencing::RandomGridParameters& parameters)
+    : FunctionLaneCommand(access, laneIndex, "Random Grid", [parameters](LaneState& lane) {
+          const auto grid = sequencing::generateRandomGrid(parameters);
+          if (!grid) {
+              return;
+          }
+          lane.document.textGridText = sequencing::formatTextGrid(*grid);
+          lane.document.pattern.appliedTextGrid = *grid;
+          lane.configuration.timingSource = TimingSource::textGrid;
+          finalize(lane);
       }) {}
 
 SetStepOnCommand::SetStepOnCommand(LaneStateAccess& access, int laneIndex, int stepIndex, bool on)

@@ -3,7 +3,10 @@
 #include "arpeggiator/LaneCommand.h"
 #include "arpeggiator/LaneCommandRegistry.h"
 #include "arpeggiator/LaneCommands.h"
+#include "sequencing/Constants.h"
+#include "sequencing/RandomGrid.h"
 #include "sequencing/StepData.h"
+#include "sequencing/TextGridParser.h"
 #include "sequencing/UndoManager.h"
 
 #include <algorithm>
@@ -294,6 +297,48 @@ TEST_CASE("Lane commands: text grid is always stored but applied only when valid
     CHECK(access.get(0) == defaultLaneState(0));
 }
 
+TEST_CASE("RandomGridCommand: applies the grid, switches to Text Grid and is one undo step", "[M27][REQ-24-16]") {
+    FakeAccess access;
+    UndoManager manager;
+    run(manager, std::make_unique<ClearLaneCommand>(access, 0));
+    const auto before = access.get(0);
+    CHECK(before.configuration.timingSource == TimingSource::baseTiming);
+
+    RandomGridParameters parameters;
+    parameters.targetTicks = constants::timing::ticksPerWholeNote;
+    parameters.entryCount = 12;
+    parameters.seed = 3;
+    parameters.allowed.set();
+    run(manager, std::make_unique<RandomGridCommand>(access, 0, parameters));
+
+    const auto lane = access.get(0);
+    CHECK(lane.configuration.timingSource == TimingSource::textGrid);
+    REQUIRE(lane.document.pattern.appliedTextGrid.entryCount == 12);
+    CHECK(parseTextGrid(lane.document.textGridText).grid == lane.document.pattern.appliedTextGrid);
+    TickCount total = 0;
+    for (const auto& length : lane.document.pattern.appliedTextGrid.activeEntries()) {
+        total += noteLengthTicks(length);
+    }
+    CHECK(total == constants::timing::ticksPerWholeNote);
+    // §5.2: step data is transferred by position; steps cleared before stay off, new steps default to on
+    CHECK(enabledBits(lane, 12) == "000000000000");
+
+    manager.undo();
+    CHECK(access.get(0) == before);
+    manager.redo();
+    CHECK(access.get(0) == lane);
+}
+
+TEST_CASE("RandomGridCommand: an unsolvable request leaves the lane unchanged", "[M27][REQ-24-17]") {
+    FakeAccess access;
+    UndoManager manager;
+    RandomGridParameters parameters;
+    parameters.entryCount = 64;
+    parameters.allowed.set(randomGridValueIndex(0, Subdivision::straight));  // 64 x 1/1 != 1/1
+    run(manager, std::make_unique<RandomGridCommand>(access, 0, parameters));
+    CHECK(access.get(0) == defaultLaneState(0));
+}
+
 TEST_CASE("Lane commands: FillRandom is deterministic for equal seed and redo", "[M27][REQ-24-2]") {
     FakeAccess a;
     FakeAccess b;
@@ -355,13 +400,19 @@ TEST_CASE("LaneCommandRegistry: create by name, unknown name yields null, names 
 
     LaneCommandRegistry defaults;
     defaults.registerDefaultCommands();
-    CHECK(defaults.getCommandNames().size() == 25);
+    CHECK(defaults.getCommandNames().size() == 26);
     CommandArguments args;
     args.numbers = {100, 5};
     auto fill = defaults.createCommand("FillRandom", access, 0, args);
     REQUIRE(fill != nullptr);
     fill->execute();
     CHECK(enabledBits(access.get(0), 8) == "11111111");
+    CommandArguments randomGrid;
+    randomGrid.numbers = {static_cast<int>(constants::timing::ticksPerWholeNote), 4, 1 << randomGridValueIndex(2, Subdivision::straight), 5};
+    auto random = defaults.createCommand("RandomGrid", access, 0, randomGrid);
+    REQUIRE(random != nullptr);
+    random->execute();
+    CHECK(static_cast<std::string>(access.get(0).document.textGridText) == "1/4, 1/4, 1/4, 1/4");
     CommandArguments text;
     text.text = "1/4";
     auto grid = defaults.createCommand("SetTextGrid", access, 0, text);

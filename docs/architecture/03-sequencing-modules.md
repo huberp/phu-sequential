@@ -284,6 +284,28 @@ struct TextGridParseResult {
 
 Grammar (D-8): `text := entry (',' entry)*`; `entry := ws* "1" "/" den suffix? ws*`; `den ∈ {"1","2","4","8","16","32","64"}` (exact tokens: no sign, no leading zeros, no inner whitespace); `suffix := 't' | '.'` (lowercase `t` only); `ws` = ASCII space or tab. A grid with any error is rejected as a whole (§5.3). `formatTextGrid(parse(x).grid)` re-parses to the same grid.
 
+**Random grid generator (§24.2.2, REQ-24-12–15; D-66) — `RandomGrid.h/.cpp`, part of M05.** Pure, JUCE-free, `phu::sequencing`, message thread only:
+
+```cpp
+struct RandomGridParameters {
+    TickCount targetTicks;                    // 4/1 .. 1/64t, see §5.2; exact integer ticks (D-3)
+    int entryCount;                           // 1..64
+    std::bitset<7 * subdivisionCount> allowed; // bit = denominatorIndex * subdivisionCount + Subdivision
+    std::uint32_t seed;
+};
+enum class RandomGridFailure : std::uint8_t { none, entryCountOutOfRange, noAllowedValue, lengthNotReachable };
+[[nodiscard]] RandomGridFailure checkRandomGrid(const RandomGridParameters&);   // cheap boolean DP, for live UI feedback
+[[nodiscard]] std::optional<TextGrid> generateRandomGrid(const RandomGridParameters&); // nullopt iff check != none
+```
+
+Algorithm (all arithmetic exact; no floating point, so the result is identical on every platform):
+1. Candidate values are the allowed `NoteLength`s in fixed order (denominator ascending, then straight, triplet, dotted); each has `noteLengthTicks`. Candidates with equal tick length stay distinct entries.
+2. Divide all lengths and the target by their greatest common divisor `g` (typically 10 ticks); the target is unreachable when `g` does not divide it. Let `R = target / g` (at most 1536).
+3. `checkRandomGrid`: reachability bitsets `reach[n]` over `0..R` (`reach[0] = {0}`, `reach[n] = ∪ (reach[n-1] << v)`). Cost is about `64 · R · 21` bit operations.
+4. `generateRandomGrid`: `count[n][r]` = number of ordered sequences of `n` candidates with total `r`, computed with a fixed-width unsigned integer (`BigCount`, 320 bits: the maximum `21^64 < 2^282`; only `+`, `<`, `-` and a random draw below a bound). For each position with `n` entries and `r` ticks left, draw `u` uniform in `[0, count[n][r])` and walk the candidates in order, subtracting `count[n-1][r-v]` until `u` falls below it. Every valid ordered grid has probability `1/count[N][R]` (REQ-24-15).
+5. `u` is drawn by rejection sampling on whole 64-bit words from `SeededRandom` (splitmix64), extracted unchanged from `LaneCommands.cpp` into `sequencing/SeededRandom.h` so `FillRandomCommand` results stay bit-identical.
+6. Cost: `count` is `65 · (R+1)` entries of 40 bytes (about 4 MB) and takes a few milliseconds; it is computed once per Apply, never in the audio thread.
+
 ### 3.6 M06 MIDI events and output buffer — `MidiEvent.h` (#7), `OutputEventBuffer.h/.cpp` (#9)
 
 ```cpp

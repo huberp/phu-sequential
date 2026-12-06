@@ -12,6 +12,7 @@ add_executable(SequentialCoreTests
     core/SampleConversionTests.cpp
     core/DisplayScaleTests.cpp
     core/TextGridParserTests.cpp
+    core/RandomGridTests.cpp
     core/MidiEventTests.cpp
     core/HeldNoteTrackerTests.cpp
     core/SourceSelectionTests.cpp
@@ -88,6 +89,7 @@ add_executable(SequentialAdapterTests
     ../src/LaneEditHistory.cpp
     ../src/PresetManager.cpp
     ../src/editor/LaneControlStrip.cpp
+    ../src/editor/RandomGridPanel.cpp
 )
 
 target_include_directories(SequentialAdapterTests PRIVATE
