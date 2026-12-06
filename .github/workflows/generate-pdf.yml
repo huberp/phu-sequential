@@ -36,8 +36,6 @@ jobs:
 
       - name: Set up TinyTeX
         uses: r-lib/actions/setup-tinytex@v2
-        with:
-          cache: true
 
       - name: Install LaTeX packages
         run: |
