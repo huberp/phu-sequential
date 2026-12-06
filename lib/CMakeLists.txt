@@ -13,6 +13,9 @@ target_sources(SequentialCoreLib PRIVATE
     sequencing/SampleConversion.h
     sequencing/TextGridParser.h
     sequencing/TextGridParser.cpp
+    sequencing/SeededRandom.h
+    sequencing/RandomGrid.h
+    sequencing/RandomGrid.cpp
     sequencing/MidiEvent.h
     sequencing/OutputEventBuffer.h
     sequencing/OutputEventBuffer.cpp

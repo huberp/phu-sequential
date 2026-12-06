@@ -1,6 +1,7 @@
 #include "editor/LaneControlStrip.h"
 
 #include "ParameterIds.h"
+#include "editor/RandomGridPanel.h"
 #include "sequencing/Constants.h"
 #include "sequencing/sources/SourceSelection.h"
 
@@ -26,6 +27,7 @@ enum LaneCommandItem {
     fillRandom,
     arithmeticSequence,
     euclideanPattern,
+    randomGrid,
     copyLane,
     pasteLane
 };
@@ -213,6 +215,7 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     laneCommands_.addItem("Fill random...", fillRandom);
     laneCommands_.addItem("Arithmetic sequence...", arithmeticSequence);
     laneCommands_.addItem("Euclidean pattern...", euclideanPattern);
+    laneCommands_.addItem("Random grid...", randomGrid);
     laneCommands_.addSeparator();
     laneCommands_.addItem("Copy lane", copyLane);
     laneCommands_.addItem("Paste lane", pasteLane);
@@ -285,6 +288,16 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
                                          static_cast<int>(v[2]));
                                  });
                              });
+            break;
+        case randomGrid:
+            juce::CallOutBox::launchAsynchronously(
+                std::make_unique<RandomGridPanel>([lane, &edits](const sequencing::RandomGridParameters& parameters) {
+                    arpeggiator::CommandArguments args;
+                    args.numbers = {static_cast<int>(parameters.targetTicks), parameters.entryCount,
+                                    static_cast<int>(parameters.allowed.to_ulong()), static_cast<int>(parameters.seed)};
+                    edits.execute("RandomGrid", lane, args);
+                }),
+                laneCommands_.getScreenBounds(), nullptr);
             break;
         case copyLane:
             edits.copyLane(lane);

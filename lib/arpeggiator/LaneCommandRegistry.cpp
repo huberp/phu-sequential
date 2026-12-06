@@ -49,6 +49,15 @@ void LaneCommandRegistry::registerDefaultCommands() {
     registerCommand("EuclideanPattern", [](LaneStateAccess& s, int l, A a) {
         return std::make_unique<EuclideanPatternCommand>(s, l, a.number(0), a.number(1), a.number(2));
     });
+    // numbers = {targetTicks, entryCount, allowedMask (bit = randomGridValueIndex), seed}
+    registerCommand("RandomGrid", [](LaneStateAccess& s, int l, A a) {
+        sequencing::RandomGridParameters parameters;
+        parameters.targetTicks = a.number(0);
+        parameters.entryCount = a.number(1);
+        parameters.allowed = decltype(parameters.allowed)(static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.number(2))));
+        parameters.seed = static_cast<std::uint32_t>(a.number(3));
+        return std::make_unique<RandomGridCommand>(s, l, parameters);
+    });
     registerCommand("SetStepOn", [](LaneStateAccess& s, int l, A a) { return std::make_unique<SetStepOnCommand>(s, l, a.number(0), a.number(1) != 0); });
     registerCommand("SetStepVelocity", [](LaneStateAccess& s, int l, A a) { return std::make_unique<SetStepVelocityCommand>(s, l, a.number(0), a.number(1)); });
     registerCommand("ClearLane", [](LaneStateAccess& s, int l, A) { return std::make_unique<ClearLaneCommand>(s, l); });

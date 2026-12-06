@@ -7,6 +7,7 @@
 #include "StateMigration.h"
 #include "StateSerializer.h"
 #include "editor/LaneControlStrip.h"
+#include "editor/RandomGridPanel.h"
 #include "sequencing/Constants.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -561,7 +562,7 @@ TEST_CASE("Lane command selector executes repeatable lane edits with undo", "[M2
         }
         return 0;
     };
-    for (const auto* name : {"Fill random...", "Arithmetic sequence...", "Euclidean pattern..."}) {
+    for (const auto* name : {"Fill random...", "Arithmetic sequence...", "Euclidean pattern...", "Random grid..."}) {
         const int id = itemId(name);
         REQUIRE(id != 0);
         CHECK(selector->isItemEnabled(id));
@@ -614,6 +615,85 @@ TEST_CASE("Lane command selector executes repeatable lane edits with undo", "[M2
     CHECK(bits() == "0010");
     history.undo();
     CHECK(history.get(1) == before);
+}
+
+TEST_CASE("Random grid panel: defaults, live feasibility and Apply", "[M23][REQ-24-13][REQ-24-17]") {
+    juce::ScopedJuceInitialiser_GUI gui;
+    phu::sequencing::RandomGridParameters applied;
+    int applyCount = 0;
+    phu::plugin::editor::RandomGridPanel panel([&](const phu::sequencing::RandomGridParameters& parameters) {
+        applied = parameters;
+        ++applyCount;
+    });
+
+    juce::ComboBox* target = nullptr;
+    juce::Slider* entries = nullptr;
+    juce::TextButton* apply = nullptr;
+    juce::ToggleButton* dottedEighth = nullptr;
+    for (auto* child : panel.getChildren()) {
+        if (child->getName() == "Random grid length") {
+            target = dynamic_cast<juce::ComboBox*>(child);
+        } else if (child->getName() == "Random grid entries") {
+            entries = dynamic_cast<juce::Slider*>(child);
+        } else if (child->getName() == "1/8.") {
+            dottedEighth = dynamic_cast<juce::ToggleButton*>(child);
+        } else if (auto* button = dynamic_cast<juce::TextButton*>(child); button != nullptr) {
+            apply = button;
+        }
+    }
+    REQUIRE(target != nullptr);
+    REQUIRE(entries != nullptr);
+    REQUIRE(apply != nullptr);
+    REQUIRE(dottedEighth != nullptr);
+
+    const auto whole = phu::sequencing::constants::timing::ticksPerWholeNote;
+    CHECK(target->getText() == "1/1");  // default; 4/1 and 2/1 are offered as well
+    CHECK(target->getItemText(0) == "4/1");
+    CHECK(target->getItemText(1) == "2/1");
+    auto parameters = panel.parameters();
+    CHECK(parameters.targetTicks == whole);
+    CHECK(parameters.entryCount == 8);
+    CHECK(parameters.allowed.count() == phu::sequencing::randomGridDenominatorCount);  // all plain values
+    CHECK(apply->isEnabled());
+
+    entries->setValue(64, juce::sendNotificationSync);  // 64 x 1/64
+    CHECK(apply->isEnabled());
+    entries->setValue(3, juce::sendNotificationSync);  // 1/1 in three plain values (1/2 + 1/4 + 1/4)
+    CHECK(apply->isEnabled());
+    dottedEighth->setToggleState(true, juce::sendNotificationSync);
+    CHECK(panel.parameters().allowed.count() == phu::sequencing::randomGridDenominatorCount + 1);
+
+    target->setSelectedId(2, juce::sendNotificationSync);  // 2/1 cannot be a single entry (longest value is 1/1)
+    entries->setValue(1, juce::sendNotificationSync);
+    CHECK(panel.parameters().targetTicks == whole * 2);
+    CHECK_FALSE(apply->isEnabled());
+    entries->setValue(40, juce::sendNotificationSync);
+    CHECK(apply->isEnabled());
+
+    apply->onClick();
+    CHECK(applyCount == 1);
+    CHECK(applied.entryCount == 40);
+    CHECK(applied.targetTicks == whole * 2);
+}
+
+TEST_CASE("Random grid command through the history: text grid, Timing Source and undo", "[M19][M27][REQ-24-16]") {
+    juce::ScopedJuceInitialiser_GUI gui;
+    DummyProcessor processor;
+    juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
+    PatternStore store;
+    LaneEditHistory history(apvts, store);
+    const auto before = history.get(2);
+
+    phu::arpeggiator::CommandArguments args;
+    args.numbers = {static_cast<int>(phu::sequencing::constants::timing::ticksPerWholeNote), 12, (1 << 21) - 1, 17};
+    REQUIRE(history.execute("RandomGrid", 2, args));
+    const auto after = history.get(2);
+    CHECK(after.configuration.timingSource == phu::arpeggiator::TimingSource::textGrid);
+    CHECK(after.document.pattern.appliedTextGrid.entryCount == 12);
+
+    history.undo();
+    CHECK(history.get(2) == before);
+    CHECK_FALSE(history.canUndo());
 }
 
 TEST_CASE("Solo button matches mute button dimensions and color", "[M23][REQ-14-20]") {

@@ -50,6 +50,8 @@ set(PHU_PLUGIN_SOURCES
     editor/LaneControlStrip.h
     editor/LaneControlStrip.cpp
     editor/LaneRow.h
+    editor/RandomGridPanel.h
+    editor/RandomGridPanel.cpp
     editor/LaneRow.cpp
     editor/StepDisplay.h
     editor/StepDisplay.cpp
