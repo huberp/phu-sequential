@@ -39,6 +39,7 @@
       <Label X="15" Y="100" Width="-15" Height="55" FontId="0" VisibleCondition="WixBundleAction = 6 AND RuntimeInstalled = 1 AND RuntimeMajor = 14 AND (RuntimeMinor &gt; @runtime_minor@ OR (RuntimeMinor = @runtime_minor@ AND (RuntimeBuild &gt; @runtime_build@ OR (RuntimeBuild = @runtime_build@ AND RuntimeRevision &gt;= @runtime_revision@))))">Visual C++ runtime: already installed. Rescan plugins in your host.</Label>
       <Label X="15" Y="100" Width="-15" Height="55" FontId="0" VisibleCondition="WixBundleAction = 6 AND NOT (RuntimeInstalled = 1 AND RuntimeMajor = 14 AND (RuntimeMinor &gt; @runtime_minor@ OR (RuntimeMinor = @runtime_minor@ AND (RuntimeBuild &gt; @runtime_build@ OR (RuntimeBuild = @runtime_build@ AND RuntimeRevision &gt;= @runtime_revision@)))))">Visual C++ runtime: installed. Rescan plugins in your host.</Label>
       <Label X="15" Y="160" Width="-15" Height="35" FontId="0" VisibleCondition="WixStdBARestartRequired">A restart is required.</Label>
+      <Hypertext X="15" Y="200" Width="-15" Height="30" FontId="0">phu-sequential is donationware. &lt;a href="@DONATION_URL@"&gt;Support development&lt;/a&gt;</Hypertext>
       <Button Name="SuccessCloseButton" X="-15" Y="-15" Width="85" Height="25" FontId="0">
         <Text>Close</Text><CloseWindowAction />
       </Button>

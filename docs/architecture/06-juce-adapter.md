@@ -415,8 +415,8 @@ Implementation notes (#15), deviations from the sketch above:
 
 #### 6.5.1 Donation support (D-67, spec §14.1)
 
-- **`src/editor/DonationInfo.h`**: `inline constexpr const char* donationUrl` (the only definition of the `DonationUrl`, REQ-14-22) and `openDonationPage()`, which calls `juce::URL(donationUrl).launchInDefaultBrowser()`. Message thread only; never called from `processBlock` (REQ-14-31).
-- **`SupportLink`** (`src/editor/SupportLink.h/.cpp`): `juce::HyperlinkButton`-style component, text "♥ Support development", placed by `EditorLayout` in a footer strip below the lane viewport (REQ-14-23/24). Footer height is a `constants::editor` value added to the computed window content height; no pixel literals elsewhere.
+- **`lib/sequencing/Constants.h`**: `constants::donation::url` (the only definition of the `DonationUrl`, REQ-14-22). **`src/editor/DonationInfo.h`**: `openDonationPage()`, which calls `juce::URL(donationUrl).launchInDefaultBrowser()`. Message thread only; never called from `processBlock` (REQ-14-31).
+- **`SupportLink`** (`src/editor/SupportLink.h/.cpp`): `juce::HyperlinkButton` subclass (empty URL; click runs an injected callback), text "♥ Support development", placed by `PluginEditor::resized` in a footer strip (`layout::footerHeight`) below the lane viewport (REQ-14-23/24). Footer height is a `constants::editor` value added to the computed window content height; no pixel literals elsewhere.
 - **`AboutPanel`** (`src/editor/AboutPanel.h/.cpp`): non-modal `juce::Component` shown as an overlay child of `PluginEditor` (not `DialogWindow`, so no modal loop; REQ-14-26/29). Shows plugin name, version (`JucePlugin_VersionString`), thank-you text and a Donate button calling `openDonationPage()` (REQ-14-28/29). Closed by a Close button or Escape.
 - **About button**: added to `GlobalBar` (REQ-14-25) and toggles the panel's visibility.
 - None of these components touch APVTS, `PatternStore` or the processor (REQ-14-30), so no state, preset or format-version change.

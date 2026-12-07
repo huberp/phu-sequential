@@ -6,6 +6,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <functional>
 #include <memory>
 
 namespace phu::plugin::editor {
@@ -18,6 +19,8 @@ public:
     void refreshPresetName();
     void refreshUndoState();  // enables the buttons from canUndo()/canRedo()
     void resized() override;
+
+    std::function<void()> onAboutClicked;  // About button (sec. 14.1, REQ-14-25)
 
 private:
     void showLoadMenu();
@@ -35,6 +38,7 @@ private:
     juce::TextButton next_{juce::String::fromUTF8("\xe2\x96\xb8")};
     juce::TextButton save_{juce::String::fromUTF8("Save\xe2\x80\xa6")};
     juce::TextButton load_{juce::String::fromUTF8("Load\xe2\x80\xa6")};
+    juce::TextButton about_{"About"};
 
     std::unique_ptr<juce::ButtonParameterAttachment> thruAttachment_;
     std::unique_ptr<juce::ButtonParameterAttachment> consumeAttachment_;

@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 #include "arpeggiator/ConfigurationBuilder.h"
 #include "arpeggiator/LaneConfiguration.h"
+#include "editor/DonationInfo.h"
 #include "editor/EditorLayout.h"
 #include "sequencing/StepTiming.h"
 
@@ -14,11 +15,20 @@ using phu::sequencing::constants::lanes::laneCount;
 
 PluginEditor::PluginEditor(PluginProcessor& processor)
     : juce::AudioProcessorEditor(&processor), processorRef(processor), parameterReader_(processor.parameters()),
-      globalBar_(processor.parameters(), processor.presetManager(), processor.laneEditHistory())
+      globalBar_(processor.parameters(), processor.presetManager(), processor.laneEditHistory()),
+      supportLink_(&phu::plugin::editor::openDonationPage), aboutPanel_(&phu::plugin::editor::openDonationPage)
 {
     setLookAndFeel(&lookAndFeel_);
     setWantsKeyboardFocus(true);
     addAndMakeVisible(globalBar_);
+    addAndMakeVisible(supportLink_);
+    addChildComponent(aboutPanel_);  // non-modal overlay, hidden until About is clicked
+    globalBar_.onAboutClicked = [this] {
+        aboutPanel_.setVisible(!aboutPanel_.isVisible());
+        if (aboutPanel_.isVisible()) {
+            aboutPanel_.toFront(true);
+        }
+    };
 
     for (int lane = 0; lane < laneCount; ++lane) {
         auto row = std::make_unique<phu::plugin::editor::LaneRow>(
@@ -86,6 +96,10 @@ void PluginEditor::resized()
 {
     auto area = getLocalBounds();
     globalBar_.setBounds(area.removeFromTop(editor_constants::globalBarHeight));
+
+    supportLink_.setBounds(area.removeFromBottom(layout::footerHeight).reduced(layout::margin, 0));
+    aboutPanel_.setBounds(
+        getLocalBounds().withSizeKeepingCentre(layout::aboutPanelWidth, layout::aboutPanelHeight));
 
     auto scrollBarArea = area.removeFromBottom(layout::scrollBarThickness);
     laneViewport_.setBounds(area);
