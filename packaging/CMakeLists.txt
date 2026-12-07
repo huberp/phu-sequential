@@ -11,6 +11,14 @@ set(PHU_PLUGIN_BUILD "" CACHE PATH "Configured application build directory")
 set(PHU_RELEASE_TAG "" CACHE STRING "Release version, e.g. v0.1.0 or v0.1.0-rc1")
 set(PHU_REDIST "" CACHE FILEPATH "Verified Microsoft VC++ x64 redistributable")
 set(PHU_PRODUCT "phu-sequential")
+
+# DonationUrl: single source is lib/sequencing/Constants.h (sec. 14.1, REQ-25-1).
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../lib/sequencing/Constants.h" donation_line
+    REGEX "string_view url = \"")
+if(NOT donation_line MATCHES "url = \"(https://[^\"]+)\"")
+    message(FATAL_ERROR "DonationUrl not found in lib/sequencing/Constants.h.")
+endif()
+set(PHU_DONATION_URL "${CMAKE_MATCH_1}")
 set(PHU_PUBLISHER "PHU")
 
 if(NOT PHU_RELEASE_TAG MATCHES "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-rc(0|[1-9][0-9]*))?$")
@@ -60,6 +68,7 @@ add_custom_target(installer ALL
         "-DPRODUCT=${PHU_PRODUCT}"
         "-DPUBLISHER=${PHU_PUBLISHER}"
         "-DTAG=${PHU_RELEASE_TAG}"
+        "-DDONATION_URL=${PHU_DONATION_URL}"
         "-DVERSION=${msi_version}"
         "-DMSI=${msi}"
         "-DOUTPUT=${output}"

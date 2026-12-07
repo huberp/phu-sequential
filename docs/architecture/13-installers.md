@@ -89,6 +89,8 @@ Package managers handle installation, removal, dependencies and their own UI.
 All installers are initially unsigned, and macOS packages are not notarized.
 Document SmartScreen and Gatekeeper limitations and safe user instructions.
 
+**Donation link (spec REQ-25-1, D-67).** `packaging/CMakeLists.txt` extracts the URL from `constants::donation::url` in `lib/sequencing/Constants.h` (file(STRINGS) + regex) and passes `DONATION_URL` to `Package.cmake`, which substitutes it into `Theme.xml`. Windows WiX: a `Hypertext` control on the Success page of the bootstrapper theme (implemented; click behaviour not verifiable on Linux CI). macOS productbuild: link in the conclusion page (`CPACK_RESOURCE_FILE_...` conclusion HTML). Linux DEB/RPM: no final page, so the post-install script prints the URL to stdout; failures of this print never fail the installation. Portable ZIP: URL in `packaging/INSTALL.txt` (implemented; manual copy of the URL). macOS and Linux installers are not yet implemented; this applies when they are.
+
 ## 13.3 Lifecycle and Existing Copies
 
 Reinstall and upgrade replace the product's installer-owned files without

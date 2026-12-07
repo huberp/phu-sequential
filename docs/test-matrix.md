@@ -369,3 +369,14 @@ None blocking. REQ-21-5: spec silent whether a Note-Off for a note begun during 
 | REQ-24-17 | 24.2.2, 14 | Unsolvable input: `checkRandomGrid` reports the reason, command leaves lane unchanged, adapter does not record it, Apply disabled | M05,M27,M23 | N too large for 4/1 with ≥1/4 only; no allowed value; target not divisible | – | done |
 | REQ-13-11 | 13, 4.8 | Lane names and display order round-trip through state and presets; missing fields → empty names/ascending order; invalid order → ascending; no format-version bump | M21,M22 | round-trip; old state; invalid permutation | – | done |
 | REQ-14-21 | 14, 4.8 | Lane header (number badge, name field, Move Up/Down, drag) re-orders the rows without writing any host parameter; first/last buttons disabled; solo and automation stay with the lane number | M23 | move; solo stays; parameter values unchanged (manual UI check; core/adapter parts covered by REQ-24-7) | – | done |
+| REQ-14-22 | 14.1 | One `DonationUrl` constant; editor and installer use it | M23 | `tests/adapter/DonationTests.cpp`: constant is https; editor and installer read it (no second literal) | — | done |
+| REQ-14-23 | 14.1 | Footer `SupportLink` "Support development" present | M23 | editor construct; link component visible with expected text | — | todo |
+| REQ-14-24 | 14.1 | Link click opens `DonationUrl` | M23 | model-level: injected opener called once with `donationUrl` | — | done |
+| REQ-14-25 | 14.1 | Global bar has About button | M23 | component present | — | todo |
+| REQ-14-26 | 14.1 | About opens non-modal closable panel | M23 | panel visible, `isCurrentlyModal()` false, close hides | — | done |
+| REQ-14-27 | 14.1 | Panel shows name, version, thank-you text, Donate button | M23 | child components present | — | todo |
+| REQ-14-28 | 14.1 | Donate opens `DonationUrl` | M23 | injected opener called once | — | done |
+| REQ-14-29 | 14.1 | No modal dialog/popup/timed or counted reminder | M23 | editor open for N timer ticks: no modal component | — | todo |
+| REQ-14-30 | 14.1 | Donation UI changes no parameter, document state or output | M23 | state XML and APVTS identical before/after clicks | — | todo |
+| REQ-14-31 | 14.1, 17 | Opening the URL never runs on the audio thread | M23 | opener invoked only from message thread (assert) | — | todo |
+| REQ-25-1 | 25.2 | Installer final page shows `DonationUrl`; never blocks or fails install | M24+ | `n/t` (no installer tests, §25.1); manual check in release notes | — | todo |

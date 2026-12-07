@@ -22,6 +22,11 @@ inline constexpr int timingSourceButtonWidth = 44;
 inline constexpr int scrollBarThickness = 14;
 inline constexpr int padHeight = 18;
 inline constexpr int minimumBarHeight = 12;
+inline constexpr int footerHeight = 24;       // SupportLink strip below the lane viewport (sec. 14.1)
+inline constexpr int aboutButtonWidth = 60;
+inline constexpr int aboutPanelWidth = 380;
+inline constexpr int aboutPanelHeight = 220;
+inline constexpr int aboutPanelButtonWidth = 100;
 
 struct LaneRowRegions {
     juce::Rectangle<int> sidebar;     // badge + color picker, M/S/L, lane commands

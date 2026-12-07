@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace phu::sequencing::constants {
 
@@ -114,6 +115,11 @@ inline constexpr int maximumWidth            = 3840;
 inline constexpr int maximumHeight           = 2400;
 inline constexpr int statusRefreshHz         = 30;
 } // namespace editor
+
+namespace donation {
+// DonationUrl (sec. 14.1, REQ-14-22). Also read by packaging/CMakeLists.txt for the installer (REQ-25-1).
+inline constexpr std::string_view url = "https://ko-fi.com/phuplugins";
+} // namespace donation
 
 namespace state {
 inline constexpr int currentFormatVersion = 1;

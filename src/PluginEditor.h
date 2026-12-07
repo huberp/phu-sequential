@@ -4,8 +4,10 @@
 #include "arpeggiator/DisplayScale.h"
 #include "arpeggiator/PatternDocument.h"
 #include "editor/EditorLookAndFeel.h"
+#include "editor/AboutPanel.h"
 #include "editor/GlobalBar.h"
 #include "editor/LaneRow.h"
+#include "editor/SupportLink.h"
 #include "sequencing/Constants.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -45,6 +47,8 @@ private:
     juce::Viewport laneViewport_;  // vertical scrolling of the lane rows
     juce::Component laneContainer_;
     std::array<std::unique_ptr<phu::plugin::editor::LaneRow>, phu::sequencing::constants::lanes::laneCount> laneRows_;
+    phu::plugin::editor::SupportLink supportLink_;
+    phu::plugin::editor::AboutPanel aboutPanel_;
     juce::ScrollBar stepAreaScrollBar_{false};  // one horizontal bar shared by all step areas
     phu::arpeggiator::PatternDocument document_;
     phu::arpeggiator::DisplayScale scale_;

@@ -45,6 +45,10 @@ set(PHU_PLUGIN_SOURCES
     editor/EditorControls.h
     editor/EditorLayout.h
     editor/EditorLookAndFeel.h
+    editor/DonationInfo.h
+    editor/SupportLink.h
+    editor/AboutPanel.h
+    editor/AboutPanel.cpp
     editor/GlobalBar.h
     editor/GlobalBar.cpp
     editor/LaneControlStrip.h

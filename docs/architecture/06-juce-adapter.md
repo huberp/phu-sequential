@@ -413,6 +413,14 @@ Implementation notes (#15), deviations from the sketch above:
 - Position indicator: `PluginProcessor::currentStepIndex(lane)` (relaxed atomics written after each block from `SequencerCore::playbackStatus()`), polled by the editor timer; the TripleBuffer-based `pollPlaybackStatus` is still planned.
 - `PresetManager` is owned by `PluginProcessor` (preset name survives editor close).
 
+#### 6.5.1 Donation support (D-67, spec §14.1)
+
+- **`lib/sequencing/Constants.h`**: `constants::donation::url` (the only definition of the `DonationUrl`, REQ-14-22). **`src/editor/DonationInfo.h`**: `openDonationPage()`, which calls `juce::URL(donationUrl).launchInDefaultBrowser()`. Message thread only; never called from `processBlock` (REQ-14-31).
+- **`SupportLink`** (`src/editor/SupportLink.h/.cpp`): `juce::HyperlinkButton` subclass (empty URL; click runs an injected callback), text "♥ Support development", placed by `PluginEditor::resized` in a footer strip (`layout::footerHeight`) below the lane viewport (REQ-14-23/24). Footer height is a `constants::editor` value added to the computed window content height; no pixel literals elsewhere.
+- **`AboutPanel`** (`src/editor/AboutPanel.h/.cpp`): non-modal `juce::Component` shown as an overlay child of `PluginEditor` (not `DialogWindow`, so no modal loop; REQ-14-26/29). Shows plugin name, version (`JucePlugin_VersionString`), thank-you text and a Donate button calling `openDonationPage()` (REQ-14-28/29). Closed by a Close button or Escape.
+- **About button**: added to `GlobalBar` (REQ-14-25) and toggles the panel's visibility.
+- None of these components touch APVTS, `PatternStore` or the processor (REQ-14-30), so no state, preset or format-version change.
+
 ### 6.6 M24 Factory presets — `presets/factory/*.phuseq` (#16)
 
 Embedded via the conditional `SequentialFactoryPresets` binary-data target of §8.2 (globbed `presets/factory/*.phuseq`; file order = list order, sorted by a numeric file-name prefix `NN-Name.phuseq`). `juce_add_binary_data` fails with an empty source list, so the target is only created when at least one preset exists; otherwise `PHU_HAS_FACTORY_PRESETS=0` and `PresetManager` exposes an empty factory list (`#if PHU_HAS_FACTORY_PRESETS`). Hence #4 and every issue before #16 build without preset files. Each file is `kind="preset"`, `formatVersion` = current, contains every field (no clamping/migration on load — tested). Planned set (§13 "useful built-in presets"; content authored in #16 with a one-line description in `presets/factory/README.md`):

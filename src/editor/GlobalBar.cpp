@@ -28,9 +28,14 @@ GlobalBar::GlobalBar(juce::AudioProcessorValueTreeState& apvts, PresetManager& p
     redo_.onClick = [this] { history_.redo(); refreshUndoState(); };
     save_.onClick = [this] { showSaveDialog(); };
     load_.onClick = [this] { showLoadMenu(); };
+    about_.onClick = [this] {
+        if (onAboutClicked) {
+            onAboutClicked();
+        }
+    };
 
     for (auto* component : std::initializer_list<juce::Component*>{
-             &thru_, &consume_, &chordInputChannel_, &undo_, &redo_, &presetName_, &previous_, &next_, &save_, &load_}) {
+             &thru_, &consume_, &chordInputChannel_, &undo_, &redo_, &presetName_, &previous_, &next_, &save_, &load_, &about_}) {
         addAndMakeVisible(*component);
     }
     refreshPresetName();
@@ -101,6 +106,8 @@ void GlobalBar::resized()
     redo_.setBounds(row(60));
     area.removeFromLeft(layout::margin * 2);
 
+    about_.setBounds(area.removeFromRight(layout::aboutButtonWidth).withSizeKeepingCentre(layout::aboutButtonWidth, unit));
+    area.removeFromRight(layout::margin * 2);
     save_.setBounds(area.removeFromRight(70).withSizeKeepingCentre(70, unit));
     area.removeFromRight(layout::gap);
     load_.setBounds(area.removeFromRight(70).withSizeKeepingCentre(70, unit));

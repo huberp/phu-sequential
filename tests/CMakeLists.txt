@@ -76,6 +76,7 @@ add_executable(SequentialAdapterTests
     adapter/LaneSoloStateTests.cpp
     adapter/ParameterTests.cpp
     adapter/StateTests.cpp
+    adapter/DonationTests.cpp
     ../src/HostTransport.cpp
     ../src/HostTrace.cpp
     ../src/MidiConversion.cpp
@@ -90,6 +91,7 @@ add_executable(SequentialAdapterTests
     ../src/PresetManager.cpp
     ../src/editor/LaneControlStrip.cpp
     ../src/editor/RandomGridPanel.cpp
+    ../src/editor/AboutPanel.cpp
 )
 
 target_include_directories(SequentialAdapterTests PRIVATE

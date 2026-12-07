@@ -20,7 +20,7 @@ This document has been split into focused sub-documents for better token efficie
 | §11 | [Live Changes](10-live-changes.md) | Glitch-free changes during playback |
 | §12 | [Parameters](11-parameters.md) | Automatable parameters, non-automatable state |
 | §13 | [State and Presets](12-state-presets.md) | VST3 state, presets, versioning |
-| §14 | [UI](13-ui.md) | Editor layout, controls, visualization |
+| §14 | [UI](13-ui.md) | Editor layout, controls, visualization, donation support (§14.1) |
 | §15-16 | [Implementation](14-implementation.md) | Implementation and tooling, architecture layers |
 | §17 | [Robustness](15-robustness.md) | Real-time constraints, validation |
 | §18 | [Testability](16-testability.md) | Unit tests, edge cases |

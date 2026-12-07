@@ -13,3 +13,5 @@ macOS builds are not notarized: if Gatekeeper blocks a bundle, run
   xattr -dr com.apple.quarantine <bundle>
 
 The full manual is USER_GUIDE.pdf.
+
+phu-sequential is donationware: https://ko-fi.com/phuplugins
