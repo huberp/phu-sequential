@@ -14,4 +14,4 @@ macOS builds are not notarized: if Gatekeeper blocks a bundle, run
 
 The full manual is USER_GUIDE.pdf.
 
-phu-sequential is donationware: https://example.com/donate  (keep in sync with Constants.h, donation::url)
+phu-sequential is donationware: https://ko-fi.com/phuplugins

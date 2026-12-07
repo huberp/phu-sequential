@@ -118,7 +118,7 @@ inline constexpr int statusRefreshHz         = 30;
 
 namespace donation {
 // DonationUrl (sec. 14.1, REQ-14-22). Also read by packaging/CMakeLists.txt for the installer (REQ-25-1).
-inline constexpr std::string_view url = "https://example.com/donate";
+inline constexpr std::string_view url = "https://ko-fi.com/phuplugins";
 } // namespace donation
 
 namespace state {
