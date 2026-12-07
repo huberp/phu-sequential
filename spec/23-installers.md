@@ -52,7 +52,7 @@
   macOS removal, including package receipt handling. Do not claim that removing
   a macOS receipt removes files.
 
-- REQ-25-01: Each installer MUST show the DonationUrl (Section 14.1) as a clickable link on its final page, or print it on the final output where the platform has no final page. The link MUST NOT block, delay or change the installation result. The installer MUST NOT require a donation.
+- REQ-25-1: Each installer MUST show the DonationUrl (Section 14.1) as a clickable link on its final page, or print it on the final output where the platform has no final page. The link MUST NOT block, delay or change the installation result. The installer MUST NOT require a donation.
 
 ### 25.3 Dependencies and Compatibility
 

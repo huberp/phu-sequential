@@ -89,6 +89,8 @@ Package managers handle installation, removal, dependencies and their own UI.
 All installers are initially unsigned, and macOS packages are not notarized.
 Document SmartScreen and Gatekeeper limitations and safe user instructions.
 
+**Donation link (spec REQ-25-1, D-67).** CMake passes `PHU_DONATION_URL` (default taken from `src/editor/DonationInfo.h` via a CMake-readable include, so the value is defined once) to the packagers. Windows WiX: `WIXUI_EXITDIALOGOPTIONALTEXT` plus a hyperlink control on the exit dialog. macOS productbuild: link in the conclusion page (`CPACK_RESOURCE_FILE_...` conclusion HTML). Linux DEB/RPM: no final page, so the post-install script prints the URL to stdout; failures of this print never fail the installation. Portable ZIP: URL in the bundled README.
+
 ## 13.3 Lifecycle and Existing Copies
 
 Reinstall and upgrade replace the product's installer-owned files without
