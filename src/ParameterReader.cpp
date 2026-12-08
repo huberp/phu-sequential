@@ -61,6 +61,8 @@ arpeggiator::ParameterSnapshot ParameterReader::read(std::uint32_t soloMask) con
         raw.swing = load(p[11]);
         raw.stepCount = load(p[12]);
         raw.velocityMode = load(p[13]);
+        raw.restartMode = load(p[14]);
+        raw.restartQuantize = load(p[15]);
     }
     return snapshot;
 }

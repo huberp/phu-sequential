@@ -26,7 +26,7 @@ The one-sample startup input rendezvous in Section 10 is the sole exception: an 
 
 ### 4.5 Position During Silence
 
-Lanes are always free-running. Silence means: the lane's source delivers no note (chord empty, index outside the chord size, or no note held on the channel). The step position continues during silence; on resumption the lane continues at the advanced position (Section 10). Chord changes while notes are held (legato transitions and re-sortings) never affect the position. Mute is not silence in this sense: the step position continues during mute. There is no reset-on-input mode.
+Lanes are always free-running. Silence means: the lane's source delivers no note (chord empty, index outside the chord size, or no note held on the channel). The step position continues during silence; on resumption the lane continues at the advanced position (Section 10). Chord changes while notes are held (legato transitions and re-sortings) affect the position only through a RestartMode other than `Never` (Section 4.9). Mute is not silence in this sense: the step position continues during mute. A lane with RestartMode `Never` has no reset-on-input behavior.
 
 Only consumption of the first empty-source step at transport start can wait one sample (Section 10); later silence never waits for input.
 
@@ -47,3 +47,51 @@ Each lane has a fixed identity, its lane number 1 to 8. The identity determines 
 Each lane has a user-editable name of 0 to 24 characters (default: empty; the UI then shows "Lane N", N being the lane number). The name is non-automatable plugin state (Section 13) and part of `LaneState` (Section 22).
 
 The editor shows the lanes in a user-defined display order, a permutation of the lane numbers (default: ascending). The user changes it by moving a lane up or down, or by dragging the lane header (Section 14). Changing the display order changes only where a lane is shown: parameters and their host automation, processing order, sounding voices, solo state and lane color stay with the lane identity, so a move is glitch-free and never writes a host parameter. The display order is plugin state and part of presets (Section 13). Lane copy/paste (Section 24.2.5) and lane commands address lanes by lane number, not by display position.
+
+### 4.9 Lane Restart
+
+Each lane has an automatable RestartMode parameter and an automatable RestartQuantize parameter. A restart moves the lane to step 1 at the RestartQuantize boundary. Transport start restarts every lane regardless of RestartMode (Section 10).
+
+RestartMode values:
+
+| Value | Trigger |
+| --- | --- |
+| `Never` | No restart by input. This is the default. |
+| `ChordChange` | The sorted set of held source notes changes in any way. |
+| `LaneNoteChange` | The note that the lane selects from its source changes (Section 4.2, Section 4.3). |
+| `FirstNote` | A note arrives while the lane's source delivers no note. |
+
+RestartQuantize values: `Immediate`, `NextStep`. The default is `NextStep`.
+
+- REQ-4-01: A lane with RestartMode `Never` MUST NOT change its step position because of input.
+- REQ-4-02: A lane with RestartMode `ChordChange` MUST restart when the sorted set of held source notes changes.
+- REQ-4-03: A lane with RestartMode `LaneNoteChange` MUST restart when the selected note changes, and MUST NOT restart when another chord note changes.
+- REQ-4-04: A lane with RestartMode `FirstNote` MUST restart when a note arrives while the source is empty, and MUST NOT restart while the source delivers a note.
+- REQ-4-05: A restart MUST wait for the next RestartQuantize boundary, except for `Immediate`.
+- REQ-4-06: A restart MUST send Note-Offs for all sounding notes of the lane according to Section 9.2.
+- REQ-4-07: A restart MUST NOT retrigger a step that the startup rendezvous (Section 10) already consumed.
+- REQ-4-08: Multiple triggers before one boundary MUST produce one restart.
+- REQ-4-09: Step 1 of a restart MUST play the note that the lane selects from its source at the boundary.
+- REQ-4-10: A restart MUST keep the latch memory (Section 4.6).
+- REQ-4-11: The RestartQuantize boundary MUST NOT depend on the transport state.
+- REQ-4-12: With Latch on and the source empty, a key press MUST count as a `FirstNote` trigger.
+
+Excluded RestartMode values (not valid; reserved for a future version):
+
+| Value | Status | Reason |
+| --- | --- | --- |
+| `EveryNoteOn` | Not valid. Skipped in this version. A candidate for a future version. | Overlaps with `ChordChange`. Differs only for a repeated Note-On of an already held pitch. Fast playing causes frequent restarts. Defined as a restart on every Note-On of the lane's source, including repeats of a held pitch. |
+| `NoteOff` | Not valid. | Restart on release conflicts with Latch (Section 4.6). |
+| Global restart setting | Not valid. | Lanes are independent (Section 4.1). |
+
+Excluded RestartQuantize and target options:
+
+| Value | Status | Reason |
+| --- | --- | --- |
+| `NextBeat` | Not valid. Skipped in this version. A candidate for a future version. | Deliberate simplification. `Immediate` and `NextStep` cover the use cases without a bar or beat grid. |
+| `NextBar` | Not valid. Skipped in this version. A candidate for a future version. | Deliberate simplification. A bar boundary needs the host time signature, which the core does not receive. |
+| Restart target step other than step 1 | Not valid. | Not required in this version. |
+
+A loader MUST treat a not valid RestartQuantize value as `NextStep`. The indices 2 (`NextBeat`) and 3 (`NextBar`) are reserved for these values.
+
+A loader MUST treat a not valid RestartMode value as `Never` (Section 13). The not valid values are not reused for a different meaning.

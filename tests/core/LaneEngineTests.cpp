@@ -688,3 +688,200 @@ TEST_CASE("LaneEngine: resynchronize releases lane voices at the given offset wh
     CHECK(fixture.voices.soundingCount() == 0);
     CHECK(fixture.engine.status().isRunning);
 }
+
+// ---------------------------------------------------------------------------
+// Lane restart (sec. 4.9, D-68). 1/4 timing: one step = 1 beat = 1000 samples.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+LaneParameters restartParams(RestartMode mode, RestartQuantize quantize = RestartQuantize::nextStep) {
+    auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3 /* 1/4 */);
+    params.restartMode = mode;
+    params.restartQuantize = quantize;
+    return params;
+}
+
+}  // namespace
+
+TEST_CASE("LaneEngine restart: RestartMode Never keeps the free-running position on chord changes",
+          "[M14][REQ-4.9-1]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    fixture.updateSettings(restartParams(RestartMode::never), pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.runUntil(1.0);
+    fixture.setHeldNote(1, 48, 100);
+    fixture.runUntil(2.0);
+    CHECK(fixture.engine.status().currentStepIndex == 2);
+}
+
+TEST_CASE("LaneEngine restart: ChordChange restarts at the next step start, not on a repeated held pitch",
+          "[M14][REQ-4.9-2]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    fixture.updateSettings(restartParams(RestartMode::chordChange), pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.runUntil(1.0);
+    REQUIRE(fixture.engine.status().currentStepIndex == 1);
+
+    fixture.setHeldNote(1, 60, 100);  // repeat of a held pitch: the set is unchanged
+    fixture.runUntil(2.0);
+    CHECK(fixture.engine.status().currentStepIndex == 2);
+
+    fixture.setHeldNote(1, 64, 100);  // set changes: restart at the next step start (beat 3)
+    fixture.runUntil(2.9);
+    CHECK(fixture.engine.status().currentStepIndex == 2);
+    fixture.runUntil(3.0);
+    CHECK(fixture.engine.status().currentStepIndex == 0);
+    fixture.runUntil(4.0);
+    CHECK(fixture.engine.status().currentStepIndex == 1);
+}
+
+TEST_CASE("LaneEngine restart: LaneNoteChange ignores changes of other chord notes",
+          "[M14][REQ-4.9-3]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    fixture.updateSettings(restartParams(RestartMode::laneNoteChange), pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.setHeldNote(1, 64, 100);
+    fixture.runUntil(1.0);
+
+    fixture.setHeldNote(1, 67, 100);  // index 0 stays 60
+    fixture.runUntil(2.0);
+    CHECK(fixture.engine.status().currentStepIndex == 2);
+
+    fixture.setHeldNote(1, 48, 100);  // index 0 becomes 48
+    fixture.runUntil(3.0);
+    CHECK(fixture.engine.status().currentStepIndex == 0);
+}
+
+TEST_CASE("LaneEngine restart: FirstNote restarts only when the source was empty",
+          "[M14][REQ-4.9-4]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    fixture.updateSettings(restartParams(RestartMode::firstNote), pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.runUntil(1.0);
+
+    fixture.setHeldNote(1, 64, 100);  // source not empty: no trigger
+    fixture.runUntil(2.0);
+    CHECK(fixture.engine.status().currentStepIndex == 2);
+
+    fixture.releaseHeldNote(1, 60);
+    fixture.releaseHeldNote(1, 64);
+    fixture.setHeldNote(1, 62, 100);  // empty -> note: restart at beat 3
+    fixture.runUntil(3.0);
+    CHECK(fixture.engine.status().currentStepIndex == 0);
+}
+
+TEST_CASE("LaneEngine restart: FirstNote counts the live source, not the latch memory",
+          "[M14][REQ-4.9-4][REQ-4.9-6]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    auto params = restartParams(RestartMode::firstNote);
+    params.latch = true;
+    fixture.updateSettings(params, pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.runUntil(1.0);
+    fixture.releaseHeldNote(1, 60);
+    REQUIRE(fixture.engine.status().hasLatchedNote);
+
+    fixture.setHeldNote(1, 64, 100);
+    fixture.runUntil(2.0);
+    CHECK(fixture.engine.status().currentStepIndex == 0);
+    CHECK(fixture.engine.status().hasLatchedNote);  // restart keeps the latch memory
+}
+
+TEST_CASE("LaneEngine restart: Immediate restarts on the trigger sample and ends sounding notes",
+          "[M14][REQ-4.9-5][REQ-4.9-6]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    auto params = restartParams(RestartMode::chordChange, RestartQuantize::immediate);
+    params.gatePercent = 200;  // the note of step 1 is still sounding at the trigger
+    fixture.updateSettings(params, pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.runUntil(1.0);
+    REQUIRE(fixture.voices.soundingCount() == 1);
+
+    fixture.output.clear();
+    fixture.setHeldNote(1, 48, 100, /*offset=*/1500);
+    fixture.runUntil(1.5);
+
+    CHECK(fixture.engine.status().currentStepIndex == 0);
+    const auto onsets = noteOnEventsInOrder(fixture.output);
+    REQUIRE(onsets.size() == 1);
+    CHECK(onsets[0].sampleOffset == 1500);
+    CHECK(onsets[0].data1 == 48);
+    CHECK(countEventsOfKind(fixture.output, MidiEventKind::noteOff) == 1);
+    CHECK(fixture.engine.nextTimelineBeat() == Catch::Approx(2.5));
+}
+
+TEST_CASE("LaneEngine restart: several triggers before the boundary give one restart on the newest note",
+          "[M14][REQ-4.9-8][REQ-4.9-9]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    fixture.updateSettings(restartParams(RestartMode::chordChange), pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.runUntil(1.0);
+
+    fixture.output.clear();
+    fixture.setHeldNote(1, 48, 100);
+    fixture.setHeldNote(1, 40, 100);
+    fixture.runUntil(2.0);
+    const auto onsets = noteOnEventsInOrder(fixture.output);
+    REQUIRE(onsets.size() == 1);
+    CHECK(onsets[0].data1 == 40);
+    CHECK(fixture.engine.status().currentStepIndex == 0);
+    fixture.runUntil(3.0);
+    CHECK(fixture.engine.status().currentStepIndex == 1);  // no second restart
+}
+
+TEST_CASE("LaneEngine restart: a release is no trigger and the restart does not retrigger the startup step",
+          "[M14][REQ-4.9-7]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    fixture.updateSettings(restartParams(RestartMode::chordChange, RestartQuantize::immediate), pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.runUntil(0.0);  // empty source: startup rendezvous defers step 0 by one sample
+    fixture.setHeldNote(1, 60, 100, /*offset=*/1);
+    fixture.runUntil(0.5);
+    CHECK(noteOnEventsInOrder(fixture.output).size() == 1);
+
+    fixture.releaseHeldNote(1, 60, /*offset=*/600);
+    fixture.runUntil(1.0);
+    CHECK(fixture.engine.status().currentStepIndex == 1);
+}
+
+TEST_CASE("LaneEngine restart: switching RestartMode to Never drops a pending restart",
+          "[M14][REQ-4.9-1]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    fixture.updateSettings(restartParams(RestartMode::chordChange), pattern);
+    fixture.engine.startTransport(0.0);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.runUntil(1.0);
+    fixture.setHeldNote(1, 64, 100);
+    fixture.updateSettings(restartParams(RestartMode::never), pattern);
+    fixture.runUntil(2.0);
+    CHECK(fixture.engine.status().currentStepIndex == 2);
+}
+
+TEST_CASE("LaneEngine restart: input while the transport is stopped sets no restart",
+          "[M14][REQ-4.9-5]") {
+    LaneFixture fixture;
+    const LanePattern pattern;
+    fixture.updateSettings(restartParams(RestartMode::chordChange, RestartQuantize::immediate), pattern);
+    fixture.setHeldNote(1, 60, 100);
+    fixture.engine.startTransport(0.0);
+    CHECK(fixture.engine.nextTimelineBeat() == Catch::Approx(0.0));
+    fixture.runUntil(1.0);
+    CHECK(fixture.engine.status().currentStepIndex == 1);
+}

@@ -3,7 +3,7 @@ solo|soloed|soloing|mute|audition|isolate|m and s	spec/03-sequencer-lanes.md	spe
 solo|soloed|soloing|mute|button|buttons|m and s	spec/13-ui.md	spec §14
 solo|soloed|soloing|mute|button|buttons|m and s	docs/architecture/06-juce-adapter.md	M23
 user[_ -]?guide|manual|usage	docs/USER_GUIDE.md	user guide
-sequencers?|lanes?|latch|channel mode|chord.follow	spec/03-sequencer-lanes.md	spec §4
+sequencers?|lanes?|latch|channel mode|chord.follow|restart|retrigger	spec/03-sequencer-lanes.md	spec §4
 timing|grid|swing|subdivision	spec/04-timing.md	spec §5
 steps?|gate	spec/05-steps.md	spec §6
 velocity	spec/06-velocity.md	spec §7

@@ -151,6 +151,8 @@ int laneValue(const arpeggiator::LaneParameters& lane, LaneParameter p) {
         case LaneParameter::swing: return lane.swingPercent;
         case LaneParameter::stepCount: return lane.stepCount;
         case LaneParameter::velocityMode: return static_cast<int>(lane.velocityMode);
+        case LaneParameter::restartMode: return static_cast<int>(lane.restartMode);
+        case LaneParameter::restartQuantize: return static_cast<int>(lane.restartQuantize);
     }
     return 0;
 }
@@ -166,6 +168,10 @@ juce::String laneAttribute(const arpeggiator::LaneParameters& lane, LaneParamete
             return toJuce(sequencing::subdivisionRegistry[static_cast<std::size_t>(value)].persistenceKey);
         case LaneParameter::velocityMode:
             return toJuce(sequencing::velocityModeRegistry[static_cast<std::size_t>(value)].persistenceKey);
+        case LaneParameter::restartMode:
+            return toJuce(arpeggiator::restartModeRegistry[static_cast<std::size_t>(value)].persistenceKey);
+        case LaneParameter::restartQuantize:
+            return toJuce(arpeggiator::restartQuantizeRegistry[static_cast<std::size_t>(value)].persistenceKey);
         default: return juce::String(value);
     }
 }
@@ -192,6 +198,8 @@ arpeggiator::ParameterSnapshot toParameterSnapshot(const arpeggiator::SequencerC
         raw.swing = lane.swingPercent;
         raw.stepCount = lane.stepCount;
         raw.velocityMode = laneValue(lane, LaneParameter::velocityMode);
+        raw.restartMode = laneValue(lane, LaneParameter::restartMode);
+        raw.restartQuantize = laneValue(lane, LaneParameter::restartQuantize);
     }
     return snapshot;
 }
@@ -244,6 +252,15 @@ arpeggiator::LaneParameters readLaneParameters(const juce::ValueTree& tree, Read
         tree, laneKey(LaneParameter::velocityMode).toRawUTF8(), sequencing::velocityModeCount,
         [](int i) { return sequencing::velocityModeRegistry[static_cast<std::size_t>(i)].persistenceKey; },
         static_cast<int>(defaults.velocityMode)));
+    // Optional additions (D-68): a missing or unknown key (including reserved ones) reads as the default.
+    lane.restartMode = static_cast<arpeggiator::RestartMode>(reader.readKey(
+        tree, laneKey(LaneParameter::restartMode).toRawUTF8(), arpeggiator::restartModeCount,
+        [](int i) { return arpeggiator::restartModeRegistry[static_cast<std::size_t>(i)].persistenceKey; },
+        static_cast<int>(defaults.restartMode)));
+    lane.restartQuantize = static_cast<arpeggiator::RestartQuantize>(reader.readKey(
+        tree, laneKey(LaneParameter::restartQuantize).toRawUTF8(), arpeggiator::restartQuantizeCount,
+        [](int i) { return arpeggiator::restartQuantizeRegistry[static_cast<std::size_t>(i)].persistenceKey; },
+        static_cast<int>(defaults.restartQuantize)));
     return lane;
 }
 
@@ -548,7 +565,8 @@ void applyState(const PluginStateData& state, juce::AudioProcessorValueTreeState
         const auto& raw = snapshot.lanes[static_cast<std::size_t>(i)];
         const std::array<int, parameter_ids::laneParameterCount> values{
             raw.mute, raw.latch, raw.inputMode, raw.followIndex, raw.followChannel, raw.outputChannel, raw.transpose,
-            raw.gate, raw.timingSource, raw.baseTiming, raw.subdivision, raw.swing, raw.stepCount, raw.velocityMode};
+            raw.gate, raw.timingSource, raw.baseTiming, raw.subdivision, raw.swing, raw.stepCount, raw.velocityMode,
+            raw.restartMode, raw.restartQuantize};
         for (int p = 0; p < parameter_ids::laneParameterCount; ++p) {
             setParameter(apvts, parameter_ids::laneParameterId(i, static_cast<LaneParameter>(p)),
                          values[static_cast<std::size_t>(p)]);

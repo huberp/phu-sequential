@@ -63,6 +63,8 @@ PluginStateData makeFilledState() {
         lane.swingPercent = 10 * i;
         lane.stepCount = 5 + i;
         lane.velocityMode = static_cast<VelocityMode>(i % 4);
+        lane.restartMode = static_cast<RestartMode>(i % 4);
+        lane.restartQuantize = static_cast<RestartQuantize>(i % 2);
 
         state.document.setLaneColor(i, LaneColor{static_cast<std::uint8_t>(10 + i), static_cast<std::uint8_t>(20 + i),
                                                   static_cast<std::uint8_t>(30 + i)});
@@ -146,6 +148,20 @@ TEST_CASE("State: unknown fields are ignored", "[M22][REQ-13-7]") {
     const auto result = fromValueTree(root);
     CHECK(result.outcome == LoadOutcome::loaded);
     CHECK(result.data.parameters == defaultSequencerConfiguration());
+}
+
+TEST_CASE("State: reserved or unknown restart keys load as defaults", "[M22][REQ-4.9-10]") {
+    auto root = currentTree();
+    laneTree(root, 1).setProperty("restartMode", "everyNoteOn", nullptr);
+    laneTree(root, 1).setProperty("restartQuantize", "nextBar", nullptr);
+    laneTree(root, 2).removeProperty("restartMode", nullptr);
+    laneTree(root, 2).removeProperty("restartQuantize", nullptr);
+
+    const auto result = fromValueTree(root);
+    CHECK(result.data.parameters.lanes[0].restartMode == RestartMode::never);
+    CHECK(result.data.parameters.lanes[0].restartQuantize == RestartQuantize::nextStep);
+    CHECK(result.data.parameters.lanes[1].restartMode == RestartMode::never);
+    CHECK(result.data.parameters.lanes[1].restartQuantize == RestartQuantize::nextStep);
 }
 
 TEST_CASE("State: invalid values are clamped", "[M22][REQ-13-8][REQ-4-7]") {

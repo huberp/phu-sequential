@@ -17,4 +17,18 @@ std::optional<SourceNote> selectSource(const HeldNoteTracker& tracker, const Sou
     return inputModeRegistry[modeIndex].select(tracker, selector);
 }
 
+std::bitset<constants::midi::pitchCount> selectSourcePitches(
+    const HeldNoteTracker& tracker, const SourceSelector& selector) noexcept {
+    const int channel = selector.inputMode == InputMode::channel
+        ? selector.followChannel
+        : selector.chordInputChannel;
+    std::bitset<constants::midi::pitchCount> pitches;
+    for (int pitch = 0; pitch < constants::midi::pitchCount; ++pitch) {
+        if (tracker.isHeld(channel, pitch)) {
+            pitches.set(static_cast<std::size_t>(pitch));
+        }
+    }
+    return pitches;
+}
+
 }  // namespace phu::sequencing

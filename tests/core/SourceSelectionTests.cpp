@@ -400,3 +400,24 @@ TEST_CASE("SourceSelection: Chord re-sorting after release updates chord follow 
     REQUIRE(source.has_value());
     CHECK(source->pitch == 67);
 }
+
+TEST_CASE("SourceSelection: selectSourcePitches returns the pitch set the selector draws from",
+          "[M08][REQ-4.9-2]") {
+    HeldNoteTracker tracker;
+    tracker.apply(makeNoteOn(0, 1, 60, 100));
+    tracker.apply(makeNoteOn(0, 1, 64, 100));
+    tracker.apply(makeNoteOn(0, 2, 72, 100));
+
+    SourceSelector selector;
+    selector.chordInputChannel = 1;
+    const auto chord = selectSourcePitches(tracker, selector);
+    CHECK(chord.count() == 2);
+    CHECK(chord.test(60));
+    CHECK(chord.test(64));
+
+    selector.inputMode = InputMode::channel;
+    selector.followChannel = 2;
+    const auto channel = selectSourcePitches(tracker, selector);
+    CHECK(channel.count() == 1);
+    CHECK(channel.test(72));
+}

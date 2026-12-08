@@ -14,6 +14,11 @@ struct TimingSourceDefinition { std::string_view name; std::string_view persiste
 inline constexpr std::array<TimingSourceDefinition, timingSourceCount> timingSourceRegistry{{
     {"Base Timing", "baseTiming"}, {"Text Grid", "textGrid"}}};
 
+// §4.9, D-68. Enumerator values are persisted indices (host choice index); never renumber or reuse one.
+// Registries (`restartModeRegistry`, `restartQuantizeRegistry`: {display name, persistenceKey}) follow the pattern of timingSourceRegistry.
+enum class RestartMode : std::uint8_t { never = 0, chordChange = 1, laneNoteChange = 2, firstNote = 3 };   // 4 reserved: EveryNoteOn (not valid)
+enum class RestartQuantize : std::uint8_t { immediate = 0, nextStep = 1 };   // 2 = nextBeat, 3 = nextBar reserved (not valid, D-68)
+
 // Host parameters of one lane (§12), already validated (see clampLaneParameters). Defaults = §20.
 struct LaneParameters {
     bool mute = false;
@@ -31,6 +36,8 @@ struct LaneParameters {
     int stepCount = constants::lanes::defaultStepCount;           // 1..64 (base timing only)
     VelocityMode velocityMode = VelocityMode::incoming;
     friend constexpr bool operator==(const LaneParameters&, const LaneParameters&) noexcept = default;
+    RestartMode restartMode = RestartMode::never;                 // §4.9, D-68
+    RestartQuantize restartQuantize = RestartQuantize::nextStep;  // §4.9, D-68
 };
 
 struct GlobalParameters {                 // global host parameters (§3.2, §3.3, §12); used by M16 and M17
@@ -65,6 +72,7 @@ Change classes per field (§4.4, §4.6, §11), used by `LaneEngine::updateSettin
 
 | Class | Fields | Takes effect |
 |---|---|---|
+| Immediate | `restartMode`, `restartQuantize` | at the block start where the new value is seen; a pending restart stays armed unless `restartMode` becomes `never` (D-68) |
 | Immediate | `mute`, `latch` | at the block start where the new value is seen (D-21): mute on / latch on→off release lane voices and clear latch memory (§4.6) |
 | Next step start — selector | `inputMode`, `followIndex`, `followChannel` | at the next step start (effective, i.e. swung, start, D-12) (§4.4, §11); release of the committed source still stops immediately |
 | Next step start — grid (D-10) | `timingSource`, `baseTimingIndex`, `subdivision`, `stepCount`, `appliedTextGrid` | the derived `GridLayout` is compared; if different → pending; committed at the next step start with re-anchoring (§5.4, D-11, D-12) |
@@ -147,6 +155,8 @@ public:
     // (swung) start is >= playheadBeat - beatEpsilon (D-13, D-4); running = true.
     void resynchronize(Beats playheadBeat, SampleOffset offset, bool releaseVoices, LaneContext&) noexcept;
 
+    // Restart (§4.9, D-68). A restart is a second timeline event of the lane: nextTimelineBeat() returns
+    // min(next step start, pending restart boundary); processNextTimelineEvent() runs whichever is due.
     // After each input event that changed held notes (and after a chord-channel change), at that event's offset.
     void onHeldNotesChanged(SampleOffset offset, LaneContext&) noexcept;
 
@@ -181,6 +191,8 @@ private:
     bool rendezvousPending_ = false;           // one source check at a restart point (D-62)
     bool rendezvousDeferred_ = false;
     Beats rendezvousBeat_ = 0;                 // musical beat of the deferred step
+    std::bitset<128> lastObservedPitches_;     // pitch set of the selected source (chord-follow: chord channel; channel mode: follow channel), RestartMode::chordChange (D-68)
+    std::optional<Beats> restartBoundaryBeat_; // pending restart (one at most); nullopt = none
     bool transportStartDeferred_ = false;      // first trigger emitted one sample after its musical start
 
     // Implementation-detail private helpers (not part of this sketch, no effect on the public
@@ -215,6 +227,16 @@ Behavior (normative). Notation: `g_k` = unswung grid start of step *k*, `e_k` = 
 6. **Transport start / loop restart / swing**: `anchorTransportStart(p)` sets the phase and `nextStepStart_ = {max(0, p), 0, 0}` (D-63); `startTransport(p)` uses that anchor and enables running plus the D-62 rendezvous. Negative PPQ is pre-roll: input is processed, but no lane steps run before beat zero. Starts at non-negative PPQ are unchanged. Nothing before step 0 is ever scheduled, so no swung step precedes the startup anchor. Loop restart is step 0 of the next loop at its unswung grid start (D-4). Pending changes take effect at the next *effective* step start, so a change requested after `e_k` but before `g_k` waits for step k+1.
 
 7. **Input rendezvous at a restart point (D-62, §10)**: `startTransport` sets `rendezvousPending_`; `resynchronize` sets it only when the first step found starts within `beatEpsilon` of its playhead (loop wrap, locate, bypass resume, requested resync). After that step's commits, if an unmuted lane has no selected source (latch memory does not count), clear pending, set deferred, remember the musical beat in `rendezvousBeat_`, schedule one extra timeline item at `T + 1 / samplesPerBeat` (same step/loop indices), and return without triggering or advancing. This is done once only. At that item, input at the same sample is processed first (D-14.4); trigger (latch memory is the fallback) or consume the step, clear deferred, and schedule the next step from the unchanged phase. `triggerStep` accepts an explicit onset offset separately from its musical trigger beat so the original gate deadline is retained (clamped to the deferred onset for sub-sample gates). `reset`, `stop` and `anchorTransportStart` (bypass) clear both flags. No ordinary step acquires a rendezvous.
+
+8. **Restart (§4.9, D-68)**. Trigger detection runs in `onHeldNotesChanged` after item 3, only while `running_` and the beat is not pre-roll, and only for `restartMode != never`; `lastObservedPitches_` and `lastObservedSource_` are always updated. `previous`/`current` are the selected source before/after the event:
+   - `chordChange`: the pitch set of the selected source changed **and** the new set is non-empty. A Note-On of an already held pitch leaves the set unchanged (D-49), so it is no trigger.
+   - `laneNoteChange`: the pitch of `current` differs from `previous`, `current` non-empty. Velocity changes alone are no trigger. A change to empty is a release (§9.2), no trigger.
+   - `firstNote`: `previous` empty and `current` non-empty. The live source is used, never `latchMemory_`, so with latch on the next key press after a release triggers (REQ-4-12).
+   - On trigger, if `restartBoundaryBeat_` is already set → ignore (REQ-4-08). Else `restartBoundaryBeat_ = boundary(T0)` with `T0 = clock.beatAt(offset)`: `immediate` → `T0` (fires on the same sample, after the held-note update); `nextStep` → `nextStepStart_.effectiveBeat` (swung). The boundary depends only on the lane's own timeline, never on the transport state (REQ-4-11).
+   - **Execution** (`processNextTimelineEvent` when the boundary is the earlier or equal event): clear `restartBoundaryBeat_`; if `currentStepIndex_ == 0` and a step 0 start was already triggered within `beatEpsilon` of the boundary (startup rendezvous, D-62/D-63) → drop it (REQ-4-07). Otherwise at `T = boundary`: `releaseOwner(owner_, clock.toSampleOffset(T))` (REQ-4-06; latch memory untouched, REQ-4-10); `k := 0`, `phaseOffset = reanchorPhaseOffset(T, 0, committedLayout_)`; then run **step start** (item 1) for step 0 at `T` including pending commits and scheduling the next step. When the boundary equals the next step start, the restart replaces that step start (no double trigger). Step 0 is not swung again (like item 1.1). The note is read from `heldNotes` at `T` (REQ-4-09). Muted lanes restart silently; the position keeps running (§4.5).
+   - **Ordering** (verified against `SequencerCore::process` step 5): at equal sample offsets the held-note update runs before a lane event (D-14.4), and `onHeldNotesChanged` is only called while `transportPlaying_`. An `immediate` restart therefore reads the updated chord. Non-final pieces of an oversized same-offset group (D-51) suppress lane events, so the restart fires after the final piece and sees the full group.
+   - **Clearing**: `stop`, `resynchronize` and `reset` clear `restartBoundaryBeat_` (transport start/discontinuity re-anchors anyway, §10); `updateSettings` clears it when `restartMode` becomes `never`. While stopped no trigger is evaluated, so no restart is pending.
+   - Real-time safety: no allocation; `std::bitset<128>` is fixed size. The pitch set is read through a new `[RT]` helper `selectSourcePitches(heldNotes, selector) -> std::bitset<128>` next to `selectSource` (M08).
 
 Note-Off guarantee (§9.3): lane voices always carry a finite scheduled end in the registry; grid/step-count/timing-source changes never drop them (they end at their scheduled beat); stop/mute/latch-end/discontinuity/bypass release them explicitly.
 
@@ -408,7 +430,7 @@ namespace phu::arpeggiator {
 // Bools as 0/1 floats are converted by the reader; choices are 0-based indices; ints are rounded integers.
 struct RawLaneParameterValues {
     int mute, latch, inputMode, followIndex, followChannel, outputChannel, transpose, gate,
-        timingSource, baseTiming, subdivision, swing, stepCount, velocityMode;
+        timingSource, baseTiming, subdivision, swing, stepCount, velocityMode, restartMode, restartQuantize;
 };
 struct ParameterSnapshot {
     int thru, consume, chordInputChannel;

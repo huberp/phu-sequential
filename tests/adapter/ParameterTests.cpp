@@ -53,7 +53,7 @@ TEST_CASE("Parameters: layout contains exactly the spec parameter set plus bypas
             expected.insert("lane" + std::to_string(lane) + "_" + std::string(suffix));
         }
     }
-    CHECK(expected.size() == 3 + lanes::laneCount * 14 + 1);
+    CHECK(expected.size() == 3 + lanes::laneCount * 16 + 1);
 
     std::set<std::string> actual;
     for (auto* parameter : processor.getParameters()) {
@@ -99,6 +99,8 @@ TEST_CASE("Parameters: ranges equal the constants", "[M20][REQ-12-3]") {
     CHECK(swing.end == 100.0f);
     CHECK(range(laneId(0, LaneParameter::baseTiming)).end == 5.0f);
     CHECK(range(laneId(0, LaneParameter::velocityMode)).end == 3.0f);
+    CHECK(range(laneId(0, LaneParameter::restartMode)).end == 3.0f);       // REQ-4.9-10: no reserved indices
+    CHECK(range(laneId(0, LaneParameter::restartQuantize)).end == 1.0f);
 }
 
 TEST_CASE("Parameters: reader reflects host automation", "[M20][REQ-12-5]") {

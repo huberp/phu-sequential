@@ -22,6 +22,8 @@ struct RawLaneParameterValues {
     int swing = sequencing::constants::lanes::defaultSwingPercent;
     int stepCount = sequencing::constants::lanes::defaultStepCount;
     int velocityMode = 0;
+    int restartMode = 0;      // appended: tests initialize this struct positionally
+    int restartQuantize = 1;
 };
 
 struct ParameterSnapshot {

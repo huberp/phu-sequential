@@ -76,6 +76,10 @@ void addLaneParameters(juce::AudioProcessorValueTreeState::ParameterLayout& layo
     addInt(LaneParameter::stepCount, lanes::minimumStepCount, lanes::maximumStepCount, defaults.stepCount);
     addChoice(LaneParameter::velocityMode, choiceNames(sequencing::velocityModeRegistry),
               static_cast<int>(defaults.velocityMode));
+    addChoice(LaneParameter::restartMode, choiceNames(arpeggiator::restartModeRegistry),
+              static_cast<int>(defaults.restartMode));
+    addChoice(LaneParameter::restartQuantize, choiceNames(arpeggiator::restartQuantizeRegistry),
+              static_cast<int>(defaults.restartQuantize));
 }
 
 } // namespace

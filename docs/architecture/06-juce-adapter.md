@@ -185,6 +185,8 @@ ID scheme: global IDs are plain camelCase; lane IDs are `lane<N>_<name>` with **
 | `chordInputChannel` | `AudioParameterInt` | 1..16 | 1 | MIDI channel, §3.2 |
 | `lane<N>_mute` | `AudioParameterBool` | off/on | off | §4.6 |
 | `lane<N>_latch` | `AudioParameterBool` | off/on | off | §4.6 |
+| `lane<N>_restartMode` | `AudioParameterChoice` | Never, Chord Change, Lane Note Change, First Note | Never | from `restartModeRegistry`, §4.9, D-68 |
+| `lane<N>_restartQuantize` | `AudioParameterChoice` | Immediate, Next Step | Next Step | from `restartQuantizeRegistry`, §4.9, D-68 |
 | `lane<N>_inputMode` | `AudioParameterChoice` | Chord Follow, Channel | Chord Follow | from `inputModeRegistry` |
 | `lane<N>_followIndex` | `AudioParameterInt` | 0..15 | 0 | §4.2 (0 = lowest) |
 | `lane<N>_followChannel` | `AudioParameterInt` | 1..16 | 1 | §4.3, D-33 |
@@ -207,12 +209,13 @@ namespace phu::plugin::parameter_ids {
 inline constexpr std::string_view thru = "thru", consume = "consume", chordInputChannel = "chordInputChannel",
                                    bypass = "bypass";
 enum class LaneParameter : std::uint8_t { mute, latch, inputMode, followIndex, followChannel, outputChannel,
-    transpose, gate, timingSource, baseTiming, subdivision, swing, stepCount, velocityMode };
-inline constexpr int laneParameterCount = 14;
+    transpose, gate, timingSource, baseTiming, subdivision, swing, stepCount, velocityMode,
+    restartMode, restartQuantize };   // D-68: appended, existing enumerators keep their values
+inline constexpr int laneParameterCount = 16;
 inline constexpr std::array<std::string_view, laneParameterCount> laneParameterDisplayNames{ /* "Mute", ..., "Velocity Mode" */ };
 inline constexpr std::array<std::string_view, laneParameterCount> laneParameterSuffixes{
     "mute", "latch", "inputMode", "followIndex", "followChannel", "outputChannel", "transpose", "gate",
-    "timingSource", "baseTiming", "subdivision", "swing", "stepCount", "velocityMode"};
+    "timingSource", "baseTiming", "subdivision", "swing", "stepCount", "velocityMode", "restartMode", "restartQuantize"};
 [[nodiscard]] juce::String laneParameterId(int laneIndex0, LaneParameter);   // "lane" + (laneIndex0+1) + "_" + suffix
 [[nodiscard]] juce::String laneParameterName(int laneIndex0, LaneParameter); // "Lane 1 Follow Index"
 inline constexpr int parameterVersionHint = 1;
@@ -281,7 +284,7 @@ Step-data edit latency: an edit is visible to the audio thread at the next block
   <PresetInfo name="Basic Up"/>                            <!-- presets only; ignored in state -->
   <Global thru="0" consume="1" chordInputChannel="1"/>
   <LaneOrder order="1,2,3,4,5,6,7,8"/>                     <!-- optional (D-65): lane numbers by display position; invalid → ascending -->
-  <Lane index="1" mute="0" latch="0" inputMode="chordFollow" followIndex="0" followChannel="1"
+  <Lane index="1" mute="0" latch="0" restartMode="never" restartQuantize="nextStep" inputMode="chordFollow" followIndex="0" followChannel="1"
         outputChannel="1" transpose="0" gate="100" timingSource="baseTiming" baseTiming="1/16"
         subdivision="straight" swing="0" stepCount="16" velocityMode="incoming" color="#4FC3F7" name="">   <!-- name: optional, ≤ 24 chars (D-65) -->
 
@@ -294,6 +297,7 @@ Step-data edit latency: an edit is visible to the audio thread at the next block
 
 Rules:
 - Attribute names = parameter suffixes (§6.2); choice values = registry `persistenceKey` (base timing: its name, e.g. `1/16`); booleans `0/1`; ints decimal; color `#RRGGBB`. `<Steps>` has one CSV attribute per velocity mode with `usesStepValues` (named by `persistenceKey`) plus `on`; always 64 values.
+- `restartMode` and `restartQuantize` are optional additions (D-68): missing → `never` / `nextStep`; an unknown key (including the reserved `EveryNoteOn`) → default for that attribute; `formatVersion` stays 1 (no migration step). Choice indices in the host parameter equal the enum values and are never renumbered.
 - `LaneOrder` and the lane `name` are optional additions (D-65): missing → ascending order / empty name, so `formatVersion` stays 1 (no migration step); older plugin versions ignore them (unknown fields). Both are written by `StateSerializer` for state and presets alike.
 - `bypass` is never written (D-28). Lane color is state only, not a parameter (§12).
 - **Load** (`StateSerializer::load`): parse → root tag/`formatVersion` attribute missing or XML unparsable → `rejectedCorrupt`; `formatVersion > current` → `rejectedNewerVersion`; both fall back to the §20 default state (§13) and are reported (no exception escapes). `formatVersion < current` → apply the migration chain one version at a time → `migrated`. Then read every known field: unknown attributes/children ignored; missing fields → §20 default; unparsable or out-of-range values → clamped (numeric) or default (keys) → `loadedWithClamping`. CSV with fewer than 64 values → remaining defaults; more → ignored. `applied` is re-parsed; invalid → empty grid. Then I-1 is enforced against the loaded effective step count.
@@ -433,6 +437,8 @@ Embedded via the conditional `SequentialFactoryPresets` binary-data target of §
 | `04-Text-Grid-Rhythm.phuseq` | lane 1 text grid `1/8., 1/8., 1/8` with delta velocity |
 | `05-Multi-Lane-Layered.phuseq` | several lanes with different step counts (polymetric), output channels 1–3 |
 
+
+**Restart controls (§4.9, D-68).** `LaneControlStrip` adds two `juce::ComboBox` controls next to the Latch button, attached via `ComboBoxAttachment` to `lane<N>_restartMode` (label "Restart") and `lane<N>_restartQuantize` (label "At"); the quantize box is disabled while the mode is `Never`. Open point: width at the 1000 px minimum editor width (D-36) must be verified in the visual check; fallback is one combined popup.
 
 **Lane header, name and display order (§4.8, §14, D-65).** `LaneControlStrip` gets a header at the left, above the M/S/L buttons: `LaneRow` paints the number badge (lane color); the strip holds a `juce::TextEditor` for the name (placeholder `"Lane N"`, 24 chars max; commit on Return/focus loss as `SetLaneName` via `executeCoalesced("laneName"+lane)`) and Move Up/Down buttons beside the color picker. `PluginEditor` lays out rows by `LaneOrder` (display position → lane index); each `LaneRow` still binds to its lane index (APVTS attachments, solo, step display), so a move only re-lays out the rows — no parameter is written, no audio-thread path. Dragging the badge (handled by `LaneRow` `mouseDown`/`mouseUp`; the drop is the vertical row offset of the release point, no `DragAndDropContainer`) and the Up/Down buttons both call `PluginEditor::moveLaneTo`, which executes `MoveLaneCommand(from, to)` through `LaneEditHistory::moveLane`. `LaneEditHistory` also implements `LaneOrderAccess` (reads/writes the order in `PatternStore`/`PatternDocument`; the order is part of the document hand-off, but the audio thread never reads it) and offers `moveLane(from, to)`; undo/redo and clearing after state load (A-47) apply as for lane commands; `PluginEditor` refreshes the layout when the order changes (undo/redo, state or preset load).
 ---

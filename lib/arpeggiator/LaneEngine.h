@@ -10,6 +10,7 @@
 #include "sequencing/Constants.h"
 #include <optional>
 #include <array>
+#include <bitset>
 #include <cstdint>
 
 namespace phu::arpeggiator {
@@ -50,6 +51,7 @@ public:
         bool releaseVoices,
         LaneContext& context) noexcept;
 
+    // Restart (spec 4.9, D-68): a restart is a second timeline event; it re-anchors step 0 at its boundary.
     void onHeldNotesChanged(sequencing::SampleOffset offset, LaneContext& context) noexcept;
 
     [[nodiscard]] sequencing::Beats nextTimelineBeat() const noexcept;
@@ -71,6 +73,11 @@ private:
     void triggerStep(int stepIndex, sequencing::Beats triggerBeat, sequencing::SampleOffset offset,
                      LaneContext& context) noexcept;
     void scheduleNextStepStart(int stepIndex, std::int64_t loopIndex) noexcept;
+    void clearPendingRestart() noexcept;
+    void detectRestartTrigger(const std::optional<sequencing::SourceNote>& previous,
+                              const std::optional<sequencing::SourceNote>& current,
+                              bool pitchSetChanged, sequencing::SampleOffset offset,
+                              const LaneContext& context) noexcept;
 
 
     sequencing::OwnerId owner_;
@@ -98,6 +105,9 @@ private:
     NextStepStart nextStepStart_{};
     int currentStepIndex_ = -1;
     std::optional<sequencing::SourceNote> lastObservedSource_;
+    std::bitset<sequencing::constants::midi::pitchCount> lastObservedPitches_;  // RestartMode::chordChange (D-68)
+    bool restartAtNextStep_ = false;                  // pending restart, RestartQuantize::nextStep
+    std::optional<sequencing::Beats> restartImmediateBeat_;  // pending restart, RestartQuantize::immediate
     std::optional<sequencing::SourceNote> latchMemory_;
 };
 
