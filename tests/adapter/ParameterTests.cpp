@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "LaneParameterTable.h"
 #include "ParameterIds.h"
 #include "ParameterLayout.h"
 #include "ParameterReader.h"
@@ -8,12 +9,15 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <algorithm>
 #include <set>
+#include <vector>
 
 // M20 adapter: parameter layout (IDs, ranges, defaults) and ParameterReader (sec. 12, 20, #13).
 
 using namespace phu::plugin;
 using namespace phu::sequencing::constants;
+using phu::arpeggiator::RawLaneParameterValues;
 using phu::plugin::parameter_ids::LaneParameter;
 
 namespace {
@@ -49,8 +53,8 @@ TEST_CASE("Parameters: layout contains exactly the spec parameter set plus bypas
 
     std::set<std::string> expected{"thru", "consume", "chordInputChannel", "bypass"};
     for (int lane = 1; lane <= lanes::laneCount; ++lane) {
-        for (const auto suffix : parameter_ids::laneParameterSuffixes) {
-            expected.insert("lane" + std::to_string(lane) + "_" + std::string(suffix));
+        for (const auto& row : parameter_table::table()) {
+            expected.insert("lane" + std::to_string(lane) + "_" + std::string(row.suffix));
         }
     }
     CHECK(expected.size() == 3 + lanes::laneCount * 16 + 1);
@@ -101,6 +105,23 @@ TEST_CASE("Parameters: ranges equal the constants", "[M20][REQ-12-3]") {
     CHECK(range(laneId(0, LaneParameter::velocityMode)).end == 3.0f);
     CHECK(range(laneId(0, LaneParameter::restartMode)).end == 3.0f);       // REQ-4.9-10: no reserved indices
     CHECK(range(laneId(0, LaneParameter::restartQuantize)).end == 1.0f);
+}
+
+TEST_CASE("Parameters: descriptor table is consistent", "[M20][REQ-12-1]") {
+    const auto& table = parameter_table::table();
+    std::set<std::string_view> suffixes;
+    std::vector<int RawLaneParameterValues::*> slots;
+    for (std::size_t i = 0; i < table.size(); ++i) {
+        const auto& row = table[i];
+        CHECK(static_cast<std::size_t>(row.id) == i);  // row order == enumerator order == host order
+        CHECK(row.minimum <= row.defaultValue());
+        CHECK(row.defaultValue() <= row.maximum);
+        CHECK((row.kind == parameter_table::Kind::choice) == (row.choices != nullptr));
+        suffixes.insert(row.suffix);
+        CHECK(std::find(slots.begin(), slots.end(), row.raw) == slots.end());  // one snapshot slot per row
+        slots.push_back(row.raw);
+    }
+    CHECK(suffixes.size() == table.size());
 }
 
 TEST_CASE("Parameters: reader reflects host automation", "[M20][REQ-12-5]") {

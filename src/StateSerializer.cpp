@@ -1,4 +1,5 @@
 #include "StateSerializer.h"
+#include "LaneParameterTable.h"
 
 #include "ParameterIds.h"
 #include "ParameterReader.h"
@@ -38,7 +39,7 @@ juce::String toJuce(std::string_view text) {
 }
 
 juce::String laneKey(LaneParameter p) {
-    return toJuce(parameter_ids::laneParameterSuffixes[static_cast<std::size_t>(p)]);
+    return toJuce(parameter_table::descriptor(p).suffix);
 }
 
 // Parses an optionally signed decimal integer; saturates instead of overflowing.
@@ -136,44 +137,14 @@ bool parseColor(const juce::String& text, arpeggiator::LaneColor& color) {
 }
 
 int laneValue(const arpeggiator::LaneParameters& lane, LaneParameter p) {
-    switch (p) {
-        case LaneParameter::mute: return lane.mute ? 1 : 0;
-        case LaneParameter::latch: return lane.latch ? 1 : 0;
-        case LaneParameter::inputMode: return static_cast<int>(lane.inputMode);
-        case LaneParameter::followIndex: return lane.followIndex;
-        case LaneParameter::followChannel: return lane.followChannel;
-        case LaneParameter::outputChannel: return lane.outputChannel;
-        case LaneParameter::transpose: return lane.transpose;
-        case LaneParameter::gate: return lane.gatePercent;
-        case LaneParameter::timingSource: return static_cast<int>(lane.timingSource);
-        case LaneParameter::baseTiming: return lane.baseTimingIndex;
-        case LaneParameter::subdivision: return static_cast<int>(lane.subdivision);
-        case LaneParameter::swing: return lane.swingPercent;
-        case LaneParameter::stepCount: return lane.stepCount;
-        case LaneParameter::velocityMode: return static_cast<int>(lane.velocityMode);
-        case LaneParameter::restartMode: return static_cast<int>(lane.restartMode);
-        case LaneParameter::restartQuantize: return static_cast<int>(lane.restartQuantize);
-    }
-    return 0;
+    return parameter_table::descriptor(p).get(lane);
 }
 
+// Toggles and integers are written as numbers, choices as their stable persistence key (sec. 20).
 juce::String laneAttribute(const arpeggiator::LaneParameters& lane, LaneParameter p) {
-    const int value = laneValue(lane, p);
-    switch (p) {
-        case LaneParameter::inputMode: return toJuce(sequencing::inputModeRegistry[static_cast<std::size_t>(value)].persistenceKey);
-        case LaneParameter::timingSource:
-            return toJuce(arpeggiator::timingSourceRegistry[static_cast<std::size_t>(value)].persistenceKey);
-        case LaneParameter::baseTiming: return toJuce(sequencing::baseTimingRegistry()[static_cast<std::size_t>(value)].name);
-        case LaneParameter::subdivision:
-            return toJuce(sequencing::subdivisionRegistry[static_cast<std::size_t>(value)].persistenceKey);
-        case LaneParameter::velocityMode:
-            return toJuce(sequencing::velocityModeRegistry[static_cast<std::size_t>(value)].persistenceKey);
-        case LaneParameter::restartMode:
-            return toJuce(arpeggiator::restartModeRegistry[static_cast<std::size_t>(value)].persistenceKey);
-        case LaneParameter::restartQuantize:
-            return toJuce(arpeggiator::restartQuantizeRegistry[static_cast<std::size_t>(value)].persistenceKey);
-        default: return juce::String(value);
-    }
+    const auto& row = parameter_table::descriptor(p);
+    const int value = row.get(lane);
+    return row.kind == parameter_table::Kind::choice ? toJuce(row.choices->key(value)) : juce::String(value);
 }
 
 arpeggiator::ParameterSnapshot toParameterSnapshot(const arpeggiator::SequencerConfiguration& config) {
@@ -184,22 +155,9 @@ arpeggiator::ParameterSnapshot toParameterSnapshot(const arpeggiator::SequencerC
     for (std::size_t i = 0; i < config.lanes.size(); ++i) {
         const auto& lane = config.lanes[i];
         auto& raw = snapshot.lanes[i];
-        raw.mute = laneValue(lane, LaneParameter::mute);
-        raw.latch = laneValue(lane, LaneParameter::latch);
-        raw.inputMode = laneValue(lane, LaneParameter::inputMode);
-        raw.followIndex = lane.followIndex;
-        raw.followChannel = lane.followChannel;
-        raw.outputChannel = lane.outputChannel;
-        raw.transpose = lane.transpose;
-        raw.gate = lane.gatePercent;
-        raw.timingSource = laneValue(lane, LaneParameter::timingSource);
-        raw.baseTiming = lane.baseTimingIndex;
-        raw.subdivision = laneValue(lane, LaneParameter::subdivision);
-        raw.swing = lane.swingPercent;
-        raw.stepCount = lane.stepCount;
-        raw.velocityMode = laneValue(lane, LaneParameter::velocityMode);
-        raw.restartMode = laneValue(lane, LaneParameter::restartMode);
-        raw.restartQuantize = laneValue(lane, LaneParameter::restartQuantize);
+        for (const auto& row : parameter_table::table()) {
+            raw.*(row.raw) = row.get(lane);
+        }
     }
     return snapshot;
 }
@@ -213,54 +171,26 @@ void setParameter(juce::AudioProcessorValueTreeState& apvts, const juce::String&
     }
 }
 
+// A missing, malformed or unknown (including reserved) value reads as the default (sec. 20, D-68).
 arpeggiator::LaneParameters readLaneParameters(const juce::ValueTree& tree, Reader& reader) {
     const arpeggiator::LaneParameters defaults{};
     arpeggiator::LaneParameters lane;
-    lane.mute = reader.readBool(tree, laneKey(LaneParameter::mute).toRawUTF8(), defaults.mute);
-    lane.latch = reader.readBool(tree, laneKey(LaneParameter::latch).toRawUTF8(), defaults.latch);
-    lane.inputMode = static_cast<sequencing::InputMode>(reader.readKey(
-        tree, laneKey(LaneParameter::inputMode).toRawUTF8(), sequencing::inputModeCount,
-        [](int i) { return sequencing::inputModeRegistry[static_cast<std::size_t>(i)].persistenceKey; },
-        static_cast<int>(defaults.inputMode)));
-    lane.followIndex = reader.readInt(tree, laneKey(LaneParameter::followIndex).toRawUTF8(), defaults.followIndex,
-                                      lanes::minimumFollowIndex, lanes::maximumFollowIndex);
-    lane.followChannel = reader.readInt(tree, laneKey(LaneParameter::followChannel).toRawUTF8(),
-                                        defaults.followChannel, midi::firstChannel, midi::lastChannel);
-    lane.outputChannel = reader.readInt(tree, laneKey(LaneParameter::outputChannel).toRawUTF8(),
-                                        defaults.outputChannel, midi::firstChannel, midi::lastChannel);
-    lane.transpose = reader.readInt(tree, laneKey(LaneParameter::transpose).toRawUTF8(), defaults.transpose,
-                                    lanes::minimumTranspose, lanes::maximumTranspose);
-    lane.gatePercent = reader.readInt(tree, laneKey(LaneParameter::gate).toRawUTF8(), defaults.gatePercent,
-                                      lanes::minimumGatePercent, lanes::maximumGatePercent);
-    lane.timingSource = static_cast<arpeggiator::TimingSource>(reader.readKey(
-        tree, laneKey(LaneParameter::timingSource).toRawUTF8(), arpeggiator::timingSourceCount,
-        [](int i) { return arpeggiator::timingSourceRegistry[static_cast<std::size_t>(i)].persistenceKey; },
-        static_cast<int>(defaults.timingSource)));
-    lane.baseTimingIndex = reader.readKey(
-        tree, laneKey(LaneParameter::baseTiming).toRawUTF8(), static_cast<int>(sequencing::baseTimingRegistry().size()),
-        [](int i) { return sequencing::baseTimingRegistry()[static_cast<std::size_t>(i)].name; },
-        defaults.baseTimingIndex);
-    lane.subdivision = static_cast<sequencing::Subdivision>(reader.readKey(
-        tree, laneKey(LaneParameter::subdivision).toRawUTF8(), sequencing::subdivisionCount,
-        [](int i) { return sequencing::subdivisionRegistry[static_cast<std::size_t>(i)].persistenceKey; },
-        static_cast<int>(defaults.subdivision)));
-    lane.swingPercent = reader.readInt(tree, laneKey(LaneParameter::swing).toRawUTF8(), defaults.swingPercent,
-                                       lanes::minimumSwingPercent, lanes::maximumSwingPercent);
-    lane.stepCount = reader.readInt(tree, laneKey(LaneParameter::stepCount).toRawUTF8(), defaults.stepCount,
-                                    lanes::minimumStepCount, lanes::maximumStepCount);
-    lane.velocityMode = static_cast<sequencing::VelocityMode>(reader.readKey(
-        tree, laneKey(LaneParameter::velocityMode).toRawUTF8(), sequencing::velocityModeCount,
-        [](int i) { return sequencing::velocityModeRegistry[static_cast<std::size_t>(i)].persistenceKey; },
-        static_cast<int>(defaults.velocityMode)));
-    // Optional additions (D-68): a missing or unknown key (including reserved ones) reads as the default.
-    lane.restartMode = static_cast<arpeggiator::RestartMode>(reader.readKey(
-        tree, laneKey(LaneParameter::restartMode).toRawUTF8(), arpeggiator::restartModeCount,
-        [](int i) { return arpeggiator::restartModeRegistry[static_cast<std::size_t>(i)].persistenceKey; },
-        static_cast<int>(defaults.restartMode)));
-    lane.restartQuantize = static_cast<arpeggiator::RestartQuantize>(reader.readKey(
-        tree, laneKey(LaneParameter::restartQuantize).toRawUTF8(), arpeggiator::restartQuantizeCount,
-        [](int i) { return arpeggiator::restartQuantizeRegistry[static_cast<std::size_t>(i)].persistenceKey; },
-        static_cast<int>(defaults.restartQuantize)));
+    for (const auto& row : parameter_table::table()) {
+        const auto key = laneKey(row.id);
+        const int fallback = row.get(defaults);
+        int value = fallback;
+        switch (row.kind) {
+            case parameter_table::Kind::toggle:
+            case parameter_table::Kind::integer:
+                value = reader.readInt(tree, key.toRawUTF8(), fallback, row.minimum, row.maximum);
+                break;
+            case parameter_table::Kind::choice:
+                value = reader.readKey(tree, key.toRawUTF8(), row.choices->count(),
+                                       [&row](int i) { return row.choices->key(i); }, fallback);
+                break;
+        }
+        row.set(lane, value);
+    }
     return lane;
 }
 
@@ -563,13 +493,8 @@ void applyState(const PluginStateData& state, juce::AudioProcessorValueTreeState
     setParameter(apvts, juce::String(parameter_ids::chordInputChannel.data()), snapshot.chordInputChannel);
     for (int i = 0; i < lanes::laneCount; ++i) {
         const auto& raw = snapshot.lanes[static_cast<std::size_t>(i)];
-        const std::array<int, parameter_ids::laneParameterCount> values{
-            raw.mute, raw.latch, raw.inputMode, raw.followIndex, raw.followChannel, raw.outputChannel, raw.transpose,
-            raw.gate, raw.timingSource, raw.baseTiming, raw.subdivision, raw.swing, raw.stepCount, raw.velocityMode,
-            raw.restartMode, raw.restartQuantize};
-        for (int p = 0; p < parameter_ids::laneParameterCount; ++p) {
-            setParameter(apvts, parameter_ids::laneParameterId(i, static_cast<LaneParameter>(p)),
-                         values[static_cast<std::size_t>(p)]);
+        for (const auto& row : parameter_table::table()) {
+            setParameter(apvts, parameter_ids::laneParameterId(i, row.id), raw.*(row.raw));
         }
     }
     store.replaceDocument(state.document);

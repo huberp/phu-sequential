@@ -47,6 +47,10 @@ jobs:
         shell: pwsh
         run: cmake -P scripts/check_catch2_string_view.cmake
 
+      - name: Check documentation single source
+        shell: pwsh
+        run: cmake -P scripts/check_doc_single_source.cmake
+
       - name: Resolve preset
         shell: pwsh
         run: |

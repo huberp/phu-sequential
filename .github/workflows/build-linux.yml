@@ -55,6 +55,9 @@ jobs:
       - name: Check Catch2 string_view usage
         run: cmake -P scripts/check_catch2_string_view.cmake
 
+      - name: Check documentation single source
+        run: cmake -P scripts/check_doc_single_source.cmake
+
       - name: Resolve preset
         run: echo "PRESET=linux-${{ inputs.arch }}-vst3-release" >> "$GITHUB_ENV"
 

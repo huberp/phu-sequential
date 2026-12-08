@@ -41,3 +41,4 @@ spec (writing|style)|guardrails?|requirement wording|REQ-	docs/spec-writing-guar
 fill random|arithmetic sequence|euclidean|bjorklund|pattern generation|random grid	spec/22-lane-commands.md	spec §24.2.2
 random grid|text grid generat	docs/architecture/03-sequencing-modules.md	architecture §3.5 random grid generator (D-66)
 donat(e|ion|ionware)|support link|about (panel|button)|nag	spec/13-ui.md	spec §14.1
+duplicates?|duplicated|duplication|dedup|de-dup|single source|source of truth|doc(umentation)? ownership	docs/doc-ownership.md	documentation ownership and duplicate check
