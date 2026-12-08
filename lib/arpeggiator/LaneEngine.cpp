@@ -37,11 +37,18 @@ void LaneEngine::reset() noexcept {
     nextStepStart_ = NextStepStart{};
     currentStepIndex_ = -1;
     lastObservedSource_.reset();
+    lastObservedPitches_.reset();
+    clearPendingRestart();
     latchMemory_.reset();
     pattern_ = nullptr;
     currentDocumentRevision_ = 0;
     discardRevision_ = 0;
     discardedAtRevision_.fill(0);
+}
+
+void LaneEngine::clearPendingRestart() noexcept {
+    restartAtNextStep_ = false;
+    restartImmediateBeat_.reset();
 }
 
 SourceSelector LaneEngine::effectiveCommittedSelector(const LaneContext& context) const noexcept {
@@ -79,9 +86,14 @@ void LaneEngine::updateSettings(
     LaneContext& context) noexcept {
     const bool oldMute = requested_.mute;
     const bool oldLatch = requested_.latch;
+    const bool oldRestartNever = requested_.restartMode == RestartMode::never;
 
     requested_ = params;
     pattern_ = &pattern;
+
+    if (params.restartMode == RestartMode::never && !oldRestartNever) {
+        clearPendingRestart();
+    }
 
     const bool muteTurnedOn = !oldMute && params.mute;
     const bool latchTurnedOff = oldLatch && !params.latch;
@@ -140,6 +152,7 @@ void LaneEngine::anchorTransportStart(Beats playheadBeat) noexcept {
     running_ = false;
     rendezvousPending_ = false;
     rendezvousDeferred_ = false;
+    clearPendingRestart();
     nextStepStart_ = NextStepStart{playheadBeat, 0, 0};
     currentStepIndex_ = -1;
 }
@@ -162,6 +175,7 @@ void LaneEngine::stop(LaneContext& context) noexcept {
     context.voices.releaseOwner(owner_, 0, context.output);
     latchMemory_.reset();
     running_ = false;
+    clearPendingRestart();
     rendezvousPending_ = false;
     rendezvousDeferred_ = false;
     resynchronizeRequested_ = false;
@@ -187,6 +201,7 @@ void LaneEngine::resynchronize(
     resynchronizeRequested_ = false;
     running_ = true;
     rendezvousDeferred_ = false;
+    clearPendingRestart();
 
     if (committedLayout_.isEmpty()) {
         rendezvousPending_ = false;
@@ -223,7 +238,11 @@ void LaneEngine::onHeldNotesChanged(SampleOffset offset, LaneContext& context) n
     const SourceSelector selector = effectiveCommittedSelector(context);
     const auto current = selectSource(context.heldNotes, selector);
     const auto change = classifySourceChange(lastObservedSource_, current);
+    const auto previousSource = lastObservedSource_;
+    const auto pitches = selectSourcePitches(context.heldNotes, selector);
+    const bool pitchSetChanged = pitches != lastObservedPitches_;
     lastObservedSource_ = current;
+    lastObservedPitches_ = pitches;
 
     if (!running_) {
         return;
@@ -236,11 +255,54 @@ void LaneEngine::onHeldNotesChanged(SampleOffset offset, LaneContext& context) n
     if (change == SourceChange::released && !requested_.latch) {
         context.voices.releaseOwner(owner_, offset, context.output);
     }
+
+    detectRestartTrigger(previousSource, current, pitchSetChanged, offset, context);
+}
+
+void LaneEngine::detectRestartTrigger(
+    const std::optional<SourceNote>& previous,
+    const std::optional<SourceNote>& current,
+    bool pitchSetChanged,
+    SampleOffset offset,
+    const LaneContext& context) noexcept {
+    // The startup rendezvous (D-62) already uses the new input for step 0 (REQ-4-07).
+    if (requested_.restartMode == RestartMode::never || committedLayout_.isEmpty() ||
+        rendezvousPending_ || rendezvousDeferred_ ||
+        restartAtNextStep_ || restartImmediateBeat_.has_value() || !current.has_value()) {
+        return;
+    }
+
+    bool triggered = false;
+    switch (requested_.restartMode) {
+        case RestartMode::chordChange:
+            triggered = pitchSetChanged;
+            break;
+        case RestartMode::laneNoteChange:
+            triggered = !previous.has_value() || previous->pitch != current->pitch;
+            break;
+        case RestartMode::firstNote:
+            triggered = !previous.has_value();
+            break;
+        case RestartMode::never:
+            break;
+    }
+    if (!triggered) {
+        return;
+    }
+
+    if (requested_.restartQuantize == RestartQuantize::immediate) {
+        restartImmediateBeat_ = context.clock.toBeat(offset);
+    } else {
+        restartAtNextStep_ = true;
+    }
 }
 
 Beats LaneEngine::nextTimelineBeat() const noexcept {
     if (!running_ || committedLayout_.isEmpty()) {
         return std::numeric_limits<Beats>::infinity();
+    }
+    if (restartImmediateBeat_.has_value()) {
+        return std::min(nextStepStart_.effectiveBeat, *restartImmediateBeat_);
     }
     return nextStepStart_.effectiveBeat;
 }
@@ -308,6 +370,23 @@ void LaneEngine::scheduleNextStepStart(int stepIndex, std::int64_t loopIndex) no
 }
 
 void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
+    // Restart (spec 4.9, D-68): step 0 replaces the due step start; the grid is re-anchored below.
+    bool restart = restartAtNextStep_;
+    if (restartImmediateBeat_.has_value() && *restartImmediateBeat_ <= nextStepStart_.effectiveBeat) {
+        nextStepStart_.effectiveBeat = *restartImmediateBeat_;
+        restart = true;
+    }
+    if (restart) {
+        const SampleOffset restartOffset = context.clock.toSampleOffset(nextStepStart_.effectiveBeat);
+        nextStepStart_.stepIndex = 0;
+        nextStepStart_.loopIndex = 0;
+        clearPendingRestart();
+        context.voices.releaseOwner(owner_, restartOffset, context.output);
+        if (!layoutPending_) {
+            phaseOffsetBeat_ = reanchorPhaseOffset(nextStepStart_.effectiveBeat, 0, committedLayout_);
+        }
+    }
+
     const SampleOffset offset = context.clock.toSampleOffset(nextStepStart_.effectiveBeat);
     const Beats triggerBeat = rendezvousDeferred_ ? rendezvousBeat_ : nextStepStart_.effectiveBeat;
     int stepIndex = nextStepStart_.stepIndex;
@@ -343,6 +422,7 @@ void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
         const auto current = selectSource(context.heldNotes, selector);
         const auto change = classifySourceChange(lastObservedSource_, current);
         lastObservedSource_ = current;
+        lastObservedPitches_ = selectSourcePitches(context.heldNotes, selector);
         if (change == SourceChange::released && !requested_.latch) {
             context.voices.releaseOwner(owner_, offset, context.output);
         }

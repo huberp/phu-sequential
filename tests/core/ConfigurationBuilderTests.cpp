@@ -82,3 +82,18 @@ TEST_CASE("ConfigurationBuilder: out-of-range values are clamped",
     CHECK(b.stepCount == lanes::maximumStepCount);
     CHECK(b.velocityMode == VelocityMode::relative);
 }
+
+TEST_CASE("ConfigurationBuilder: restart parameters map and invalid indices fall back to the defaults",
+          "[M20][REQ-4.9-10]") {
+    ParameterSnapshot snapshot;
+    snapshot.lanes[0].restartMode = 3;
+    snapshot.lanes[0].restartQuantize = 0;
+    snapshot.lanes[1].restartMode = 4;      // reserved EveryNoteOn, not valid
+    snapshot.lanes[1].restartQuantize = 3;  // reserved NextBar, not valid
+    const auto config = buildConfiguration(snapshot);
+    CHECK(config.lanes[0].restartMode == RestartMode::firstNote);
+    CHECK(config.lanes[0].restartQuantize == RestartQuantize::immediate);
+    CHECK(config.lanes[1].restartMode == RestartMode::never);
+    CHECK(config.lanes[1].restartQuantize == RestartQuantize::nextStep);
+    CHECK(config.lanes[2] == LaneParameters{});
+}

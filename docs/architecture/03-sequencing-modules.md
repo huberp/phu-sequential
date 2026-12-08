@@ -428,6 +428,7 @@ struct InputModeDefinition {
 };
 
 [[nodiscard]] std::optional<SourceNote> selectSource(const HeldNoteTracker&, const SourceSelector&) noexcept; // [RT] registry lookup
+[[nodiscard]] std::bitset<128> selectSourcePitches(const HeldNoteTracker&, const SourceSelector&) noexcept;   // [RT] pitch set the selector draws from (chord channel or follow channel); D-68
 
 enum class SourceChange : std::uint8_t { unchanged, started, pitchChanged, released };
 // none->none: unchanged; none->note: started; note->none: released (§4.4, §9.2);

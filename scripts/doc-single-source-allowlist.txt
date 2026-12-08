@@ -1,0 +1,3 @@
+# Text that may appear in more than one file under spec/ or docs/ (see scripts/check_doc_single_source.cmake).
+# One substring per line; a sentence or table cell containing it is skipped. Keep this list short.
+This document has been split into focused sub-documents for better token efficiency and navigation

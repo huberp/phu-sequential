@@ -10,6 +10,7 @@
 #include "sequencing/StepData.h"
 #include <array>
 #include <cstdint>
+#include <string_view>
 
 namespace phu::arpeggiator {
 
@@ -23,6 +24,24 @@ struct TimingSourceDefinition {
 
 inline constexpr std::array<TimingSourceDefinition, timingSourceCount> timingSourceRegistry{{
     {"Base Timing", "baseTiming"}, {"Text Grid", "textGrid"}}};
+
+// Lane restart (spec 4.9, D-68). Enumerator values are persisted choice indices: never renumber or
+// reuse one. Reserved and not valid: RestartMode 4 (EveryNoteOn), RestartQuantize 2 (NextBeat) and 3 (NextBar).
+enum class RestartMode : std::uint8_t { never = 0, chordChange = 1, laneNoteChange = 2, firstNote = 3 };
+inline constexpr int restartModeCount = 4;
+enum class RestartQuantize : std::uint8_t { immediate = 0, nextStep = 1 };
+inline constexpr int restartQuantizeCount = 2;
+
+struct RestartDefinition {
+    std::string_view name;
+    std::string_view persistenceKey;
+};
+
+inline constexpr std::array<RestartDefinition, restartModeCount> restartModeRegistry{{
+    {"Never", "never"}, {"Chord Change", "chordChange"},
+    {"Lane Note Change", "laneNoteChange"}, {"First Note", "firstNote"}}};
+inline constexpr std::array<RestartDefinition, restartQuantizeCount> restartQuantizeRegistry{{
+    {"Immediate", "immediate"}, {"Next Step", "nextStep"}}};
 
 // Host parameters of one lane (sec. 12), already validated (see clampLaneParameters).
 // Defaults = sec. 20.
@@ -41,6 +60,8 @@ struct LaneParameters {
     int swingPercent = sequencing::constants::lanes::defaultSwingPercent;
     int stepCount = sequencing::constants::lanes::defaultStepCount;
     sequencing::VelocityMode velocityMode = sequencing::VelocityMode::incoming;
+    RestartMode restartMode = RestartMode::never;
+    RestartQuantize restartQuantize = RestartQuantize::nextStep;
 
     friend constexpr bool operator==(const LaneParameters&, const LaneParameters&) noexcept = default;
 };

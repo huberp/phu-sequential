@@ -14,6 +14,8 @@ VST3 MIDI arpeggiator sequencer (C++20, JUCE only in `src/`, Catch2 v3 tests).
 8. Keep `scripts/contextual-doc-topics.tsv` aligned with recurring prompt topics and their documentation. Update it when adding, moving or renaming specs/architecture docs, or when recent tasks expose missing topic coverage; both contextual injection scripts consume this shared map.
 9. **Spec writing style**: when adding or editing text under `spec/`, follow [docs/spec-writing-guardrails.md](../docs/spec-writing-guardrails.md) (testable single-keyword requirements, no hedging/vague words, state each fact once, stable `REQ-` anchors; widely known acronyms such as MIDI/VST3 are fine, self-invented abbreviations are not). Do not rewrite untouched spec text.
 
+10. **Single source of truth**: every fact has one owner document ([docs/doc-ownership.md](../docs/doc-ownership.md)). Rules, ranges and defaults live in `spec/`; architecture, decisions and the test matrix reference them by anchor and never restate them or use `MUST`/`SHALL`/`SHOULD`. Lane parameters are declared once in `src/LaneParameterTable.h`. Check with `cmake -P scripts/check_doc_single_source.cmake` (also a post-tool hook and CI step).
+
 ## Navigate cheaply (do NOT read whole docs)
 
 The README files are small TOCs (~2.3–2.7 KB); the architecture and spec sub-docs are large. Read only what you need:

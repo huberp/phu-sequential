@@ -80,6 +80,16 @@ Spec: `spec/arp-spec.md` (wins on conflict). Modules `Mnn`: `docs/architecture.m
 | REQ-4.7-1 | 4.7 | Normal solo click toggles membership; multiple lanes may be soloed; clicking the last solo off clears the overlay | M19 | add two lanes, remove each, verify mask and effective-muted lanes | — | done |
 | REQ-4.7-2 | 4.7 | Shift-click replaces the solo set with exactly the clicked lane | M19 | solo multiple lanes, Shift-click another and then the same lane | — | done |
 | REQ-4.7-3 | 4.7 | Solo overlays but never changes manual Mute parameters | M19,M20 | solo mask mutes non-solo lanes; manual mutes remain; empty mask restores manual state | — | done |
+| REQ-4.9-1 | 4.9 | `Never` (REQ-4-01) | M14 | chord changes, new notes mid-pattern → step sequence unchanged | — | done |
+| REQ-4.9-2 | 4.9 | `ChordChange` (REQ-4-02) | M14,M08 | NOn adds chord note → step 0 at boundary; NOn same held pitch → no restart | — | done |
+| REQ-4.9-3 | 4.9 | `LaneNoteChange` (REQ-4-03) | M14 | idx 0: add top note → no restart; change lowest → restart | — | done |
+| REQ-4.9-4 | 4.9 | `FirstNote`, incl. latch (REQ-4-04, REQ-4-12) | M14 | release all, NOn → restart; second NOn while held → none | — | done |
+| REQ-4.9-5 | 4.9 | Quantize boundaries (REQ-4-05, REQ-4-11) | M14,M13 | trigger at @0.6 → `Immediate` @0.6, `NextStep` @0.75; swung next step uses effective start | — | done |
+| REQ-4.9-6 | 4.9 | Voices released, latch kept (REQ-4-06, REQ-4-10) | M14,M11 | sounding note gets Note-Off at boundary; released keys with latch still play after restart | — | done |
+| REQ-4.9-7 | 4.9 | No double trigger (REQ-4-07) | M14 | trigger right after T+ at @0 → no second step 0; `NextStep` boundary = one trigger | — | done |
+| REQ-4.9-8 | 4.9 | One restart per boundary (REQ-4-08) | M14 | two chord changes before @1 → one restart | — | done |
+| REQ-4.9-9 | 4.9 | Note at the boundary (REQ-4-09) | M14 | chord changes twice before boundary → newest note plays | — | done |
+| REQ-4.9-10 | 4.9 | Parameters, state load fallback (§12, §13, §20) | M20,M22 | layout; state load without attributes; `restartMode="everyNoteOn"` → `never` | — | done |
 
 ## §5 Timing
 

@@ -12,10 +12,18 @@ Enum enumFromIndex(int index, int count) noexcept {
     return static_cast<Enum>(static_cast<std::uint8_t>(std::clamp(index, 0, count - 1)));
 }
 
+// Spec 4.9: a not valid (reserved or unknown) restart index loads as the default.
+template <typename Enum>
+Enum enumFromIndexOrDefault(int index, int count, Enum fallback) noexcept {
+    return (index < 0 || index >= count) ? fallback : static_cast<Enum>(static_cast<std::uint8_t>(index));
+}
+
 LaneParameters buildLane(const RawLaneParameterValues& raw) noexcept {
     LaneParameters lane;
     lane.mute = raw.mute != 0;
     lane.latch = raw.latch != 0;
+    lane.restartMode = enumFromIndexOrDefault(raw.restartMode, restartModeCount, RestartMode::never);
+    lane.restartQuantize = enumFromIndexOrDefault(raw.restartQuantize, restartQuantizeCount, RestartQuantize::nextStep);
     lane.inputMode = enumFromIndex<sequencing::InputMode>(raw.inputMode, sequencing::inputModeCount);
     lane.followIndex = raw.followIndex;
     lane.followChannel = raw.followChannel;

@@ -190,7 +190,7 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     for (auto* component : std::initializer_list<juce::Component*>{
              &mute_, &solo_, &latch_, &inputMode_, &followIndex_, &followChannel_, &outputChannel_, &transpose_,
              &gate_, &timingBase_, &timingGrid_, &laneCommands_, &baseTiming_, &subdivision_, &swing_, &stepCount_,
-             &velocityMode_, &colorPicker_, &nameEditor_, &moveUp_, &moveDown_}) {
+             &velocityMode_, &restartMode_, &restartQuantize_, &colorPicker_, &nameEditor_, &moveUp_, &moveDown_}) {
         parent.addAndMakeVisible(*component);
     }
     nameEditor_.setMultiLine(false);
@@ -337,6 +337,12 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     populateChoices(subdivision_, subdivisionParameter);
     auto& velocityParameter = parameterOf(apvts, laneIndex, LaneParameter::velocityMode);
     populateChoices(velocityMode_, velocityParameter);
+    auto& restartModeParameter = parameterOf(apvts, laneIndex, LaneParameter::restartMode);
+    populateChoices(restartMode_, restartModeParameter);
+    auto& restartQuantizeParameter = parameterOf(apvts, laneIndex, LaneParameter::restartQuantize);
+    populateChoices(restartQuantize_, restartQuantizeParameter);
+    restartMode_.setTooltip("Restart: restart the pattern at step 1 when the input changes");
+    restartQuantize_.setTooltip("When the restart happens: immediately or at the next step start");
 
     muteAttachment_ = std::make_unique<juce::ButtonParameterAttachment>(
         parameterOf(apvts, laneIndex, LaneParameter::mute), mute_);
@@ -346,6 +352,9 @@ LaneControlStrip::LaneControlStrip(juce::AudioProcessorValueTreeState& apvts, La
     baseTimingAttachment_ = std::make_unique<juce::ComboBoxParameterAttachment>(baseTimingParameter, baseTiming_);
     subdivisionAttachment_ = std::make_unique<juce::ComboBoxParameterAttachment>(subdivisionParameter, subdivision_);
     velocityModeAttachment_ = std::make_unique<juce::ComboBoxParameterAttachment>(velocityParameter, velocityMode_);
+    restartModeAttachment_ = std::make_unique<juce::ComboBoxParameterAttachment>(restartModeParameter, restartMode_);
+    restartQuantizeAttachment_ =
+        std::make_unique<juce::ComboBoxParameterAttachment>(restartQuantizeParameter, restartQuantize_);
 
     const auto attachBar = [&](juce::Slider& slider, LaneParameter parameter, const juce::String& label,
                                std::unique_ptr<juce::SliderParameterAttachment>& attachment,
@@ -412,13 +421,15 @@ void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
     sidebar.removeFromTop(layout::gap);
     laneCommands_.setBounds(sidebar.removeFromTop(layout::controlHeight));
 
-    auto row1 = layout::splitHorizontally(regions.controlRow1, {3, 2, 2, 2, 2});
+    auto row1 = layout::splitHorizontally(regions.controlRow1, {3, 2, 2, 2, 2, 3, 2});
     inputMode_.setBounds(row1[0]);
     followIndex_.setBounds(row1[1]);
     followChannel_.setBounds(row1[1]);
     outputChannel_.setBounds(row1[2]);
     transpose_.setBounds(row1[3]);
     gate_.setBounds(row1[4]);
+    restartMode_.setBounds(row1[5]);
+    restartQuantize_.setBounds(row1[6]);
 
     // Base / Grid sit left of their controls, same width, one below the other (sec. 14).
     auto row2Rest = regions.controlRow2;
@@ -438,6 +449,7 @@ void LaneControlStrip::update(const arpeggiator::LaneParameters& parameters, juc
     laneCommands_.setItemEnabled(pasteLane, edits_.clipboard().hasContent());
     // Step values exist only in the By Step, Delta By Step and Relative modes (spec 24.2.2).
     laneCommands_.setItemEnabled(arithmeticSequence, parameters.velocityMode != sequencing::VelocityMode::incoming);
+    restartQuantize_.setEnabled(parameters.restartMode != arpeggiator::RestartMode::never);
     const bool chordFollow = parameters.inputMode == sequencing::InputMode::chordFollow;
     followIndex_.setVisible(chordFollow);
     followChannel_.setVisible(!chordFollow);

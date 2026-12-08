@@ -87,6 +87,7 @@ G5.2: `spec/README.md` MUST list every spec file.
 G5.3: A review of a spec checks completeness, testability, and conformity with G1 to G6.
 G5.4: A violated rule MUST be fixed or recorded as an accepted exception in the spec's status.
 G5.5: This document SHOULD be revised after every ten new specs. The revision removes rules that add no value.
+G5.6: A requirement or value stated in the spec MUST NOT be restated in another document. Other documents reference its anchor (see [doc-ownership.md](doc-ownership.md)).
 
 ## Module G6: References
 

@@ -78,6 +78,8 @@ private:
     juce::Slider swing_;
     juce::Slider stepCount_;
     juce::ComboBox velocityMode_;
+    juce::ComboBox restartMode_;      // spec 4.9, D-68
+    juce::ComboBox restartQuantize_;
     LaneColorPicker colorPicker_;
 
     std::unique_ptr<juce::ButtonParameterAttachment> muteAttachment_;
@@ -94,6 +96,8 @@ private:
     std::unique_ptr<juce::SliderParameterAttachment> swingAttachment_;
     std::unique_ptr<juce::SliderParameterAttachment> stepCountAttachment_;
     std::unique_ptr<juce::ComboBoxParameterAttachment> velocityModeAttachment_;
+    std::unique_ptr<juce::ComboBoxParameterAttachment> restartModeAttachment_;
+    std::unique_ptr<juce::ComboBoxParameterAttachment> restartQuantizeAttachment_;
 };
 
 }  // namespace phu::plugin::editor

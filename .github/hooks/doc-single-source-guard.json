@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "postToolUse": [
+      {
+        "type": "command",
+        "cwd": ".",
+        "bash": "if command -v cmake >/dev/null 2>&1 && ! cmake -P scripts/check_doc_single_source.cmake >/dev/null 2>&1; then echo '{\"additionalContext\": \"Documentation single-source guard FAILED. Run: cmake -P scripts/check_doc_single_source.cmake to list the violations. Keep each fact in its owner document and reference it from the others (see docs/doc-ownership.md).\"}'; fi; exit 0",
+        "powershell": "if (Get-Command cmake -ErrorAction SilentlyContinue) { cmake -P scripts/check_doc_single_source.cmake *> $null; if ($LASTEXITCODE -ne 0) { Write-Output '{\"additionalContext\": \"Documentation single-source guard FAILED. Run: cmake -P scripts/check_doc_single_source.cmake to list the violations. Keep each fact in its owner document and reference it from the others (see docs/doc-ownership.md).\"}' } }",
+        "timeoutSec": 60
+      }
+    ]
+  }
+}

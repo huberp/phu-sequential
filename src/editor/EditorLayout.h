@@ -30,7 +30,7 @@ inline constexpr int aboutPanelButtonWidth = 100;
 
 struct LaneRowRegions {
     juce::Rectangle<int> sidebar;     // badge + color picker, M/S/L, lane commands
-    juce::Rectangle<int> controlRow1; // input mode, follow, output channel, transpose, gate
+    juce::Rectangle<int> controlRow1; // input mode, follow, output channel, transpose, gate, restart mode, restart quantize
     juce::Rectangle<int> controlRow2; // Base button, base timing, subdivision, swing, step count, velocity mode
     juce::Rectangle<int> textGrid;
     juce::Rectangle<int> stepArea;

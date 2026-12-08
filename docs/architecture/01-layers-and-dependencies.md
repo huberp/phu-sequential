@@ -74,6 +74,7 @@ src/
   HostTransport.h / .cpp            M19 (#12)
   PlaybackStatus.h                  M19 (#12)
   ParameterIds.h / .cpp             M20 (#13)
+  LaneParameterTable.h              M20 (lane parameter descriptor table, single source of truth)
   ParameterLayout.h / .cpp          M20 (#13)
   ParameterReader.h / .cpp          M20 (#13)
   PatternStore.h / .cpp             M21 (#14)

@@ -2,7 +2,6 @@
 
 #include <juce_core/juce_core.h>
 
-#include <array>
 #include <cstdint>
 #include <string_view>
 
@@ -16,18 +15,13 @@ inline constexpr std::string_view bypass = "bypass";
 
 enum class LaneParameter : std::uint8_t {
     mute, latch, inputMode, followIndex, followChannel, outputChannel, transpose,
-    gate, timingSource, baseTiming, subdivision, swing, stepCount, velocityMode
+    gate, timingSource, baseTiming, subdivision, swing, stepCount, velocityMode,
+    restartMode, restartQuantize  // appended (D-68): existing enumerators keep their values
 };
 
-inline constexpr int laneParameterCount = 14;
+inline constexpr int laneParameterCount = 16;
 
-inline constexpr std::array<std::string_view, laneParameterCount> laneParameterSuffixes{
-    "mute", "latch", "inputMode", "followIndex", "followChannel", "outputChannel", "transpose", "gate",
-    "timingSource", "baseTiming", "subdivision", "swing", "stepCount", "velocityMode"};
-
-inline constexpr std::array<std::string_view, laneParameterCount> laneParameterDisplayNames{
-    "Mute", "Latch", "Input Mode", "Follow Index", "Follow Channel", "Output Channel", "Transpose", "Gate",
-    "Timing Source", "Base Timing", "Subdivision", "Swing", "Step Count", "Velocity Mode"};
+// Suffixes, display names, ranges and defaults live in LaneParameterTable.h (single source of truth).
 
 // Version hint required by AU/VST3 wrappers; bump only for newly added parameters.
 inline constexpr int parameterVersionHint = 1;
