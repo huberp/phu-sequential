@@ -14,8 +14,8 @@ endif()
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(PhuDependencies)
 include(PhuPrecompiledHeaders)
-phu_fetch_juce(TAG 9.0.4)
-phu_fetch_catch2(TAG v3.5.0)
+phu_fetch_juce(TAG 9.0.7)
+phu_fetch_catch2(TAG v3.16.1)
 
 # =============================================================================
 # Global Settings

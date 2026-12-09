@@ -47,9 +47,9 @@ macro(_phu_fetch_dependency NAME DEFAULT_REPO DEFAULT_TAG EXCLUDE)
 endmacro()
 
 macro(phu_fetch_juce)
-    _phu_fetch_dependency(JUCE "https://github.com/juce-framework/JUCE.git" "9.0.4" FALSE ${ARGN})
+    _phu_fetch_dependency(JUCE "https://github.com/juce-framework/JUCE.git" "9.0.7" FALSE ${ARGN})
 endmacro()
 
 macro(phu_fetch_catch2)
-    _phu_fetch_dependency(Catch2 "https://github.com/catchorg/Catch2.git" "v3.5.0" TRUE ${ARGN})
+    _phu_fetch_dependency(Catch2 "https://github.com/catchorg/Catch2.git" "v3.16.1" TRUE ${ARGN})
 endmacro()
