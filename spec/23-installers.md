@@ -23,11 +23,17 @@
 ### 25.2 Packaging and Installation
 
 - Use CMake install rules and CPack where practical, with small platform-specific
-  packaging logic: WiX for the Windows installer, Apple productbuild for the
-  macOS `.pkg`, and DEB and RPM packages on Linux. CPack alone does not provide
-  dependency bootstrapping or guarantee correct platform-specific destinations.
-  Use WiX only under terms that permit free use for this project; see the
-  license and maintenance-fee conditions in the installer architecture.
+  packaging logic. The Windows distribution is one installer executable. The macOS
+  distribution is a `.pkg` package. The Linux distributions are DEB and RPM
+  packages. CPack alone does not provide dependency bootstrapping or guarantee
+  correct platform-specific destinations.
+- REQ-25-3: The Windows installer MUST build in CI with tools whose terms permit
+  free use for this project.
+  The Windows installer build MUST NOT require acceptance of a license agreement
+  that demands a maintenance fee or a paid license.
+  Rationale: the project is donationware. Official WiX v6 and later binaries carry
+  the Open Source Maintenance Fee with EULA acceptance in CI. See the toolkit
+  decision in the installer architecture.
 - Install system-wide, requesting administrator privileges where needed. Install
   complete bundles except on Windows, where the x64 binary is installed directly:
 
@@ -67,6 +73,10 @@
   status. On macOS, use the native installer summary, including dependencies.
   On Linux, use the package manager's native confirmation and result reporting;
   dependency prompts and final summaries vary by frontend and are not guaranteed.
+- A `ProductImage` is an image file that represents the product in installer UI.
+  The packaging inputs supply one `ProductImage` per product.
+- REQ-25-2: The Windows installer MUST display the `ProductImage` on the page
+  shown before installation starts and on the final summary page.
 - Report dependency installation failures and reboot requirements explicitly; do
   not report a usable installation when a required runtime is unavailable.
 - Provide Linux DEB and RPM dependency metadata for the actual runtime libraries;
@@ -93,6 +103,6 @@
 
 References: [VST3 locations](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html),
 [Microsoft VC++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist),
-[WiX Toolset](https://docs.firegiant.com/wix/),
+[Inno Setup](https://jrsoftware.org/),
 [CPack productbuild](https://cmake.org/cmake/help/latest/cpack_gen/productbuild.html),
 [Apple Developer ID](https://developer.apple.com/developer-id/).
