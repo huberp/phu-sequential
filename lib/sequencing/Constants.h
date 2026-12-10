@@ -117,7 +117,7 @@ inline constexpr int statusRefreshHz         = 30;
 } // namespace editor
 
 namespace donation {
-// DonationUrl (sec. 14.1, REQ-14-22). Also read by packaging/CMakeLists.txt for the installer (REQ-25-1).
+// DonationUrl (sec. 14.1, REQ-14-22). Also read by packaging/CMakeLists.txt for the installer (REQ-25-12).
 inline constexpr std::string_view url = "https://ko-fi.com/phuplugins";
 } // namespace donation
 

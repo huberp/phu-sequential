@@ -17,7 +17,7 @@ plugins without introducing a separate framework.
 - Use the existing [release workflow](../../.github/workflows/release.yml) and
   its reusable platform workflows. Build Windows, macOS and Linux packages on
   their respective GitHub-hosted runners; use compatible Linux distribution
-  environments on those runners. The Windows toolkit must satisfy `REQ-25-3`
+  environments on those runners. The Windows toolkit must satisfy `REQ-25-7`
   (free use, no fee-based license acceptance in CI).
 - Local packaging is supported only for the host OS and architecture. Do not
   add cross-build tooling for local installer builds.
@@ -76,8 +76,8 @@ too old, ask permission before installing it; declining cancels the plugin
 installation. Report runtime failures and reboot requirements, and include the
 dependency outcome in the final summary. Do not uninstall a shared runtime.
 The introductory page identifies the plugin and destination, shows the
-runtime status and the `ProductImage` (REQ-25-2), and provides Install and
-Cancel controls. The final page shows the donation link (REQ-25-1) and the
+runtime status and the `ProductImage` (REQ-25-16), and provides Install and
+Cancel controls. The final page shows the donation link (REQ-25-12) and the
 `ProductImage`.
 Use a stable `AppId` so reinstall and upgrade replace the product's installer-
 owned files, and let the toolkit manage product files and uninstall registration.
@@ -97,7 +97,7 @@ Package managers handle installation, removal, dependencies and their own UI.
 All installers are initially unsigned, and macOS packages are not notarized.
 Document SmartScreen and Gatekeeper limitations and safe user instructions.
 
-**Donation link (spec REQ-25-1, D-67).** `packaging/CMakeLists.txt` extracts the URL from `constants::donation::url` in `lib/sequencing/Constants.h` (file(STRINGS) + regex) and passes `DONATION_URL` to the packaging scripts, which substitute it into the installer definitions. Windows Inno Setup: a link on the final page of the wizard (REQ-25-1; to be implemented with the toolkit switch). macOS productbuild: link in the conclusion page (`CPACK_RESOURCE_FILE_...` conclusion HTML). Linux DEB/RPM: no final page, so the post-install script prints the URL to stdout; failures of this print never fail the installation. Portable ZIP: URL in `packaging/INSTALL.txt` (implemented; manual copy of the URL). macOS and Linux installers are not yet implemented; this applies when they are.
+**Donation link (spec REQ-25-12, D-67).** `packaging/CMakeLists.txt` extracts the URL from `constants::donation::url` in `lib/sequencing/Constants.h` (file(STRINGS) + regex) and passes `DONATION_URL` to the packaging scripts, which substitute it into the installer definitions. Windows Inno Setup: a link on the final page of the wizard (REQ-25-12; to be implemented with the toolkit switch). macOS productbuild: link in the conclusion page (`CPACK_RESOURCE_FILE_...` conclusion HTML). Linux DEB/RPM: no final page, so the post-install script prints the URL to stdout; failures of this print never fail the installation. Portable ZIP: URL in `packaging/INSTALL.txt` (implemented; manual copy of the URL). macOS and Linux installers are not yet implemented; this applies when they are.
 
 ## 13.3 Lifecycle and Existing Copies
 
@@ -132,7 +132,7 @@ Pass release inputs as data and grant write permissions only where needed.
 
 ## 13.5 Windows Installer Toolkit
 
-The Windows toolkit is Inno Setup 6.6 (D-69, `REQ-25-3`). Its source and official
+The Windows toolkit is Inno Setup 6.6 (D-69, `REQ-25-7`). Its source and official
 binaries are free under the [Inno Setup License](https://jrsoftware.org/isinfo.php)
 for commercial and non-commercial products. Building an installer requires no
 EULA acceptance, in CI or elsewhere.
@@ -150,7 +150,7 @@ EULA acceptance, in CI or elsewhere.
 The previous design used WiX 7.0.1 (MS-RL source, OSMF binary EULA). It was
 replaced because official WiX v6 and later binaries require EULA acceptance in
 CI and a maintenance fee at or above US$10,000 annual revenue, which
-`REQ-25-3` rules out. The WiX packaging sources under `packaging/windows/`
+`REQ-25-7` rules out. The WiX packaging sources under `packaging/windows/`
 (`Bundle.wxs`, `Plugin.wxs`, `Theme.xml`, `Package.cmake`) are superseded by
 this decision and are removed by the toolkit-switch implementation. Inno Setup
 was chosen over NSIS 3.13 (zlib license, also obligation-free) for lower

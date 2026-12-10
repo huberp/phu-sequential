@@ -389,4 +389,25 @@ None blocking. REQ-21-5: spec silent whether a Note-Off for a note begun during 
 | REQ-14-29 | 14.1 | No modal dialog/popup/timed or counted reminder | M23 | editor open for N timer ticks: no modal component | — | todo |
 | REQ-14-30 | 14.1 | Donation UI changes no parameter, document state or output | M23 | state XML and APVTS identical before/after clicks | — | todo |
 | REQ-14-31 | 14.1, 17 | Opening the URL never runs on the audio thread | M23 | opener invoked only from message thread (assert) | — | todo |
-| REQ-25-1 | 25.2 | Installer final page shows `DonationUrl`; never blocks or fails install | M24+ | `n/t` (no installer tests, §25.1); manual check in release notes | — | todo |
+| REQ-25-1 | 25.1 | `Installer` exists for every release target (Win x64, macOS x64/arm64 VST3+AU, Linux x64/arm64) | M24+ | `n/t` (no installer tests, §25.1); release asset list | — | todo |
+| REQ-25-2 | 25.1 | Packaging reusable across PHU plugins; product data separated | M24+ | reviewer check | — | todo |
+| REQ-25-3 | 25.1 | Release workflow builds and publishes every `Installer` | M24+ | `n/t`; release workflow run | — | todo |
+| REQ-25-4 | 25.1 | ZIP releases replaced (Win/macOS); `PortableArchive` retained; guide published | M24+ | `n/t`; release asset list | — | todo |
+| REQ-25-5 | 25.1 | Each `Installer` builds on its platform runner; no local cross-build | M24+ | `n/t`; workflow run | — | todo |
+| REQ-25-6 | 25.1 | No installer-specific automated or mandatory manual tests | M24+ | reviewer check | — | todo |
+| REQ-25-7 | 25.2 | Windows `Installer` builds in CI with free-to-use tools; no fee-license acceptance | M24+ | `n/t`; CI run without acceptance step | — | todo |
+| REQ-25-8 | 25.2 | System-wide install, admin privileges, complete bundles, OS-resolved destination (table) | M24+ | `n/t`; manual install check | — | todo |
+| REQ-25-9 | 25.2 | macOS installs `VST3`+`AU` together; `PortableArchive` per-user install to `~/.vst3/PHU/` | M24+ | `n/t`; manual check | — | todo |
+| REQ-25-10 | 25.2 | Reinstall/upgrade replaces owned files without duplicates or obsolete files | M24+ | `n/t`; upgrade check | — | todo |
+| REQ-25-11 | 25.2 | Removal limited to product files/metadata; uninstaller/package manager/documented macOS removal | M24+ | `n/t`; uninstall check | — | todo |
+| REQ-25-12 | 25.2 | Final page shows `DonationUrl`; never blocks or fails install | M24+ | `n/t` (no installer tests, §25.1); manual check in release notes | — | todo |
+| REQ-25-13 | 25.3 | Bundled VC++ redistributable, verified download, version check, current, terms respected | M24+ | `n/t`; `VerifyInputs.ps1` checks | — | todo |
+| REQ-25-14 | 25.3 | Runtime version check; install only if needed; no downgrade/uninstall | M24+ | `n/t`; manual runtime scenarios | — | todo |
+| REQ-25-15 | 25.3 | Pre-install page (plugin, destination, dependency status, Install/Cancel); decline cancels; final summary | M24+ | `n/t`; manual UI check | — | todo |
+| REQ-25-16 | 25.3 | `ProductImage` on Windows pre-install page and final summary page | M24+ | `n/t`; manual UI check | — | todo |
+| REQ-25-17 | 25.3 | Dependency failures and reboot reported; no false usable claim | M24+ | `n/t`; manual failure check | — | todo |
+| REQ-25-18 | 25.3 | Linux DEB/RPM dependency metadata; Debian stable/Ubuntu LTS/Fedora baselines, both arches | M24+ | `n/t`; package install on baselines | — | todo |
+| REQ-25-19 | 25.3 | Unsigned installers; SmartScreen/Gatekeeper documented; no warning-free promise | M24+ | reviewer check of release notes | — | todo |
+| REQ-25-20 | 25.4 | No legacy auto-detect/removal; manual removal documented; duplicate warning | M24+ | reviewer check of release notes | — | todo |
+| REQ-25-21 | 25.4 | Asset naming identifies product/version/OS/arch/format; rejects bad version mappings | M24+ | `n/t`; packaging input rejection check | — | todo |
+| REQ-25-22 | 25.4 | Packaging/publication fails on missing assets or failed commands | M24+ | `n/t`; packaging failure check | — | todo |

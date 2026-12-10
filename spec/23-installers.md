@@ -1,108 +1,150 @@
 # Installer Specification
 
+**Status:** active.
+
 ## 25. Installers and Distribution
 
 ### 25.1 Scope
 
-- Provide installers for phu-sequential's existing release targets: Windows x64 VST3,
-  macOS x64 and arm64 VST3 plus AU, and Linux x64 and arm64 VST3. Windows arm64
-  is not a release target merely because a build preset exists.
-- Design the packaging logic for reuse by other PHU plugins, with product-specific
-  names, versions, bundles and dependencies separated from shared logic. This spec
-  does not require changing other repositories.
-- Build and publish the installers through the existing release workflow. Replace
-  the current Windows and macOS ZIP releases; retain a portable Linux archive as
-  a fallback alongside the Linux packages. Include or make the user guide readily
-  accessible for each distribution.
-- Build release installers on the corresponding GitHub Actions platform runners.
-  Local builds support only the developer machine's own platform and architecture;
-  cross-building installers locally is out of scope.
-- Do not add installer-specific automated or mandatory manual tests for now.
-  Existing plugin build and test workflows remain unchanged.
+- An `Installer` is a software package that installs one or more plugin bundles on a target system. It is responsible for installing its product files, handling its `Dependency`, and registering its removal.
+- A `Dependency` is a shared runtime library that a plugin requires on the target system.
+- A `PortableArchive` is a ZIP archive with plugin bundles for manual installation. It is responsible for documenting its own installation steps and compatibility limits.
+- A `ProductImage` is an image file that represents the product in installer UI. The packaging inputs supply one `ProductImage` per product.
+
+- REQ-25-1: The project MUST provide an `Installer` for every release target.
+  The release targets are Windows x64 `VST3`, macOS x64 and arm64 `VST3` and
+  `AU`, and Linux x64 and arm64 `VST3`.
+- A Windows arm64 build preset exists. This preset alone does not make Windows
+  arm64 a release target.
+- REQ-25-2: The packaging logic MUST be reusable by other PHU plugins.
+  Product-specific names, versions, bundles and `Dependency`s MUST stay
+  separated from shared packaging logic. This spec does not require changes to
+  other repositories.
+- REQ-25-3: Every `Installer` MUST be built and published by the existing
+  release workflow.
+- REQ-25-4: The release workflow MUST replace the Windows and macOS ZIP
+  releases with `Installer`s.
+  The release workflow MUST retain the `PortableArchive` as a Linux fallback.
+  The release workflow MUST publish the user guide with every release.
+- REQ-25-5: Every `Installer` MUST build on the GitHub Actions runner of its
+  own platform. Local builds support only the developer machine's platform and
+  architecture. The project MUST NOT add local cross-building tooling.
+- REQ-25-6: The project MUST NOT add installer-specific automated tests or
+  mandatory manual installer checks. Existing plugin build and test workflows
+  remain unchanged.
 
 ### 25.2 Packaging and Installation
 
-- Use CMake install rules and CPack where practical, with small platform-specific
-  packaging logic. The Windows distribution is one installer executable. The macOS
-  distribution is a `.pkg` package. The Linux distributions are DEB and RPM
-  packages. CPack alone does not provide dependency bootstrapping or guarantee
-  correct platform-specific destinations.
-- REQ-25-3: The Windows installer MUST build in CI with tools whose terms permit
-  free use for this project.
-  The Windows installer build MUST NOT require acceptance of a license agreement
-  that demands a maintenance fee or a paid license.
-  Rationale: the project is donationware. Official WiX v6 and later binaries carry
-  the Open Source Maintenance Fee with EULA acceptance in CI. See the toolkit
-  decision in the installer architecture.
-- Install system-wide, requesting administrator privileges where needed. Install
-  complete bundles except on Windows, where the x64 binary is installed directly:
+- The packaging uses CMake install rules and CPack where practical.
+  CPack alone does not provide `Dependency` bootstrapping and does not
+  guarantee correct platform-specific destinations.
+- REQ-25-7: The Windows `Installer` MUST build in CI with tools whose terms
+  permit free use for this project.
+  The Windows `Installer` build MUST NOT require acceptance of a license
+  agreement that demands a maintenance fee or a paid license.
+  Rationale: the project is donationware. A fee-bound toolkit would block CI
+  builds.
+- REQ-25-8: Every `Installer` MUST install the plugin system-wide.
+  The Windows `Installer` and the macOS `Installer` MUST request
+  administrator privileges.
+  Every `Installer` MUST install complete plugin bundles.
+  The Windows `Installer` MUST install the x64 plugin binary directly instead
+  of the bundle:
 
   | Platform | Destination |
   |---|---|
-  | Windows VST3 | Standard 64-bit Common Files `VST3\PHUplugins\phu-sequential.vst3` file |
-  | macOS VST3 | `/Library/Audio/Plug-Ins/VST3/PHU/` |
-  | macOS AU | `/Library/Audio/Plug-Ins/Components/` directly |
-  | Linux DEB VST3 | `/usr/lib/vst3/PHU/` |
-  | Linux RPM VST3 | `/usr/lib64/vst3/PHU/` |
+  | Windows `VST3` | Standard 64-bit Common Files `VST3\PHUplugins\phu-sequential.vst3` file |
+  | macOS `VST3` | `/Library/Audio/Plug-Ins/VST3/PHU/` |
+  | macOS `AU` | `/Library/Audio/Plug-Ins/Components/` directly |
+  | Linux DEB `VST3` | `/usr/lib/vst3/PHU/` |
+  | Linux RPM `VST3` | `/usr/lib64/vst3/PHU/` |
 
-  The single-file Windows format is deprecated by Steinberg and may not work in
-  all hosts. Resolve the Windows standard folder through the OS, not a hard-coded drive.
-  Do not put AU bundles in a `PHU` subfolder without a separate compatibility
-  decision.
-- Install both macOS formats together. The Linux portable archive supports manual
-  per-user installation to `~/.vst3/PHU/` and documents its compatibility limits.
-- Support reinstall and upgrade without leaving duplicate installer-owned copies.
-  Uninstall removes only the product's installed files and metadata; it must not
-  remove other PHU products, shared runtimes, or user presets and data. Provide
-  a Windows uninstaller, use the package manager on Linux, and document safe
-  macOS removal, including package receipt handling. Do not claim that removing
-  a macOS receipt removes files.
-
-- REQ-25-1: Each installer MUST show the DonationUrl (Section 14.1) as a clickable link on its final page, or print it on the final output where the platform has no final page. The link MUST NOT block, delay or change the installation result. The installer MUST NOT require a donation.
+- The Windows `Installer` MUST resolve the Windows destination through the OS.
+  The Windows `Installer` MUST NOT hard-code a drive letter.
+  The single-file Windows format is deprecated by Steinberg and may not work
+  in all hosts.
+  An `AU` destination inside a `PHU` subfolder requires a separate
+  compatibility decision.
+- REQ-25-9: The macOS `Installer` MUST install `VST3` and `AU` together.
+  The `PortableArchive` MUST support manual per-user installation to
+  `~/.vst3/PHU/` and document its compatibility limits.
+- REQ-25-10: Reinstall and upgrade MUST replace the product's installer-owned
+  files. The replacement MUST NOT leave duplicates or obsolete files.
+- REQ-25-11: Removal MUST remove only the product's installed files and
+  metadata. Removal MUST NOT remove other PHU products, shared `Dependency`s,
+  or user presets and data.
+  The Windows `Installer` MUST provide an uninstaller. Linux removal MUST use
+  the package manager. The macOS removal documentation MUST cover the product
+  bundles and the package receipt. The macOS documentation MUST NOT claim that
+  receipt removal deletes files.
+- REQ-25-12: Every `Installer` MUST show the `DonationUrl` as a clickable link
+  on its final page. Every `Installer` MUST print the `DonationUrl` on its
+  final output where the platform has no final page.
+  The `DonationUrl` link MUST NOT block, delay or change the installation
+  result. The `Installer` MUST NOT require a donation.
+  The `DonationUrl` is defined in §14.1 (`UI`).
 
 ### 25.3 Dependencies and Compatibility
 
-- Bundle the official Microsoft Visual C++ x64 Redistributable in the Windows
-  installer so installation works offline. Check for an installed compatible
-  runtime at least as recent as the MSVC build tools; install the bundled runtime
-  only if needed. Never downgrade or uninstall a shared runtime. Respect Microsoft's
-  redistribution terms, verify the bundled download, and keep it current.
-- On Windows, show the plugin, destination and dependency status before installation,
-  with Install and Cancel controls. The user can decline a required dependency;
-  cancel the plugin installation if it is declined. Present a final summary including dependency
-  status. On macOS, use the native installer summary, including dependencies.
-  On Linux, use the package manager's native confirmation and result reporting;
-  dependency prompts and final summaries vary by frontend and are not guaranteed.
-- A `ProductImage` is an image file that represents the product in installer UI.
-  The packaging inputs supply one `ProductImage` per product.
-- REQ-25-2: The Windows installer MUST display the `ProductImage` on the page
-  shown before installation starts and on the final summary page.
-- Report dependency installation failures and reboot requirements explicitly; do
-  not report a usable installation when a required runtime is unavailable.
-- Provide Linux DEB and RPM dependency metadata for the actual runtime libraries;
-  package managers may require network access to obtain missing dependencies.
-  Target current Debian stable, Ubuntu LTS and Fedora on both supported
-  architectures where those distributions support them. Build against compatible
-  baselines and declare dependencies for the actual runtime libraries; changing
-  the package extension alone does not establish compatibility. Other distributions
-  are best-effort via the portable archive.
-- Publish unsigned Windows installers and unsigned, non-notarized macOS packages
-  initially. Explain SmartScreen and Gatekeeper limitations and provide safe,
-  current user instructions. Do not promise warning-free installation.
+- REQ-25-13: The Windows `Installer` MUST bundle the official Microsoft
+  Visual C++ x64 redistributable so installation works offline.
+  The build MUST verify the bundled download. The build MUST check the
+  redistributable version against the compiler runtime requirement. The
+  project MUST keep the bundled redistributable version current.
+  Redistribution MUST respect Microsoft's redistribution terms.
+- REQ-25-14: The Windows `Installer` MUST check for an installed compatible
+  runtime at least as recent as the MSVC build tools.
+  The Windows `Installer` MUST install the bundled runtime only if the check
+  fails. The Windows `Installer` MUST NOT downgrade a shared runtime. The
+  Windows `Installer` MUST NOT uninstall a shared runtime.
+- REQ-25-15: The Windows `Installer` MUST show the plugin, destination and
+  `Dependency` status before installation. The page MUST provide Install and
+  Cancel controls.
+  The Windows `Installer` MUST cancel the plugin installation when the user
+  declines a required `Dependency`. The Windows `Installer` MUST present a
+  final summary including `Dependency` status.
+  The macOS `Installer` MUST use the native installer summary including
+  `Dependency` status. Linux MUST use the package manager's native
+  confirmation and result reporting. Linux dependency prompts and final
+  summaries vary by frontend and are not guaranteed.
+- REQ-25-16: The Windows `Installer` MUST display the `ProductImage` on the
+  page shown before installation starts. The Windows `Installer` MUST display
+  the `ProductImage` on the final summary page.
+- REQ-25-17: The Windows `Installer` MUST report `Dependency` installation
+  failures explicitly. The Windows `Installer` MUST report reboot requirements
+  explicitly. The Windows `Installer` MUST NOT report a usable installation
+  when a required runtime is unavailable.
+- REQ-25-18: Linux DEB and RPM packages MUST declare dependency metadata for
+  the actual runtime libraries. Package managers may require network access to
+  obtain missing dependencies.
+  The Linux packages MUST target current Debian stable, Ubuntu LTS and Fedora
+  on both supported architectures where those distributions support them. The
+  Linux packages MUST build against compatible distribution baselines. Other
+  distributions are best-effort through the `PortableArchive`.
+- REQ-25-19: The Windows `Installer` MUST be published unsigned initially.
+  macOS packages MUST be published unsigned and non-notarized initially.
+  The release documentation MUST explain SmartScreen and Gatekeeper
+  limitations. The release documentation MUST provide safe user instructions.
+  The project MUST NOT promise warning-free installation.
 
 ### 25.4 Existing Installations and Releases
 
-- Do not automatically detect or remove legacy manual copies. Document how to
-  identify and remove old copies manually and warn about duplicate discovery.
-- Release assets identify product, version, OS, architecture and package format.
-  Preserve release and prerelease identity in naming and package metadata;
-  reject unsupported version mappings rather than silently mislabeling a package.
-- Fail packaging or publication when a required build or installer asset is
-  missing or a packaging command fails. A successful build does not prove that
-  an installer or plugin works in a host.
+- REQ-25-20: The `Installer` MUST NOT automatically detect or remove legacy
+  manual copies. The release documentation MUST document manual identification
+  and removal of old copies. The release documentation MUST warn about
+  duplicate plugin discovery.
+- REQ-25-21: Release assets MUST identify product, version, OS, architecture
+  and package format. Release assets MUST preserve release and prerelease
+  identity in naming and package metadata.
+  The packaging MUST reject unsupported version mappings instead of silently
+  mislabeling a package.
+- REQ-25-22: Packaging and publication MUST fail when a required build or
+  installer asset is missing. Packaging and publication MUST fail when a
+  packaging command fails.
+- A successful build does not prove that an `Installer` or plugin works in a
+  host.
 
 References: [VST3 locations](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html),
 [Microsoft VC++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist),
-[Inno Setup](https://jrsoftware.org/),
 [CPack productbuild](https://cmake.org/cmake/help/latest/cpack_gen/productbuild.html),
 [Apple Developer ID](https://developer.apple.com/developer-id/).
