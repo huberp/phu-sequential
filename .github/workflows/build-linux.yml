@@ -65,7 +65,7 @@ jobs:
         run: cmake --preset "$PRESET" -DPHU_BUILD_SCREENSHOT_TOOL=${{ inputs.take-screenshot && 'ON' || 'OFF' }}
 
       - name: Build
-        run: cmake --build --parallel 8 --preset "$PRESET-build"
+        run: cmake --build --parallel --preset "$PRESET-build"
 
       - name: Run Tests
         run: ctest --test-dir "build/$PRESET" --output-on-failure --no-tests=error
