@@ -2,25 +2,28 @@
 
 **Status:** active.
 
+The `REQ-25` identifiers 7, 12 and 16 are retired. Their requirements use the
+original identifiers 3, 1 and 2, respectively.
+
 ## 25. Installers and Distribution
 
 ### 25.1 Scope
 
-- An `Installer` is a software package that installs one or more plugin bundles on a target system. It is responsible for installing its product files, handling its `Dependency`, and registering its removal.
+- An `Installer` is a software package that installs plugin files on a target system. It is responsible for installing its product files, handling its `Dependency`, and registering its removal.
 - A `Dependency` is a shared runtime library that a plugin requires on the target system.
 - A `PortableArchive` is a ZIP archive with plugin bundles for manual installation. It is responsible for documenting its own installation steps and compatibility limits.
 - A `ProductImage` is an image file that represents the product in installer UI. The packaging inputs supply one `ProductImage` per product.
 
-- REQ-25-1: The project MUST provide an `Installer` for every release target.
+- REQ-25-23: The project MUST provide an `Installer` for every release target.
   The release targets are Windows x64 `VST3`, macOS x64 and arm64 `VST3` and
   `AU`, and Linux x64 and arm64 `VST3`.
 - A Windows arm64 build preset exists. This preset alone does not make Windows
   arm64 a release target.
-- REQ-25-2: The packaging logic MUST be reusable by other PHU plugins.
+- REQ-25-24: The packaging logic MUST be reusable by other PHU plugins.
   Product-specific names, versions, bundles and `Dependency`s MUST stay
   separated from shared packaging logic. This spec does not require changes to
   other repositories.
-- REQ-25-3: Every `Installer` MUST be built and published by the existing
+- REQ-25-25: Every `Installer` MUST be built and published by the existing
   release workflow.
 - REQ-25-4: The release workflow MUST replace the Windows and macOS ZIP
   releases with `Installer`s.
@@ -38,7 +41,11 @@
 - The packaging uses CMake install rules and CPack where practical.
   CPack alone does not provide `Dependency` bootstrapping and does not
   guarantee correct platform-specific destinations.
-- REQ-25-7: The Windows `Installer` MUST build in CI with tools whose terms
+- REQ-25-28: The Windows `Installer` MUST be a single executable.
+- REQ-25-29: The macOS `Installer` MUST be a `.pkg` package.
+- REQ-25-30: The release workflow MUST provide a DEB `Installer` for each Linux release architecture.
+- REQ-25-31: The release workflow MUST provide an RPM `Installer` for each Linux release architecture.
+- REQ-25-3: The Windows `Installer` MUST build in CI with tools whose terms
   permit free use for this project.
   The Windows `Installer` build MUST NOT require acceptance of a license
   agreement that demands a maintenance fee or a paid license.
@@ -47,7 +54,7 @@
 - REQ-25-8: Every `Installer` MUST install the plugin system-wide.
   The Windows `Installer` and the macOS `Installer` MUST request
   administrator privileges.
-  Every `Installer` MUST install complete plugin bundles.
+  The macOS and Linux `Installer`s MUST install complete plugin bundles.
   The Windows `Installer` MUST install the x64 plugin binary directly instead
   of the bundle:
 
@@ -59,9 +66,9 @@
   | Linux DEB `VST3` | `/usr/lib/vst3/PHU/` |
   | Linux RPM `VST3` | `/usr/lib64/vst3/PHU/` |
 
-- The Windows `Installer` MUST resolve the Windows destination through the OS.
-  The Windows `Installer` MUST NOT hard-code a drive letter.
-  The single-file Windows format is deprecated by Steinberg and may not work
+- REQ-25-26: The Windows `Installer` MUST resolve the Windows destination through the OS.
+- REQ-25-27: The Windows `Installer` MUST NOT hard-code a drive letter.
+- The single-file Windows format is deprecated by Steinberg and may not work
   in all hosts.
   An `AU` destination inside a `PHU` subfolder requires a separate
   compatibility decision.
@@ -77,9 +84,8 @@
   the package manager. The macOS removal documentation MUST cover the product
   bundles and the package receipt. The macOS documentation MUST NOT claim that
   receipt removal deletes files.
-- REQ-25-12: Every `Installer` MUST show the `DonationUrl` as a clickable link
-  on its final page. Every `Installer` MUST print the `DonationUrl` on its
-  final output where the platform has no final page.
+- REQ-25-1: An `Installer` with a final page MUST show the `DonationUrl` as a clickable link on that page.
+  An `Installer` without a final page MUST print the `DonationUrl` in its final output.
   The `DonationUrl` link MUST NOT block, delay or change the installation
   result. The `Installer` MUST NOT require a donation.
   The `DonationUrl` is defined in §14.1 (`UI`).
@@ -107,7 +113,7 @@
   `Dependency` status. Linux MUST use the package manager's native
   confirmation and result reporting. Linux dependency prompts and final
   summaries vary by frontend and are not guaranteed.
-- REQ-25-16: The Windows `Installer` MUST display the `ProductImage` on the
+- REQ-25-2: The Windows `Installer` MUST display the `ProductImage` on the
   page shown before installation starts. The Windows `Installer` MUST display
   the `ProductImage` on the final summary page.
 - REQ-25-17: The Windows `Installer` MUST report `Dependency` installation

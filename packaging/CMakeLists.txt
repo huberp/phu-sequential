@@ -12,7 +12,7 @@ set(PHU_RELEASE_TAG "" CACHE STRING "Release version, e.g. v0.1.0 or v0.1.0-rc1"
 set(PHU_REDIST "" CACHE FILEPATH "Verified Microsoft VC++ x64 redistributable")
 set(PHU_PRODUCT "phu-sequential")
 
-# DonationUrl: single source is lib/sequencing/Constants.h (sec. 14.1, REQ-25-12).
+# DonationUrl: single source is lib/sequencing/Constants.h (sec. 14.1, REQ-25-1).
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../lib/sequencing/Constants.h" donation_line
     REGEX "string_view url = \"")
 if(NOT donation_line MATCHES "url = \"(https://[^\"]+)\"")
