@@ -18,6 +18,8 @@
       "name": "base",
       "hidden": true,
       "displayName": "Base Configuration",
+      "description": "Hidden base mixin: requires C++20 and sets the build directory from the preset name.",
+      "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_CXX_STANDARD": "20",
         "CMAKE_CXX_STANDARD_REQUIRED": "ON"
@@ -28,6 +30,7 @@
       "name": "build-debug",
       "hidden": true,
       "displayName": "Debug Build Type",
+      "description": "Hidden build-type mixin: selects Debug for single-config generators.",
       "inherits": ["base"],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
@@ -37,6 +40,7 @@
       "name": "build-release",
       "hidden": true,
       "displayName": "Release Build Type",
+      "description": "Hidden build-type mixin: selects Release for single-config generators and enables interprocedural optimization.",
       "inherits": ["base"],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -47,6 +51,7 @@
       "name": "build-release-windows",
       "hidden": true,
       "displayName": "Windows Release Optimization",
+      "description": "Hidden Windows Release mixin: adds compiler and linker flags for optimization and link-time code generation.",
       "inherits": ["build-release"],
       "cacheVariables": {
         "CMAKE_EXE_LINKER_FLAGS_RELEASE": "/LTCG",
@@ -59,6 +64,7 @@
       "name": "build-release-unix",
       "hidden": true,
       "displayName": "Unix Release Optimization",
+      "description": "Hidden Unix Release mixin: adds optimized C++ compiler flags.",
       "inherits": ["build-release"],
       "cacheVariables": {
         "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG"
@@ -69,6 +75,7 @@
       "name": "os-windows-x64",
       "hidden": true,
       "displayName": "Windows x64",
+      "description": "Hidden platform mixin: selects the Visual Studio generator and Windows x64 architecture.",
       "inherits": ["base"],
       "generator": "Visual Studio 18 2026",
       "architecture": {
@@ -79,6 +86,7 @@
       "name": "os-windows-arm64",
       "hidden": true,
       "displayName": "Windows ARM64",
+      "description": "Hidden platform mixin: selects the Visual Studio generator and Windows ARM64 architecture.",
       "inherits": ["base"],
       "generator": "Visual Studio 18 2026",
       "architecture": {
@@ -89,6 +97,7 @@
       "name": "os-linux-x64",
       "hidden": true,
       "displayName": "Linux x64",
+      "description": "Hidden platform mixin: selects Unix Makefiles and Linux x86-64 architecture flags.",
       "inherits": ["base"],
       "generator": "Unix Makefiles",
       "cacheVariables": {
@@ -101,6 +110,7 @@
       "name": "os-linux-arm64",
       "hidden": true,
       "displayName": "Linux ARM64",
+      "description": "Hidden platform mixin: selects Unix Makefiles and Linux ARMv8-A architecture flags.",
       "inherits": ["base"],
       "generator": "Unix Makefiles",
       "cacheVariables": {
@@ -113,6 +123,7 @@
       "name": "os-macos-x64",
       "hidden": true,
       "displayName": "macOS x86_64",
+      "description": "Hidden platform mixin: selects Xcode, macOS x86_64, and the deployment target.",
       "inherits": ["base"],
       "generator": "Xcode",
       "cacheVariables": {
@@ -124,6 +135,7 @@
       "name": "os-macos-arm64",
       "hidden": true,
       "displayName": "macOS arm64",
+      "description": "Hidden platform mixin: selects Xcode, macOS arm64, and the deployment target.",
       "inherits": ["base"],
       "generator": "Xcode",
       "cacheVariables": {
@@ -154,68 +166,67 @@
     {
       "name": "windows-x64-vst3-release",
       "displayName": "Windows x64 VST3 Release",
-      "inherits": ["os-windows-x64", "build-release-windows", "formats-vst3"],
-      "binaryDir": "${sourceDir}/build/windows-x64-vst3-release"
+      "description": "Configure an optimized Windows x64 VST3 build using Visual Studio.",
+      "inherits": ["os-windows-x64", "build-release-windows", "formats-vst3"]
     },
     {
       "name": "windows-arm64-vst3-release",
       "displayName": "Windows ARM64 VST3 Release",
-      "inherits": ["os-windows-arm64", "build-release-windows", "formats-vst3"],
-      "binaryDir": "${sourceDir}/build/windows-arm64-vst3-release"
+      "description": "Configure an optimized Windows ARM64 VST3 build using Visual Studio.",
+      "inherits": ["os-windows-arm64", "build-release-windows", "formats-vst3"]
     },
     {
       "name": "windows-x64-vst3-debug",
       "displayName": "Windows x64 VST3 Debug",
-      "inherits": ["os-windows-x64", "build-debug", "formats-vst3"],
-      "binaryDir": "${sourceDir}/build/windows-x64-vst3-debug"
+      "description": "Configure a Windows x64 VST3 build using Visual Studio for debugging.",
+      "inherits": ["os-windows-x64", "build-debug", "formats-vst3"]
     },
 
     {
       "name": "linux-x64-vst3-release",
       "displayName": "Linux x64 VST3 Release",
-      "inherits": ["os-linux-x64", "build-release-unix", "formats-vst3"],
-      "binaryDir": "${sourceDir}/build/linux-x64-vst3-release"
+      "description": "Configure an optimized Linux x64 VST3 build using Unix Makefiles.",
+      "inherits": ["os-linux-x64", "build-release-unix", "formats-vst3"]
     },
     {
       "name": "linux-arm64-vst3-release",
       "displayName": "Linux ARM64 VST3 Release",
-      "inherits": ["os-linux-arm64", "build-release-unix", "formats-vst3"],
-      "binaryDir": "${sourceDir}/build/linux-arm64-vst3-release"
+      "description": "Configure an optimized Linux ARM64 VST3 build using Unix Makefiles.",
+      "inherits": ["os-linux-arm64", "build-release-unix", "formats-vst3"]
     },
 
     {
       "name": "macos-arm64-release",
       "displayName": "macOS ARM64 VST3+AU Release",
-      "inherits": ["os-macos-arm64", "build-release-unix", "formats-vst3-au"],
-      "binaryDir": "${sourceDir}/build/macos-arm64-release"
+      "description": "Configure an optimized macOS ARM64 VST3 and AU build using Xcode.",
+      "inherits": ["os-macos-arm64", "build-release-unix", "formats-vst3-au"]
     },
     {
       "name": "macos-arm64-debug",
       "displayName": "macOS ARM64 VST3+AU Debug",
-      "inherits": ["os-macos-arm64", "build-debug", "formats-vst3-au"],
-      "binaryDir": "${sourceDir}/build/macos-arm64-debug"
+      "description": "Configure a macOS ARM64 VST3 and AU build using Xcode for debugging.",
+      "inherits": ["os-macos-arm64", "build-debug", "formats-vst3-au"]
     },
     {
       "name": "macos-x64-release",
       "displayName": "macOS x86_64 VST3+AU Release",
-      "inherits": ["os-macos-x64", "build-release-unix", "formats-vst3-au"],
-      "binaryDir": "${sourceDir}/build/macos-x64-release"
+      "description": "Configure an optimized macOS x86_64 VST3 and AU build using Xcode.",
+      "inherits": ["os-macos-x64", "build-release-unix", "formats-vst3-au"]
     },
     {
       "name": "macos-x64-debug",
       "displayName": "macOS x86_64 VST3+AU Debug",
-      "inherits": ["os-macos-x64", "build-debug", "formats-vst3-au"],
-      "binaryDir": "${sourceDir}/build/macos-x64-debug"
+      "description": "Configure a macOS x86_64 VST3 and AU build using Xcode for debugging.",
+      "inherits": ["os-macos-x64", "build-debug", "formats-vst3-au"]
     },
 
     {
       "name": "sanitizers",
       "displayName": "Sanitizers Build (Address + Undefined Behavior)",
-      "inherits": ["base"],
+      "description": "Configure a Debug build with address and undefined behavior sanitizers using Unix Makefiles.",
+      "inherits": ["build-debug"],
       "generator": "Unix Makefiles",
-      "binaryDir": "${sourceDir}/build/sanitizers",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
         "ENABLE_SANITIZERS": "ON"
       }
     },
@@ -223,11 +234,10 @@
     {
       "name": "coverage",
       "displayName": "Coverage Build",
-      "inherits": ["base"],
+      "description": "Configure a Debug build with coverage instrumentation using Unix Makefiles.",
+      "inherits": ["build-debug"],
       "generator": "Unix Makefiles",
-      "binaryDir": "${sourceDir}/build/coverage",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
         "ENABLE_COVERAGE": "ON"
       }
     }
@@ -236,18 +246,21 @@
     {
       "name": "windows-x64-vst3-release-build",
       "displayName": "Build Windows x64 VST3 Release",
+      "description": "Build the Release configuration from the Windows x64 VST3 configure preset.",
       "configurePreset": "windows-x64-vst3-release",
       "configuration": "Release"
     },
     {
       "name": "windows-arm64-vst3-release-build",
       "displayName": "Build Windows ARM64 VST3 Release",
+      "description": "Build the Release configuration from the Windows ARM64 VST3 configure preset.",
       "configurePreset": "windows-arm64-vst3-release",
       "configuration": "Release"
     },
     {
       "name": "windows-x64-vst3-debug-build",
       "displayName": "Build Windows x64 VST3 Debug",
+      "description": "Build the Debug configuration from the Windows x64 VST3 configure preset.",
       "configurePreset": "windows-x64-vst3-debug",
       "configuration": "Debug"
     },
@@ -255,41 +268,48 @@
     {
       "name": "linux-x64-vst3-release-build",
       "displayName": "Build Linux x64 VST3 Release",
+      "description": "Build from the Linux x64 VST3 Release configure preset.",
       "configurePreset": "linux-x64-vst3-release"
     },
     {
       "name": "linux-arm64-vst3-release-build",
       "displayName": "Build Linux ARM64 VST3 Release",
+      "description": "Build from the Linux ARM64 VST3 Release configure preset.",
       "configurePreset": "linux-arm64-vst3-release"
     },
 
     {
       "name": "macos-arm64-release-build",
       "displayName": "Build macOS ARM64 VST3+AU Release",
+      "description": "Build the Release configuration from the macOS ARM64 VST3 and AU configure preset.",
       "configurePreset": "macos-arm64-release",
       "configuration": "Release"
     },
     {
       "name": "macos-arm64-debug-build",
       "displayName": "Build macOS ARM64 VST3+AU Debug",
+      "description": "Build the Debug configuration from the macOS ARM64 VST3 and AU configure preset.",
       "configurePreset": "macos-arm64-debug",
       "configuration": "Debug"
     },
     {
       "name": "macos-x64-release-build",
       "displayName": "Build macOS x86_64 VST3+AU Release",
+      "description": "Build the Release configuration from the macOS x86_64 VST3 and AU configure preset.",
       "configurePreset": "macos-x64-release",
       "configuration": "Release"
     },
     {
       "name": "macos-x64-debug-build",
       "displayName": "Build macOS x86_64 VST3+AU Debug",
+      "description": "Build the Debug configuration from the macOS x86_64 VST3 and AU configure preset.",
       "configurePreset": "macos-x64-debug",
       "configuration": "Debug"
     },
     {
       "name": "macos-arm64-release-build-vst3",
       "displayName": "Build macOS ARM64 VST3 only (Release)",
+      "description": "Build only the VST3 target in the macOS ARM64 Release configuration.",
       "configurePreset": "macos-arm64-release",
       "configuration": "Release",
       "targets": ["phu-sequential_VST3"]
@@ -297,6 +317,7 @@
     {
       "name": "macos-arm64-release-build-au",
       "displayName": "Build macOS ARM64 AU only (Release)",
+      "description": "Build only the AU target in the macOS ARM64 Release configuration.",
       "configurePreset": "macos-arm64-release",
       "configuration": "Release",
       "targets": ["phu-sequential_AU"]
@@ -305,12 +326,14 @@
     {
       "name": "sanitizers-build",
       "displayName": "Build with Sanitizers",
+      "description": "Build from the Debug configure preset with address and undefined behavior sanitizers.",
       "configurePreset": "sanitizers"
     },
 
     {
       "name": "coverage-build",
       "displayName": "Build with Coverage",
+      "description": "Build from the Debug configure preset with coverage instrumentation.",
       "configurePreset": "coverage"
     }
   ]
