@@ -47,9 +47,9 @@ TEST_CASE("BlockEngine: startup input timing versus later chord boundary across 
     const int inputOffset = GENERATE(0, 1, 2);
     const double ppqAheadSamples = GENERATE(-0.4, 0.0, 0.4);
     CAPTURE(inputOffset, ppqAheadSamples);
-    // D-63: a negative fractional PPQ reaches beat zero on sample 1, not sample 0.
+    // D-70: negative PPQ reaches zero on sample 1; positive PPQ has already passed step 0.
     const int anchorSample = ppqAheadSamples < 0.0 ? 1 : 0;
-    const bool initialStepPlays = inputOffset <= anchorSample + 1;
+    const bool initialStepPlays = ppqAheadSamples <= 0.0 && inputOffset <= anchorSample + 1;
     const int initialOnSample = std::max(inputOffset, anchorSample);
 
     auto config = defaultSequencerConfiguration();

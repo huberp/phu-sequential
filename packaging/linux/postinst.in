@@ -1,0 +1,6 @@
+#!/bin/sh
+trap '' PIPE
+if [ "$1" = configure ]; then
+    printf '%s\n' 'Support @PHU_PRODUCT@: @PHU_DONATION_URL_SHELL@' || :
+fi
+exit 0

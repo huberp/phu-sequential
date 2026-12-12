@@ -82,6 +82,10 @@ Change classes per field (§4.4, §4.6, §11), used by `LaneEngine::updateSettin
 
 ### 4.2 M13 Block clock and lane position — `BlockClock.h`, `LanePosition.h/.cpp` (#10)
 
+`BlockClock` owns the current call's beat/sample mapping, not the lane's musical origin. `LanePosition` supplies absolute grid-position math used by M14's startup and resynchronization scheduling (D-70; spec §10.1).
+
+Illustrative sketch (existing interfaces; declarations are owned by the headers):
+
 ```cpp
 namespace phu::arpeggiator {
 struct BlockClock {                       // beat <-> sample mapping of the current block
@@ -113,6 +117,10 @@ struct LanePosition {
 
 One lane: commits pending changes at step boundaries, triggers notes, reacts to source changes. It owns no voices; it starts/ends them through `VoiceRegistry` with its `OwnerId` (= lane index).
 
+**Implementation:** D-70 is implemented in M13/M14 with unchanged public interfaces; acceptance coverage is indexed in the transport test matrix.
+
+Illustrative sketch (lifecycle intent; exact declarations and private representation are owned by `LaneEngine.h`):
+
 ```cpp
 namespace phu::arpeggiator {
 
@@ -143,16 +151,16 @@ public:
     void updateSettings(const LaneParameters&, const LanePattern& pattern, LaneContext&) noexcept;
     [[nodiscard]] bool resynchronizeRequested() const noexcept;   // cleared by startTransport/stop/resynchronize
 
-    void anchorTransportStart(Beats playheadBeat) noexcept; // phaseOffset = max(0, playhead), loopIndex 0, step 0 (§10, D-63); not running
-    // anchor + running; step 0 at the anchor (beat zero after negative pre-roll; never preceded by a swung step).
+    // Initialize transport-start phase and lifecycle state without enabling lane scheduling (D-70).
+    void anchorTransportStart(Beats playheadBeat) noexcept;
+    // Initialize, select the first eligible effective start, and enable the lane timeline (item 6).
     void startTransport(Beats playheadBeat) noexcept;
     // Transport stop / bypass enter (§10, §21): lane voices are released by the caller (releaseAll, D-17);
     // clear latch memory, commit all pending changes WITHOUT re-anchoring (D-18), running = false. Phase offset kept.
     void stop(LaneContext&) noexcept;
     // Discontinuity (§10) / bypass exit (§21) / grid becoming non-empty (D-9): if releaseVoices, release lane
     // voices at `offset`; commit pending WITHOUT re-anchoring (D-19); derive position from playheadBeat;
-    // next step start = the first step (from the grid step containing the playhead onward) whose EFFECTIVE
-    // (swung) start is >= playheadBeat - beatEpsilon (D-13, D-4); running = true.
+    // Use item 6's effective-start selection with the retained phase; running = true.
     void resynchronize(Beats playheadBeat, SampleOffset offset, bool releaseVoices, LaneContext&) noexcept;
 
     // Restart (§4.9, D-68). A restart is a second timeline event of the lane: nextTimelineBeat() returns
@@ -193,7 +201,6 @@ private:
     Beats rendezvousBeat_ = 0;                 // musical beat of the deferred step
     std::bitset<128> lastObservedPitches_;     // pitch set of the selected source (chord-follow: chord channel; channel mode: follow channel), RestartMode::chordChange (D-68)
     std::optional<Beats> restartBoundaryBeat_; // pending restart (one at most); nullopt = none
-    bool transportStartDeferred_ = false;      // first trigger emitted one sample after its musical start
 
     // Implementation-detail private helpers (not part of this sketch, no effect on the public
     // interface or persisted state): effectiveCommittedSelector folds the always-immediate (D-24)
@@ -206,7 +213,7 @@ private:
 }
 ```
 
-Behavior (normative). Notation: `g_k` = unswung grid start of step *k*, `e_k` = effective start = `g_k − swingAdvanceBeats(len(k), k, swing, layout.swingApplies)` (D-4); the lane has **one** timeline event per step, its *step start* at `e_k` (D-12).
+Scheduling algorithm. Notation: `g_k` = unswung grid start of step *k*, `e_k` = effective start = `g_k − swingAdvanceBeats(len(k), k, swing, layout.swingApplies)` (D-4); the lane has **one** timeline event per step, its *step start* at `e_k` (D-12).
 
 1. **Step start** of step *k* at `T = e_k` (`nextStepStart_`):
    1. If `layoutPending_`: let `k' = k mod newLayout.stepCount`; `phaseOffset = reanchorPhaseOffset(T, k', newLayout)` (grid start of k' := T); commit layout; k := k' (§5.4, D-11). The re-anchored step starts at `T` and is not swung again. No step skipped or repeated. Every layout commit (here, in `stop`, `resynchronize`, or while stopped) with both layouts non-empty and `new.stepCount < old.stepCount` records a discard: `++discardRevision_`, `discardedAtRevision_[s] = currentDocumentRevision_` for all `s ≥ new.stepCount` (§5.4 "discarded", D-32). If the new layout is empty: release lane voices at `T`, no further step starts (D-9).
@@ -220,25 +227,42 @@ Behavior (normative). Notation: `g_k` = unswung grid start of step *k*, `e_k` = 
    4. Step data = `pattern_->steps.step(k)`, or `defaultStepData()` if masked: `discardedAtRevision_[k] != 0 && pattern_->stepEditRevision[k] <= discardedAtRevision_[k]` (D-32). `k` is always < the committed step count, so slots beyond it are never read (I-1). If `!enabled` → nothing.
    5. `velocity = computeOutputVelocity(requested_.velocityMode, value[mode], note.velocity)`; none → nothing (§7.2).
    6. `pitch = note.pitch + transpose`; outside 0..127 → nothing (§8, no clamping).
-   7. `voices.startVoice({owner_, outputChannel, pitch, velocity, T + gatedLengthBeats(len(k), gate)}, clock.toSampleOffset(T), output)`. D-62: for a deferred step, the explicit onset offset uses the rendezvous beat, while `T` remains the original musical start; clamp the end beat to at least the rendezvous beat.
+   7. `voices.startVoice({owner_, outputChannel, pitch, velocity, T + gatedLengthBeats(len(k), gate)}, clock.toSampleOffset(T), output)`. For a rendezvous, item 7 supplies the explicit onset and gate-end clamp while `T` remains the original musical start.
 3. **Source change** (`onHeldNotesChanged`): `current = selectSource(...)`; `change = classifySourceChange(lastObservedSource_, current)`; store. If not running → return. If latch on, not muted and `current` → `latchMemory_ = current` (D-22). If `change == released` and latch off → `releaseOwner(owner_, offset)` (§4.4, §9.2) — immediately, also if the release falls between a swung step start `e_k` and its grid start `g_k` (the swung note belongs to step *k* and is released like any sounding lane note). `pitchChanged`/`started` → nothing now; adopted at the next step start (§4.2, §4.4, D-13); a source appearing after `e_k` (even before `g_k`) waits for step k+1.
 4. **updateSettings** (at block start, offset 0, after the clock is known): mute off→on: release lane voices, clear latch memory. latch on→off: release lane voices, clear latch memory (§4.6). latch off→on: `latchMemory_ = current source` if any. Selector differs from committed → pending (if not running: commit immediately, D-18). Requested layout differs from committed → pending (if not running: commit immediately; if running and committed layout is empty: commit and set `resynchronizeRequested_`, executed by the core after the transport transition, D-9, §5.2 step 4).
 5. Muted lanes keep processing step starts (position runs, pending changes commit, §4.5).
-6. **Transport start / loop restart / swing**: `anchorTransportStart(p)` sets the phase and `nextStepStart_ = {max(0, p), 0, 0}` (D-63); `startTransport(p)` uses that anchor and enables running plus the D-62 rendezvous. Negative PPQ is pre-roll: input is processed, but no lane steps run before beat zero. Starts at non-negative PPQ are unchanged. Nothing before step 0 is ever scheduled, so no swung step precedes the startup anchor. Loop restart is step 0 of the next loop at its unswung grid start (D-4). Pending changes take effect at the next *effective* step start, so a change requested after `e_k` but before `g_k` waits for step k+1.
+6. **Transport entry and effective-start selection (D-70)**:
+   - **Phase ownership:** M14 initializes `phaseOffsetBeat_` from the project-origin definition in spec §10.1 (`REQ-TRANSPORT-01`). `anchorTransportStart(p)` performs that initialization, clears pending input restarts and rendezvous state, and leaves scheduling disabled. A stale pre-stop candidate is not reused. The playhead argument is an entry position, not a phase value.
+   - **Shared selection:** `startTransport(p)` and `resynchronize(p, ...)` use one effective-start selection path over the committed layout. Startup initializes phase first; resynchronization retains phase and commits pending settings without re-anchoring (D-19). An empty layout produces no candidate; applying a layout later uses the existing D-9 resynchronization path.
+   - **Candidate search:** take the lower bound from spec `REQ-TRANSPORT-03` and §10.2. Use M13 to locate the grid interval containing that bound, evaluate effective starts with the current scheduling-time swing (D-50), and advance step/loop indices until the earliest eligible candidate is found. Preserve the candidate's actual step index and loop index. The containing-interval lookup uses ordered grid boundaries rather than nearest-tick rounding, which could skip a candidate just before a boundary. Candidate eligibility is checked in beats before M04's clamped sample conversion; a beat tolerance or clamping is not a way to admit an earlier step.
+   - **Absolute scheduling:** candidates use `stepStartBeat` and `swingAdvanceBeats`, not accumulated durations or bar arithmetic. The search begins near the playhead rather than replaying elapsed project cycles; work is bounded by the fixed layout capacity. Subsequent scheduling uses item 1.4. This shares M13 math between entry paths while preserving the distinct phase lifecycle in `REQ-TRANSPORT-07`.
+   - **Startup versus resync rendezvous:** startup arms item 7 for its selected candidate, even when that candidate is in a later call. Resynchronization arms it only for the coincident-step case in spec §10.3. Neither path emits or consumes a step while selecting the candidate. A host loop wrap uses resynchronization, not transport initialization; returning to step 0 is a result of the retained grid position, not a forced loop-wrap reset.
+   - **Bypass and pre-roll:** the bypassed startup path initializes phase without a lane trigger. Bypass exit selects from its current playhead through resynchronization. Both entry paths apply the pre-roll bound from spec §10.2; held-note tracking remains in M17. Pending live grid changes and input restarts keep their separate commit paths (items 1 and 8).
+   - **Implementation latitude:** the selection helper's name and private result representation are local choices. No new public interface, host time-signature input, persisted phase field, input timestamp adjustment or compensation delay is introduced.
 
-7. **Input rendezvous at a restart point (D-62, §10)**: `startTransport` sets `rendezvousPending_`; `resynchronize` sets it only when the first step found starts within `beatEpsilon` of its playhead (loop wrap, locate, bypass resume, requested resync). After that step's commits, if an unmuted lane has no selected source (latch memory does not count), clear pending, set deferred, remember the musical beat in `rendezvousBeat_`, schedule one extra timeline item at `T + 1 / samplesPerBeat` (same step/loop indices), and return without triggering or advancing. This is done once only. At that item, input at the same sample is processed first (D-14.4); trigger (latch memory is the fallback) or consume the step, clear deferred, and schedule the next step from the unchanged phase. `triggerStep` accepts an explicit onset offset separately from its musical trigger beat so the original gate deadline is retained (clamped to the deferred onset for sub-sample gates). `reset`, `stop` and `anchorTransportStart` (bypass) clear both flags. No ordinary step acquires a rendezvous.
+7. **Input rendezvous state (D-62, D-70; spec §10.3)**:
+   - **Code mapping:** `LaneEngine::InputRendezvous` privately owns the lifecycle and original musical beat. A single state distinguishes inactive, armed, deferred and deferred-to-next-block, avoiding contradictory flags; its transitions centralize arming, deferral, cross-call resumption and clearing. `LaneEngine` retains candidate identity, clock mapping, source selection, gate scheduling and MIDI generation. No public interface or module boundary changes.
+   - The pending check belongs to the candidate selected in item 6, not implicitly to step 0 or the first callback. Carry its step/loop identity and original musical beat through deferral. At the candidate, run commits and the source check before the trigger path; waiting does not advance the step cursor.
+   - Schedule the follow-up relative to the candidate's mapped sample, not the callback start. Inside the call this can use `clock.toBeat(onsetOffset + 1)`; at the exclusive end, retain a next-sample marker for the next non-empty call. Materialize that marker using the new `BlockClock` before M17 queries lane timeline candidates (during its existing settings/context stage). Same-offset non-final pieces (D-51) suppress its execution; zero-sample calls (D-53) do not advance it. This preserves the sample-based wait across a tempo or chunk boundary without stretching it through an old-tempo beat deadline.
+   - M17's input-before-lane ordering applies to the follow-up. The trigger receives an explicit onset offset separately from the original musical beat; gate scheduling uses the original beat and clamps the end against the actual deferred onset. Following steps are still derived from the unchanged grid tuple.
+   - Phase initialization, stop, reset and resynchronization invalidate the previous candidate's rendezvous. Resynchronization then arms only its newly selected coincident candidate. The fixed-size private state remains audio-thread-owned; no allocation or cross-thread handoff is needed.
 
 8. **Restart (§4.9, D-68)**. Trigger detection runs in `onHeldNotesChanged` after item 3, only while `running_` and the beat is not pre-roll, and only for `restartMode != never`; `lastObservedPitches_` and `lastObservedSource_` are always updated. `previous`/`current` are the selected source before/after the event:
    - Trigger rules are defined by REQ-4-02..04 and REQ-4-12 (§4.9) and not repeated here. Implementation notes: `chordChange` compares `lastObservedPitches_` with the new pitch set; a change to an empty source is a release (§9.2), not a trigger, so every mode requires `current` non-empty; a Note-On of an already held pitch leaves the pitch set unchanged (D-49); `firstNote` and `laneNoteChange` compare `previous`/`current` of the live source, never `latchMemory_`.
    - On trigger, if `restartBoundaryBeat_` is already set → ignore (REQ-4-08). Else `restartBoundaryBeat_ = boundary(T0)` with `T0 = clock.beatAt(offset)`: `immediate` → `T0` (fires on the same sample, after the held-note update); `nextStep` → `nextStepStart_.effectiveBeat` (swung). The boundary depends only on the lane's own timeline, never on the transport state (REQ-4-11).
-   - **Execution** (`processNextTimelineEvent` when the boundary is the earlier or equal event): clear `restartBoundaryBeat_`; if `currentStepIndex_ == 0` and a step 0 start was already triggered within `beatEpsilon` of the boundary (startup rendezvous, D-62/D-63) → drop it (REQ-4-07). Otherwise at `T = boundary`: `releaseOwner(owner_, clock.toSampleOffset(T))` (REQ-4-06; latch memory untouched, REQ-4-10); `k := 0`, `phaseOffset = reanchorPhaseOffset(T, 0, committedLayout_)`; then run **step start** (item 1) for step 0 at `T` including pending commits and scheduling the next step. When the boundary equals the next step start, the restart replaces that step start (no double trigger). Step 0 is not swung again (like item 1.1). The note is read from `heldNotes` at `T` (REQ-4-09). Muted lanes restart silently; the position keeps running (§4.5).
+   - **Execution** (`processNextTimelineEvent` when the boundary is the earlier or equal event): clear `restartBoundaryBeat_`; use the consumed step's identity and onset to suppress a duplicate under REQ-4-07, not a blanket guard on all startup waiting time. Otherwise at `T = boundary`: `releaseOwner(owner_, clock.toSampleOffset(T))` (REQ-4-06; latch memory untouched, REQ-4-10); `k := 0`, `phaseOffset = reanchorPhaseOffset(T, 0, committedLayout_)`; then run **step start** (item 1) for step 0 at `T` including pending commits and scheduling the next step. When the boundary equals the next step start, the restart replaces that step start (no double trigger). Step 0 is not swung again (like item 1.1). The note is read from `heldNotes` at `T` (REQ-4-09). Muted lanes restart silently; the position keeps running (§4.5).
    - **Ordering** (verified against `SequencerCore::process` step 5): at equal sample offsets the held-note update runs before a lane event (D-14.4), and `onHeldNotesChanged` is only called while `transportPlaying_`. An `immediate` restart therefore reads the updated chord. Non-final pieces of an oversized same-offset group (D-51) suppress lane events, so the restart fires after the final piece and sees the full group.
-   - **Clearing**: `stop`, `resynchronize` and `reset` clear `restartBoundaryBeat_` (transport start/discontinuity re-anchors anyway, §10); `updateSettings` clears it when `restartMode` becomes `never`. While stopped no trigger is evaluated, so no restart is pending.
+   - **Startup interaction:** a pending future startup candidate is not an interval in which input restarts are disabled. Evaluate source changes under spec §4.9; an executing restart invalidates the replaced startup candidate and its rendezvous. A coincident restart uses the single step-start path rather than emitting both the project-selected step and a restart step.
+   - **Clearing**: `stop`, `resynchronize`, transport initialization and `reset` clear the pending restart; `updateSettings` clears it when `restartMode` becomes `never`. Resynchronization itself does not change phase (item 6). While stopped no trigger is evaluated, so no restart is pending.
    - Real-time safety: no allocation; `std::bitset<128>` is fixed size. The pitch set is read through a new `[RT]` helper `selectSourcePitches(heldNotes, selector) -> std::bitset<128>` next to `selectSource` (M08).
 
 Note-Off guarantee (§9.3): lane voices always carry a finite scheduled end in the registry; grid/step-count/timing-source changes never drop them (they end at their scheduled beat); stop/mute/latch-end/discontinuity/bypass release them explicitly.
 
 ### 4.4 M15 Transport tracker — `TransportTracker.h/.cpp` (#11)
+
+M15 classifies transport transitions and builds the host-relative `BlockClock`; M14 owns phase initialization and candidate selection (D-70). `started` identifies a transport lifecycle edge, not the musical start of a lane step. D-16's continuity tolerance remains confined to transition/window tracking rather than shifting a lane's origin.
+
+Illustrative sketch (transport interfaces; declarations are owned by `TransportTracker.h`):
 
 ```cpp
 namespace phu::arpeggiator {

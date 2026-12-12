@@ -21,8 +21,13 @@ LanePosition derivePosition(
     const auto loopIndex = static_cast<std::int64_t>(std::floor(positionInLoop / loopLengthBeats));
     const auto wrappedPosition = positionInLoop - loopIndex * loopLengthBeats;
 
-    const auto positionTicks = static_cast<TickCount>(wrappedPosition * timing::ticksPerBeat + 0.5);
-    const auto stepIndex = stepIndexAtTick(layout, positionTicks);
+    int stepIndex = 0;
+    for (int next = 1; next < layout.stepCount; ++next) {
+        if (ticksToBeats(layout.stepStartTicks[static_cast<std::size_t>(next)]) > wrappedPosition) {
+            break;
+        }
+        stepIndex = next;
+    }
 
     const auto stepStartTicks = layout.stepStartTicks[static_cast<std::size_t>(stepIndex)];
     const auto stepStartBeatInLoop = ticksToBeats(stepStartTicks);

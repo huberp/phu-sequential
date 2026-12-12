@@ -31,8 +31,7 @@ void LaneEngine::reset() noexcept {
     layoutPending_ = false;
     resynchronizeRequested_ = false;
     running_ = false;
-    rendezvousPending_ = false;
-    rendezvousDeferred_ = false;
+    rendezvous_.clear();
     phaseOffsetBeat_ = 0;
     nextStepStart_ = NextStepStart{};
     currentStepIndex_ = -1;
@@ -91,6 +90,10 @@ void LaneEngine::updateSettings(
     requested_ = params;
     pattern_ = &pattern;
 
+    if (rendezvous_.resumeAtBlockStart()) {
+        nextStepStart_.effectiveBeat = context.clock.blockStartBeat;
+    }
+
     if (params.restartMode == RestartMode::never && !oldRestartNever) {
         clearPendingRestart();
     }
@@ -145,22 +148,21 @@ bool LaneEngine::resynchronizeRequested() const noexcept {
     return resynchronizeRequested_;
 }
 
-void LaneEngine::anchorTransportStart(Beats playheadBeat) noexcept {
-    // Negative PPQ is host pre-roll, not the musical start of the pattern (D-63).
-    playheadBeat = std::max(playheadBeat, Beats{0});
-    phaseOffsetBeat_ = playheadBeat;
+void LaneEngine::anchorTransportStart(Beats /*playheadBeat*/) noexcept {
+    // The host callback's PPQ locates playback; it does not define the musical origin (D-70).
+    phaseOffsetBeat_ = 0;
     running_ = false;
-    rendezvousPending_ = false;
-    rendezvousDeferred_ = false;
+    rendezvous_.clear();
     clearPendingRestart();
-    nextStepStart_ = NextStepStart{playheadBeat, 0, 0};
+    nextStepStart_ = NextStepStart{std::numeric_limits<Beats>::infinity(), 0, 0};
     currentStepIndex_ = -1;
 }
 
 void LaneEngine::startTransport(Beats playheadBeat) noexcept {
     anchorTransportStart(playheadBeat);
+    selectNextStepStart(playheadBeat);
     running_ = true;
-    rendezvousPending_ = true;
+    rendezvous_.arm(!committedLayout_.isEmpty());
     resynchronizeRequested_ = false;
 }
 
@@ -176,8 +178,7 @@ void LaneEngine::stop(LaneContext& context) noexcept {
     latchMemory_.reset();
     running_ = false;
     clearPendingRestart();
-    rendezvousPending_ = false;
-    rendezvousDeferred_ = false;
+    rendezvous_.clear();
     resynchronizeRequested_ = false;
 }
 
@@ -200,17 +201,21 @@ void LaneEngine::resynchronize(
 
     resynchronizeRequested_ = false;
     running_ = true;
-    rendezvousDeferred_ = false;
+    rendezvous_.clear();
     clearPendingRestart();
 
+    selectNextStepStart(playheadBeat);
+    rendezvous_.arm(nextStepStart_.effectiveBeat == playheadBeat);
+}
+
+void LaneEngine::selectNextStepStart(Beats playheadBeat) noexcept {
     if (committedLayout_.isEmpty()) {
-        rendezvousPending_ = false;
+        rendezvous_.clear();
         nextStepStart_ = NextStepStart{std::numeric_limits<Beats>::infinity(), 0, 0};
         return;
     }
 
-    // Derive position from the playhead (sec. 10), then the first step whose EFFECTIVE (swung)
-    // start is >= playheadBeat - beatEpsilon (D-13, D-4).
+    playheadBeat = std::max(playheadBeat, Beats{0});
     const LanePosition position = derivePosition(playheadBeat, phaseOffsetBeat_, committedLayout_);
     std::int64_t loopIndex = position.loopIndex;
     int stepIndex = position.stepIndex;
@@ -220,10 +225,8 @@ void LaneEngine::resynchronize(
             committedLayout_.stepLengthTicks[static_cast<std::size_t>(stepIndex)],
             stepIndex, requested_.swingPercent, committedLayout_.swingApplies);
         const Beats effectiveBeat = gridStart - advance;
-        if (effectiveBeat >= playheadBeat - timing::beatEpsilon) {
+        if (effectiveBeat >= playheadBeat) {
             nextStepStart_ = NextStepStart{effectiveBeat, loopIndex, stepIndex};
-            // D-62: a step on the resync point (e.g. loop wrap) meets the host's chord rendezvous too.
-            rendezvousPending_ = effectiveBeat <= playheadBeat + timing::beatEpsilon;
             break;
         }
         ++stepIndex;
@@ -265,10 +268,17 @@ void LaneEngine::detectRestartTrigger(
     bool pitchSetChanged,
     SampleOffset offset,
     const LaneContext& context) noexcept {
-    // The startup rendezvous (D-62) already uses the new input for step 0 (REQ-4-07).
     if (requested_.restartMode == RestartMode::never || committedLayout_.isEmpty() ||
-        rendezvousPending_ || rendezvousDeferred_ ||
+        context.clock.toBeat(offset) < 0 ||
         restartAtNextStep_ || restartImmediateBeat_.has_value() || !current.has_value()) {
+        return;
+    }
+
+    // Coalesce input for the pending startup step 0, not the entire wait before that step.
+    if (rendezvous_.isActive() && nextStepStart_.stepIndex == 0 &&
+        context.clock.toSampleOffset(nextStepStart_.effectiveBeat) == offset &&
+        nextStepStart_.effectiveBeat <= context.clock.toBeat(offset) +
+            samplesToBeats(timing::sampleRoundingEpsilon, context.clock.samplesPerBeat)) {
         return;
     }
 
@@ -347,8 +357,8 @@ void LaneEngine::triggerStep(int stepIndex, Beats triggerBeat, SampleOffset offs
 
     const TickCount stepLengthTicks = committedLayout_.stepLengthTicks[slot];
     const Beats gatedEnd = triggerBeat + gatedLengthBeats(stepLengthTicks, requested_.gatePercent);
-    const Beats scheduledEnd = rendezvousDeferred_
-        ? std::max(gatedEnd, nextStepStart_.effectiveBeat)
+    const Beats scheduledEnd = rendezvous_.isDeferred()
+        ? std::max(gatedEnd, context.clock.toBeat(offset))
         : gatedEnd;
     const VoiceStartRequest request{owner_, requested_.outputChannel, pitch, static_cast<int>(*velocity), scheduledEnd};
     (void)context.voices.startVoice(request, offset, context.output);
@@ -381,6 +391,7 @@ void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
         nextStepStart_.stepIndex = 0;
         nextStepStart_.loopIndex = 0;
         clearPendingRestart();
+        rendezvous_.clear();
         context.voices.releaseOwner(owner_, restartOffset, context.output);
         if (!layoutPending_) {
             phaseOffsetBeat_ = reanchorPhaseOffset(nextStepStart_.effectiveBeat, 0, committedLayout_);
@@ -388,7 +399,7 @@ void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
     }
 
     const SampleOffset offset = context.clock.toSampleOffset(nextStepStart_.effectiveBeat);
-    const Beats triggerBeat = rendezvousDeferred_ ? rendezvousBeat_ : nextStepStart_.effectiveBeat;
+    const Beats triggerBeat = rendezvous_.musicalBeat(nextStepStart_.effectiveBeat);
     int stepIndex = nextStepStart_.stepIndex;
     std::int64_t loopIndex = nextStepStart_.loopIndex;
 
@@ -410,8 +421,7 @@ void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
             // No grid: release lane voices at T, no further step starts (D-9).
             context.voices.releaseOwner(owner_, offset, context.output);
             currentStepIndex_ = -1;
-            rendezvousPending_ = false;
-            rendezvousDeferred_ = false;
+            rendezvous_.clear();
             return;
         }
     }
@@ -428,23 +438,22 @@ void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
         }
     }
 
-    if (rendezvousPending_) {
-        rendezvousPending_ = false;
+    if (rendezvous_.isArmed()) {
+        rendezvous_.clear();
         const auto source = selectSource(context.heldNotes, effectiveCommittedSelector(context));
         if (!requested_.mute && !source.has_value()) {
             // D-62: one sample of rendezvous, not a retrigger or a phase shift. Latch memory is
             // only the fallback after the rendezvous, so a wrap does not replay the previous chord.
-            rendezvousBeat_ = triggerBeat;
             nextStepStart_ = NextStepStart{
-                triggerBeat + samplesToBeats(1.0, context.clock.samplesPerBeat), loopIndex, stepIndex};
-            rendezvousDeferred_ = true;
+                context.clock.toBeat(offset + 1), loopIndex, stepIndex};
+            rendezvous_.defer(triggerBeat, offset + 1 == context.clock.numSamples);
             return;
         }
     }
 
     currentStepIndex_ = stepIndex;
     triggerStep(stepIndex, triggerBeat, offset, context);
-    rendezvousDeferred_ = false;
+    rendezvous_.clear();
     scheduleNextStepStart(stepIndex, loopIndex);
 }
 

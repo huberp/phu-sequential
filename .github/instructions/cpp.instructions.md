@@ -4,11 +4,13 @@ applyTo: "**/*.cpp,**/*.h,**/*.hpp,**/*.cc,**/*.cxx"
 
 # C++ Best Practices for phu-sequential
 
+Unqualified § references point to the specification (`spec/README.md`); references explicitly labeled architecture point to `docs/README.md`. Find D-nn decisions in `docs/architecture/10-design-decisions.md`. Read the relevant section before applying a rule that cites it.
+
 ## Code Style & Structure
 
 - **Header Guards**: Always use `#pragma once` for header files
 - **Namespaces**: Use `phu::sequencing` for reusable core, `phu::arpeggiator` for plugin-specific core, `phu::plugin` for JUCE adapter
-- **Naming**: Use `camelCase` for functions, `PascalCase` for types, `snake_case` for variables, `UPPER_CASE` for constants
+- **Naming**: Use `camelCase` for functions, variables and constants, and `PascalCase` for types; follow the existing trailing underscore convention for private data members
 - **Include Order**: Group includes by module (sequencing/, arpeggiator/, JUCE), with blank lines between groups
 - **No using namespace**: Never use `using namespace` in headers; use qualified names or `using` declarations in .cpp files only
 - **Headers**: Always include necessary headers explicitly. Don't assume they are reliably included from other headers. Assuming this might break multi-platform build.
@@ -29,14 +31,14 @@ applyTo: "**/*.cpp,**/*.h,**/*.hpp,**/*.cc,**/*.cxx"
 - **No Locks on [RT]**: Use lock-free structures like `TripleBuffer` for message↔audio communication
 - **No Globals**: Avoid mutable global state; use dependency injection
 - **No Singletons**: Avoid singletons with mutable state in core modules
-- **No Randomness**: Core never uses random (spec has no random behavior; if added, use injected seeded generator)
+- **Randomness**: For deterministic random commands, use caller-supplied seeds and the existing `SeededRandom` generator; see §24.2.2, D-57 and D-66. Do not use `std::rand` or `std::random_device` in the core
 - **Capacity Limits**: Respect `capacity::*` constants (e.g., `inputEventsPerChunk = 4096`)
 
 ## Error Handling
 
 - **Assertions**: Use `static_assert` for compile-time checks in headers
-- **Validation**: Return `std::expected` or use output parameters for fallible operations
-- **Fail-Fast**: In debug builds, assert on invalid state; in release, clamp and continue
+- **Validation**: Use C++20-compatible result types, such as a status enum or `std::optional`, when appropriate; preserve the specified failure behavior
+- **Invalid Inputs**: Reject or clamp inputs as specified; do not silently clamp every failure. Use assertions for violated internal invariants
 
 ---
 
@@ -48,7 +50,7 @@ applyTo: "**/*.cpp,**/*.h,**/*.hpp,**/*.cc,**/*.cxx"
 - **JUCE in src/ Only**: JUCE usage is confined to `src/` directory (M19 plugin adapter layer)
 - **Minimal JUCE Features**: Disable unnecessary JUCE modules in `cmake/juce_config.cmake`
 - **JUCE Types**: Use JUCE types only at the boundary; convert to/from core types immediately
-- **JUCE Threading**: Use `MessageManagerLock` for UI thread, never in audio thread
+- **JUCE Threading**: Access UI components on the message thread; never acquire `MessageManagerLock` on the audio thread
 
 ### Audio Processing
 
@@ -60,7 +62,7 @@ applyTo: "**/*.cpp,**/*.h,**/*.hpp,**/*.cc,**/*.cxx"
 ### Editor & UI
 
 - **LookAndFeel**: Use `EditorLookAndFeel` for consistent styling
-- **Component Lifecycle**: Always check for null in `paint()` and event handlers
+- **Component Lifecycle**: Check nullable dependencies before use in `paint()` and event handlers
 - **Repaint**: Use `repaint()` sparingly; batch UI updates
 - **Async Updates**: Use `AsyncUpdater` or `Timer` for deferred UI work
 
@@ -78,14 +80,14 @@ applyTo: "**/*.cpp,**/*.h,**/*.hpp,**/*.cc,**/*.cxx"
 
 - **Dependency Order**: `sequencing` → `arpeggiator` → `plugin` (JUCE)
 - **No Upward Dependencies**: `sequencing` depends on nothing but C++20 standard library
-- **No Cross-Module State**: Modules communicate via explicit parameters, not shared state
-- **One Unit Per File**: Each module (M01-M24) has its own .h/.cpp pair
+- **Module Communication**: Use narrow, explicit interfaces; follow the documented ownership and thread-handoff design
+- **Module Files**: Keep each file focused on one unit of responsibility (§19); use `docs/module-map.md` for module-to-file mappings
 
 ### Real-Time Guarantees
 
-- **RT Markers**: Functions marked [RT] in architecture.md must be `noexcept`, O(bounded), no allocation, no locks
+- **RT Markers**: Functions marked [RT] in the architecture (`docs/README.md`) must be `noexcept`, O(bounded), no allocation, no locks
 - **MT Markers**: Functions marked [MT] are message/UI thread only (may allocate/lock)
-- **Timing**: Use `ticksPerBeat = 960` for all tick calculations; `beatEpsilon = 1.0e-6` for comparisons
+- **Timing**: Use the named timing constants and conversion helpers; see `Constants.h`, `SampleConversion.h` and architecture §2
 - **No Drift**: Compute absolute beat positions as `phaseOffset + (loopIndex * loopLengthTicks + stepStartTicks[k]) / ticksPerBeat` (never accumulated)
 
 ### Data Flow
@@ -94,11 +96,11 @@ applyTo: "**/*.cpp,**/*.h,**/*.hpp,**/*.cc,**/*.cxx"
 - **Processing**: `SequencerCore::processBlock` → `LaneEngine` → `VoiceRegistry` → `OutputEventBuffer`
 - **Output**: `OutputEventBuffer` → JUCE `MidiBuffer` → Host
 - **Pattern Data**: Message thread edits → `TripleBuffer` → Audio thread read via `PatternStore`
-- **Playback Status**: Audio thread → `TripleBuffer` → Message thread → Editor
+- **Playback Status**: Current lane positions pass from the audio thread through atomics to the editor; the `TripleBuffer` playback-status API is planned (architecture §6.5)
 
 ### Testing
 
-- **Unit Tests**: Use Catch2 v3; one test file per module (e.g., `StepTimingTests.cpp`)
+- **Unit Tests**: Use Catch2 v3; find the relevant test files in `docs/module-map.md`
 - **Allocation Guards**: Use `AllocationGuard` in tests to verify no allocation on [RT] paths
 - **Scenario Testing**: Use `ScenarioRunner` to drive `SequencerCore` with scripted blocks
 - **Test Coverage**: Enable with `ENABLE_COVERAGE` flag in CMake
@@ -114,15 +116,15 @@ Static/dynamic analysis tooling (warnings, sanitizers, clang-tidy, valgrind, plu
 ## Common Pitfalls & How to Avoid Them
 
 1. **Floating Point Drift**: Never accumulate beat positions; always compute from scratch
-2. **Sample Rounding**: Use `sampleRoundingEpsilon = 1.0e-6` for sample position comparisons
+2. **Sample Rounding**: Use the conversion helpers and their sample-rounding policy (D-15, D-60); do not substitute a beat tolerance for a sample tolerance
 3. **Voice Management**: Always use `VoiceRegistry` for voice lifecycle; never manage voices manually
-4. **Thread Safety**: Use `TripleBuffer` for message↔audio communication; never share mutable state
-5. **Parameter Validation**: Always clamp parameters using `clampLaneParameters()` before use
+4. **Thread Safety**: Use the documented atomic or lock-free hand-off for message↔audio communication; do not share unsynchronized mutable state
+5. **Parameter Validation**: Validate at the appropriate boundary; use `clampLaneParameters()` for lane parameters
 6. **Grid Changes**: Re-anchor phase offset when grid changes to avoid skipped/repeated steps
 7. **Swing Timing**: Read swing percent at step scheduling time (D-50), not at trigger time
 8. **Latch Behavior**: Clear latch memory on mute, transport stop, bypass enter (D-17, D-18)
 9. **Discard Revision**: Track discard revisions to prevent old step data from resurfacing (D-32)
-10. **JUCE Threads**: Never call JUCE code from audio thread; use async message posting
+10. **JUCE Threads**: Use only real-time-safe JUCE operations on the audio thread; never perform UI work, acquire UI locks or post messages from it
 11. **Catch2 string_view Linker Error**: When comparing `std::string_view` fields from library structures in Catch2 tests, explicitly cast to `std::string` to avoid LNK2019/LNK1120 linker errors on Windows. Catch2 v3's `StringMaker<std::string_view>` specialization may not be properly linked. **Fix**: Use `CHECK(static_cast<std::string>(obj.name) == "value")` instead of `CHECK(obj.name == "value")`. This applies to every assertion macro (`CHECK*`, `REQUIRE*`, `WARN`, `INFO`, `CAPTURE`), including `!=` and comparisons between two `string_view` fields. **Enforced** at three layers, all running `scripts/check_catch2_string_view.cmake` (pure CMake, `cmake -P`, no Python): (1) a `postToolUse` hook in `.github/hooks/catch2-string-view-guard.json` runs it after every agent tool call and reports violations back to the agent immediately; (2) a "Check Catch2 string_view usage" step runs before configure in every build workflow (`build-linux.yml`, `build-macos.yml`, `build-windows-vst3.yml`); (3) an `execute_process` check at configure time in `tests/CMakeLists.txt` that fails with `FATAL_ERROR` before any compile (not a CTest test, because CTest reported it as "Not Run" on macOS). Do not bypass or remove any layer; if the guard flags a false positive, fix the assertion or narrow the script's detection instead.
 12. **Every Platform Must Build**: All code, including tests and scripts (CMake scripts, shell/Python helpers, CI steps), must work on every CI platform: Windows x64, Linux x64 and arm64, macOS x64 and arm64. Use only CMake-native or cross-platform mechanisms. Do not depend on a specific interpreter path or on tools that CI runners do not guarantee (for example, `find_package(Python3)` inside CTest failed on macOS runners). Before finishing a change, check the CI matrix in `.github/workflows/` and verify that any new script or test has no platform-specific dependency.
 13. **Test Names Must Be ASCII**: Never use non-ASCII characters (e.g. the section sign `§`, `–`, `≥`) in `TEST_CASE`/`SECTION`/`SCENARIO`/`GIVEN`/`WHEN`/`THEN` names or tags. `catch_discover_tests` hands the name to the test executable on its command line; on Windows this goes through the ANSI code page, so the name no longer matches and CTest reports `***Failed` while Linux/macOS pass. The log shows the mojibake (`§` UTF-8 bytes rendered as `┬º`), which is why such names look cryptic. Write `sec. 9.4` instead of `§9.4`. Non-ASCII in comments is fine. **Enforced** by Pass 3 of `scripts/check_catch2_string_view.cmake` (same three layers as item 11).

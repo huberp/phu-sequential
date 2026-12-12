@@ -6,12 +6,14 @@
 
 namespace phu::arpeggiator {
 
+/// Containing grid interval and proximity to its start (spec 10.1).
 struct LanePosition {
     std::int64_t loopIndex = 0;
     int stepIndex = 0;
     bool isAtStepStart = false;
 };
 
+/// [RT] Locate the containing grid interval without rounding to a future boundary (spec 10.1).
 [[nodiscard]] LanePosition derivePosition(
     sequencing::Beats playheadBeat,
     sequencing::Beats phaseOffsetBeat,

@@ -118,6 +118,101 @@ LaneParameters baseTimingParams(int stepCount, int baseTimingIndex, Subdivision 
 
 }  // namespace
 
+TEST_CASE("LaneEngine: project startup selects the first effective boundary without a partial note",
+          "[M14][D-70][REQ-TRANSPORT-03][REQ-TRANSPORT-04]") {
+    for (const double playhead : {0.25 - 1.0e-8, 0.25, 0.25 + 1.0e-8}) {
+        CAPTURE(playhead);
+        LaneFixture fixture;
+        const auto params = baseTimingParams(4, 1);
+        const LanePattern pattern;
+        fixture.updateSettings(params, pattern);
+        fixture.setHeldNote(1, 60, 100);
+        fixture.engine.startTransport(playhead);
+        const double first = playhead <= 0.25 ? 0.25 : 0.5;
+        CHECK(fixture.engine.nextTimelineBeat() == first);
+        fixture.runUntil(first - 1.0e-9);
+        CHECK(fixture.output.size() == 0);
+        fixture.runUntil(first);
+        REQUIRE(fixture.output.size() == 1);
+        CHECK(fixture.engine.status().currentStepIndex == (first == 0.25 ? 1 : 2));
+    }
+}
+
+TEST_CASE("LaneEngine: project startup preserves non-bar-dividing and text-grid step identities",
+          "[M14][D-70][REQ-TRANSPORT-02][REQ-TRANSPORT-06]") {
+    LaneFixture fixture;
+    auto params = baseTimingParams(3, 1);
+    LanePattern pattern;
+    SECTION("three sixteenths") {
+        fixture.updateSettings(params, pattern);
+        fixture.setHeldNote(1, 60, 100);
+        fixture.engine.startTransport(64.0);
+        fixture.runUntil(64.0);
+        CHECK(fixture.engine.status().currentStepIndex == 1);
+        CHECK(fixture.engine.nextTimelineBeat() == 64.25);
+        fixture.runUntil(64.5);
+        CHECK(fixture.engine.status().currentStepIndex == 0);
+        fixture.runUntil(68.0);
+        CHECK(fixture.engine.status().currentStepIndex == 2);
+        CHECK(fixture.engine.nextTimelineBeat() == 68.25);
+    }
+    SECTION("nonuniform text grid") {
+        params.timingSource = TimingSource::textGrid;
+        pattern.appliedTextGrid = *parseTextGrid("1/16, 1/8, 1/4").grid;
+        fixture.updateSettings(params, pattern);
+        fixture.setHeldNote(1, 60, 100);
+        fixture.engine.startTransport(2.1);
+        CHECK(fixture.engine.nextTimelineBeat() == 2.5);
+        fixture.runUntil(2.5);
+        CHECK(fixture.engine.status().currentStepIndex == 2);
+        CHECK(fixture.engine.nextTimelineBeat() == 3.5);
+    }
+}
+
+TEST_CASE("LaneEngine: startup respects already-passed swing and bypassed project origins",
+          "[M14][D-70][REQ-TRANSPORT-01][REQ-TRANSPORT-03]") {
+    LaneFixture fixture;
+    auto params = baseTimingParams(4, 1);
+    params.swingPercent = 100;
+    const LanePattern pattern;
+    fixture.updateSettings(params, pattern);
+    fixture.setHeldNote(1, 60, 100);
+    SECTION("before swung onset") {
+        fixture.engine.startTransport(0.1);
+        CHECK(fixture.engine.nextTimelineBeat() == 0.125);
+    }
+    SECTION("after swung onset") {
+        fixture.engine.startTransport(0.2);
+        CHECK(fixture.engine.nextTimelineBeat() == 0.5);
+    }
+    SECTION("positive bypassed start") {
+        fixture.engine.anchorTransportStart(63.99);
+        auto ctx = fixture.context();
+        fixture.engine.resynchronize(64.1, 0, false, ctx);
+        CHECK(fixture.engine.nextTimelineBeat() == 64.125);
+    }
+}
+
+TEST_CASE("LaneEngine: input restart before the first projected step is not suppressed",
+          "[M14][D-70][REQ-TRANSPORT-07]") {
+    LaneFixture fixture;
+    auto params = baseTimingParams(4, 3);
+    params.restartMode = RestartMode::firstNote;
+    params.restartQuantize = RestartQuantize::immediate;
+    const LanePattern pattern;
+    fixture.updateSettings(params, pattern);
+    fixture.engine.startTransport(0.1);
+    fixture.setHeldNote(1, 60, 100, 200);
+    fixture.runUntil(0.2);
+    REQUIRE(fixture.output.size() == 1);
+    CHECK(fixture.output.events()[0].sampleOffset == 200);
+    CHECK(fixture.engine.nextTimelineBeat() == 1.2);
+    auto context = fixture.context();
+    fixture.engine.stop(context);
+    fixture.engine.startTransport(0.3);
+    CHECK(fixture.engine.nextTimelineBeat() == 1.0);
+}
+
 TEST_CASE("LaneEngine: startup rendezvous cannot schedule a gate end before the deferred onset",
           "[M14][REQ-10-5][startup-input]") {
     LaneFixture fixture;

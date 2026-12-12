@@ -1,6 +1,6 @@
 # Copilot Guardrails Summary for phu-sequential
 
-> **Reference only — not needed for normal coding tasks.** Agents: do not read this unless changing CI, hooks or tooling. Authoritative rules live in `.github/copilot-instructions.md` and `.github/instructions/cpp.instructions.md`.
+> **Historical report, not current guidance.** Status claims and proposals below may be outdated or unimplemented. For current mechanisms, see [docs/guardrails.md](../docs/guardrails.md); for agent rules, see [copilot-instructions.md](copilot-instructions.md) and [cpp.instructions.md](instructions/cpp.instructions.md).
 
 ## Quick Answer to Your Questions
 

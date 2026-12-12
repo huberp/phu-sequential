@@ -9,7 +9,55 @@
       "binaryDir": "${sourceDir}/../build/installer-windows-x64",
       "cacheVariables": {
         "PHU_PLUGIN_BUILD": "${sourceDir}/../build/windows-x64-vst3-release",
-        "PHU_RELEASE_TAG": "v0.1.0"
+        "PHU_RELEASE_TAG": "v1.0.0"
+      }
+    },
+    {
+      "name": "installer-macos-arm64",
+      "displayName": "macOS arm64 installer",
+      "description": "Package the native macOS arm64 VST3 and AU Release bundles.",
+      "inherits": ["os-macos-arm64"],
+      "binaryDir": "${sourceDir}/../build/installer-macos-arm64",
+      "cacheVariables": {
+        "PHU_PLUGIN_BUILD": "${sourceDir}/../build/macos-arm64-release",
+        "PHU_MACOS_ARCH": "arm64",
+        "PHU_RELEASE_TAG": "v1.0.0"
+      }
+    },
+    {
+      "name": "installer-macos-x64",
+      "displayName": "macOS x64 installer",
+      "description": "Package the native macOS x64 VST3 and AU Release bundles.",
+      "inherits": ["os-macos-x64"],
+      "binaryDir": "${sourceDir}/../build/installer-macos-x64",
+      "cacheVariables": {
+        "PHU_PLUGIN_BUILD": "${sourceDir}/../build/macos-x64-release",
+        "PHU_MACOS_ARCH": "x64",
+        "PHU_RELEASE_TAG": "v1.0.0"
+      }
+    },
+    {
+      "name": "installer-linux-x64",
+      "displayName": "Linux x64 installer and ZIP",
+      "description": "Package a native Linux x64 VST3 Release bundle.",
+      "inherits": ["os-linux-x64"],
+      "binaryDir": "${sourceDir}/../build/installer-linux-x64",
+      "cacheVariables": {
+        "PHU_PLUGIN_BUILD": "${sourceDir}/../build/linux-x64-vst3-release",
+        "PHU_LINUX_ARCH": "x64",
+        "PHU_RELEASE_TAG": "v1.0.0"
+      }
+    },
+    {
+      "name": "installer-linux-arm64",
+      "displayName": "Linux arm64 installer and ZIP",
+      "description": "Package a native Linux arm64 VST3 Release bundle.",
+      "inherits": ["os-linux-arm64"],
+      "binaryDir": "${sourceDir}/../build/installer-linux-arm64",
+      "cacheVariables": {
+        "PHU_PLUGIN_BUILD": "${sourceDir}/../build/linux-arm64-vst3-release",
+        "PHU_LINUX_ARCH": "arm64",
+        "PHU_RELEASE_TAG": "v1.0.0"
       }
     }
   ],
@@ -18,6 +66,28 @@
       "name": "installer-windows-x64-build",
       "configurePreset": "installer-windows-x64",
       "configuration": "Release"
+    },
+    {
+      "name": "installer-macos-arm64-build",
+      "configurePreset": "installer-macos-arm64",
+      "configuration": "Release",
+      "targets": ["installer"]
+    },
+    {
+      "name": "installer-macos-x64-build",
+      "configurePreset": "installer-macos-x64",
+      "configuration": "Release",
+      "targets": ["installer"]
+    },
+    {
+      "name": "installer-linux-x64-build",
+      "configurePreset": "installer-linux-x64",
+      "targets": ["installer"]
+    },
+    {
+      "name": "installer-linux-arm64-build",
+      "configurePreset": "installer-linux-arm64",
+      "targets": ["installer"]
     }
   ]
 }

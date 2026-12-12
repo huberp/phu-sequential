@@ -50,12 +50,14 @@ TEST_CASE("LanePosition: derivePosition reports isAtStepStart exactly on a step 
     CHECK(position.isAtStepStart);
 }
 
-TEST_CASE("LanePosition: derivePosition tolerates beatEpsilon jitter around a step boundary",
+TEST_CASE("LanePosition: boundary jitter does not round into the following interval",
           "[M13][REQ-10-9]") {
     const auto layout = makeFourStepLayout();
     const auto justBefore = derivePosition(0.5 - timing::beatEpsilon / 2.0, 0.0, layout);
     const auto justAfter = derivePosition(0.5 + timing::beatEpsilon / 2.0, 0.0, layout);
-    CHECK(justBefore.isAtStepStart);
+    CHECK(justBefore.stepIndex == 1);
+    CHECK_FALSE(justBefore.isAtStepStart);
+    CHECK(justAfter.stepIndex == 2);
     CHECK(justAfter.isAtStepStart);
 }
 

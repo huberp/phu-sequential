@@ -1,0 +1,11 @@
+@PHU_PRODUCT@ @PHU_RELEASE_TAG@ - Linux @PHU_LINUX_ARCH@
+
+Built on @linux_baseline@. Compatibility with other distributions is
+best-effort and requires compatible system libraries and a VST3 host.
+For official portable builds, use the Ubuntu 24.04 LTS baseline.
+
+Copy @PHU_PRODUCT@.vst3 as a complete folder to ~/.vst3/PHU/ and rescan
+plugins in your host. Remove that folder to uninstall this manual copy.
+Other manually installed copies can cause duplicate plugin discovery.
+
+Support development: @PHU_DONATION_URL@

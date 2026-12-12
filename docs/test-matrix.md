@@ -200,14 +200,14 @@ Spec: `spec/arp-spec.md` (wins on conflict). Modules `Mnn`: `docs/architecture.m
 
 | ID | § | Rule | Module | Scenario | Issue | Status |
 |---|---|---|---|---|---|---|
-| REQ-10-1 | 10 | Transport start resets all lanes to step 1 | M15,M17 | T+ at beat 3.1 → first step at playhead (offset), steps count from 1; also every T+ after T- (repeated start/stop) | #11 | done |
-| REQ-10-2 | 10 | Start at arbitrary PPQ (also non-integer) | M13 | T+ at 7.3 → phase offset 7.3 | #10,#11 | todo |
+| REQ-10-1 | 10.1 | Legacy callback-relative startup | M15,M17 | Replace the old immediate-step-1 assertion with coverage for `REQ-TRANSPORT-01`–`REQ-TRANSPORT-04` | #11 | superseded |
+| REQ-10-2 | 10.1 | Legacy arbitrary-PPQ anchor | M13 | Covered by the replacement startup scenarios below | #10,#11 | superseded |
 | REQ-10-3 | 10 | Stop: all lanes stop, Note-Offs for all sounding notes | M17 | sounding gate 200; T- → all Offs at stop sample | #11 | todo |
 | REQ-10-4 | 10 | Without transport: silent, no internal clock | M17 | transport never started + notes held → no output | #11 | todo |
-| REQ-10-5 | 10 | Held keys at transport start drive lanes at once | M17 | NOn before T+; T+ → plays at step 1; existing held-key scenario remains at sample 0 with D-62 | #11 | done |
+| REQ-10-5 | 10.1 (`REQ-TRANSPORT-08`) | Held-key startup coverage | M17 | NOn before T+; compare on-grid and between-step starts without another key press | #11 | todo |
 | REQ-10-6 | 10 | Stop clears latch memory only | M14,M17 | see REQ-4.6-4/6; held-note state intact | #11 | todo |
 | REQ-10-7 | 10 | Playhead discontinuity (backward, forward beyond one buffer): Note-Offs, pending changes applied, position re-derived | M15,M17 | loop wrap 8→0; locate 4→100 → Offs; pending grid change applied; position = (playhead − offset) mod loop; offset unchanged | #11 | todo |
-| REQ-10-8 | 10 | Only start sets phase offset to map playhead to step 1 | M13 | locate keeps offset; position by formula | #10,#11 | todo |
+| REQ-10-8 | 10.1 (`REQ-TRANSPORT-07`) | Phase lifecycle coverage | M13 | Compare locate, loop wrap and bypass resume before and after a live grid change or input restart | #10,#11 | todo |
 | REQ-10-9 | 10 | Position formula (playhead − offset) mod loop in beats | M13 | offset 1.0, playhead 5.5, loop 4 → 0.5 | #10 | todo |
 | REQ-10-10 | 10 | Tempo change: step positions and Note-Off times follow (beats) | M14,M04 | 120 → 60 bpm mid-note → Off sample moves, beat unchanged | #10,#11 | todo |
 | REQ-10-11 | 10 | Sample-accurate offsets within buffer | M04,M17 | events at expected `offset = round(beats × samplesPerBeat)`; block sizes 64/480/1024 yield identical absolute samples | #5,#11 | todo |
@@ -215,8 +215,18 @@ Spec: `spec/arp-spec.md` (wins on conflict). Modules `Mnn`: `docs/architecture.m
 | REQ-10-13 | 10 | Block splitting invariance: same absolute output for any block size | M17 | run same scenario with block sizes 32…4096 | #11 | todo |
 | REQ-10-14 | 10 | Beats only, never samples (core stores beats) | M01–M17 | `n/t` as test; covered by REQ-10-10/-13 | #5 | n/t: design rule, indirectly verified |
 | REQ-10-15 | 10 (D-59) | Host loop wrap inside a host block: discontinuity at the wrap sample, step 1 of the new pass not cut | M04, M19 | loop [0,16), 4096-sample blocks, wrap at offset 3072 → On at wrap, next Off/On one step later; `loopWrapSampleOffset` cases; loop points read only while looping | — | done |
-| REQ-10-16 | 10 (D-62) | Empty-source startup rendezvous lasts one sample only, preserving phase and gate | M14, M17, M19 | Input at 0/1/2 samples, three lanes, PPQ ±0.4 samples; Bitwig startup input at 110 BPM / 48 kHz, blocks 1/480/4096; initial On at 1, later On and Off on original grid; sub-sample gate ends at onset, no RT allocation; host loop wrap at 120/121 BPM (block-boundary vs in-block wrap) with chord Ons at the wrap or one sample later, latch off/on: step 1 plays the new chord at the arrival sample | — | done |
+| REQ-10-16 | 10.3 (D-62) | Rendezvous regression coverage | M14, M17, M19 | `[startup-input]`: projected future/nonzero step, source arrivals at 0/1/2 samples, one-sample and zero-sample blocks, same-offset pieces, tempo changes and sub-sample gate clamp; retained loop-wrap/latch cases | — | done |
 | REQ-10-17 | 10 (D-63) | Negative-PPQ startup is pre-roll, not the lane phase anchor | M14, M19 | `[negative-preroll]`: 0/64/960 sample lead-ins, 120/121 BPM, blocks 480/4096, source index 2/3, initial chord at beat zero + 0/1 samples, source changes at beats 6/8: all half/eighth/short steps stay on the musical grid, no pre-roll notes or short half-notes; fractional negative PPQ reaches zero at sample 1; bypassed negative startup resumes from the zero anchor | — | done |
+| REQ-TRANSPORT-01 | 10.1 | Project-origin initialization | M14,M17,M19 | Positive/zero/negative starts and bypassed entry; on-grid/off-grid stop/start; stop/start after an input restart | — | done |
+| REQ-TRANSPORT-02 | 10.1 | Project-relative entry position | M13,M14 | `LaneEngineTests`: three-step cycle at positive PPQ, nonuniform text grid, fractional boundary and swung entry; assert step identities | — | done |
+| REQ-TRANSPORT-03 | 10.1 | First eligible step selection | M14,M17,M19,M28 | `[host-trace-regression]`: both original captures, exact per-block MIDI against an independent musical-grid oracle; `LaneEngineTests`: before/on/after effective starts | — | done |
+| REQ-TRANSPORT-04 | 10.1 | No partial startup note | M14,M17 | Held source at fractional boundaries, mid-step and after a swung onset; initial silence until the selected candidate | — | done |
+| REQ-TRANSPORT-05 | 10.1 | Callback-boundary independence | M04,M14,M17,M19 | `SequencerCoreTests`: 96 future/nonzero-step cases across sample rates, tempos, buffers and source arrival; exact onset/gate deadlines; tempo-changing rendezvous across zero/same-offset calls; retained adapter partitions and both captures | — | done |
+| REQ-TRANSPORT-06 | 10.1 | Non-bar-dividing cycle coverage | M13,M14 | Three-step sixteenth lane at PPQ 64 and across PPQ 68; assert actual step identities and following boundaries | — | done |
+| REQ-TRANSPORT-07 | 10.1 | In-playback phase ownership | M14,M17 | Locate, loop wrap and bypass resume after re-anchoring; contrast live grid changes and each input RestartMode | — | todo |
+| REQ-TRANSPORT-08 | 10.1 | Live held source at entry | M14,M17 | Pre-held notes, silent source, latch cleared by stop; source input shares the selected step's output sample | — | todo |
+| REQ-TRANSPORT-09 | 10.2 | Pre-roll input coverage | M17,M19 | Extend `[negative-preroll]` with key replacement, release and sustain before beat zero | — | todo |
+| REQ-TRANSPORT-10 | 10.2 | Negative-position step suppression | M14,M19 | Retain `[negative-preroll]` cases; add swing whose effective onset precedes zero | — | todo |
 
 ## §11 Live changes
 
@@ -308,7 +318,7 @@ Spec: `spec/arp-spec.md` (wins on conflict). Modules `Mnn`: `docs/architecture.m
 | Velocity clamping and zero velocity | REQ-7.2-1…4 |
 | Overlap / gate > 100 | REQ-6-4, REQ-5.1-8, REQ-9.1-8 |
 | Retrigger and ownership transfer | REQ-9.1-2…5 |
-| Transport reset | REQ-10-1, REQ-10-2 |
+| Transport startup alignment | REQ-TRANSPORT-01, REQ-TRANSPORT-02, REQ-TRANSPORT-03, REQ-TRANSPORT-04 |
 | Playhead discontinuity | REQ-10-7, REQ-10-8, REQ-10-12 |
 | Note-Off guarantee | REQ-9.3-1…9 |
 | Voice limit | REQ-9.4-1…4 |
@@ -389,4 +399,31 @@ None blocking. REQ-21-5: spec silent whether a Note-Off for a note begun during 
 | REQ-14-29 | 14.1 | No modal dialog/popup/timed or counted reminder | M23 | editor open for N timer ticks: no modal component | — | todo |
 | REQ-14-30 | 14.1 | Donation UI changes no parameter, document state or output | M23 | state XML and APVTS identical before/after clicks | — | todo |
 | REQ-14-31 | 14.1, 17 | Opening the URL never runs on the audio thread | M23 | opener invoked only from message thread (assert) | — | todo |
-| REQ-25-1 | 25.2 | Installer final page shows `DonationUrl`; never blocks or fails install | M24+ | `n/t` (no installer tests, §25.1); manual check in release notes | — | todo |
+| REQ-25-1 | 25.2 | Donation link or final output; never blocks or fails install | M24+ | `n/t` (no installer tests, §25.1); manual check in release notes | — | todo |
+| REQ-25-2 | 25.3 | `ProductImage` on Windows pre-install page and final summary page | M24+ | `n/t`; manual UI check | — | todo |
+| REQ-25-3 | 25.2 | Windows `Installer` builds in CI with free-to-use tools; no fee-license acceptance | M24+ | `n/t`; CI run without acceptance step | — | todo |
+| REQ-25-4 | 25.1 | ZIP releases replaced (Win/macOS); `PortableArchive` retained; guide published | M24+ | `n/t`; release asset list | — | todo |
+| REQ-25-5 | 25.1 | Each `Installer` builds on its platform runner; no local cross-build | M24+ | `n/t`; workflow run | — | todo |
+| REQ-25-6 | 25.1 | No installer-specific automated or mandatory manual tests | M24+ | reviewer check | — | todo |
+| REQ-25-8 | 25.2 | System-wide install, admin privileges, platform-specific plugin files and destinations | M24+ | `n/t`; manual install check | — | todo |
+| REQ-25-9 | 25.2 | macOS installs `VST3`+`AU` together; `PortableArchive` per-user install to `~/.vst3/PHU/` | M24+ | `n/t`; manual check | — | todo |
+| REQ-25-10 | 25.2 | Reinstall/upgrade replaces owned files without duplicates or obsolete files | M24+ | `n/t`; upgrade check | — | todo |
+| REQ-25-11 | 25.2 | Removal limited to product files/metadata; uninstaller/package manager/documented macOS removal | M24+ | `n/t`; uninstall check | — | todo |
+| REQ-25-13 | 25.3 | Bundled VC++ redistributable, verified download, version check, current, terms respected | M24+ | `n/t`; `VerifyInputs.ps1` checks | — | todo |
+| REQ-25-14 | 25.3 | Runtime version check; install only if needed; no downgrade/uninstall | M24+ | `n/t`; manual runtime scenarios | — | todo |
+| REQ-25-15 | 25.3 | Pre-install page (plugin, destination, dependency status, Install/Cancel); decline cancels; final summary | M24+ | `n/t`; manual UI check | — | todo |
+| REQ-25-17 | 25.3 | Dependency failures and reboot reported; no false usable claim | M24+ | `n/t`; manual failure check | — | todo |
+| REQ-25-18 | 25.3 | Linux DEB/RPM dependency metadata; Debian stable/Ubuntu LTS/Fedora baselines, both arches | M24+ | `n/t`; package install on baselines | — | todo |
+| REQ-25-19 | 25.3 | Unsigned installers; SmartScreen/Gatekeeper documented; no warning-free promise | M24+ | reviewer check of release notes | — | todo |
+| REQ-25-20 | 25.4 | No legacy auto-detect/removal; manual removal documented; duplicate warning | M24+ | reviewer check of release notes | — | todo |
+| REQ-25-21 | 25.4 | Asset naming identifies product/version/OS/arch/format; rejects bad version mappings | M24+ | `n/t`; packaging input rejection check | — | todo |
+| REQ-25-22 | 25.4 | Packaging/publication fails on missing assets or failed commands | M24+ | `n/t`; packaging failure check | — | todo |
+| REQ-25-23 | 25.1 | `Installer` exists for every release target | M24+ | `n/t` (no installer tests, §25.1); release asset list | — | todo |
+| REQ-25-24 | 25.1 | Packaging reusable across PHU plugins; product data separated | M24+ | reviewer check | — | todo |
+| REQ-25-25 | 25.1 | Release workflow builds and publishes every `Installer` | M24+ | `n/t`; release workflow run | — | todo |
+| REQ-25-26 | 25.2 | Windows destination resolved through the OS | M24+ | `n/t`; manual install check | — | todo |
+| REQ-25-27 | 25.2 | Windows destination has no hard-coded drive letter | M24+ | reviewer check | — | todo |
+| REQ-25-28 | 25.2 | Windows installer format | M24+ | `n/t`; release asset list | — | todo |
+| REQ-25-29 | 25.2 | macOS installer format | M24+ | `n/t`; release asset list | — | todo |
+| REQ-25-30 | 25.2 | Linux DEB installer coverage | M24+ | `n/t`; release asset list | — | todo |
+| REQ-25-31 | 25.2 | Linux RPM installer coverage | M24+ | `n/t`; release asset list | — | todo |
