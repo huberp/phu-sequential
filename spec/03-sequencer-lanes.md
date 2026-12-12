@@ -22,13 +22,13 @@ The user selects a MIDI channel from 1 to 16. The lane follows the most recently
 
 A pitch change of the input (new note or re-sorting according to Section 4.2) is adopted only at the next step start of the respective lane. A running step plays its note until its scheduled end. A release of the source (the source no longer delivers a note) takes precedence over this quantization and stops the lane immediately according to Section 9.2.
 
-The one-sample startup input rendezvous in Section 10 is the sole exception: an empty-source lane can use input on the sample immediately following a restart point (transport start, or a loop wrap/resync that lands on a step start) for that step, without resetting its phase or retriggering an already consumed step.
+The sole exception is the input rendezvous defined in Section 10.3.
 
 ### 4.5 Position During Silence
 
 Lanes are always free-running. Silence means: the lane's source delivers no note (chord empty, index outside the chord size, or no note held on the channel). The step position continues during silence; on resumption the lane continues at the advanced position (Section 10). Chord changes while notes are held (legato transitions and re-sortings) affect the position only through a RestartMode other than `Never` (Section 4.9). Mute is not silence in this sense: the step position continues during mute. A lane with RestartMode `Never` has no reset-on-input behavior.
 
-Only consumption of the first empty-source step at transport start can wait one sample (Section 10); later silence never waits for input.
+Waiting for input is limited to the restart points defined in Section 10.3.
 
 ### 4.6 Latch Mode
 
@@ -50,7 +50,7 @@ The editor shows the lanes in a user-defined display order, a permutation of the
 
 ### 4.9 Lane Restart
 
-Each lane has an automatable RestartMode parameter and an automatable RestartQuantize parameter. A restart moves the lane to step 1 at the RestartQuantize boundary. Transport start restarts every lane regardless of RestartMode (Section 10).
+Each lane has an automatable RestartMode parameter and an automatable RestartQuantize parameter. A restart moves the lane to step 1 at the RestartQuantize boundary. Transport-start positioning is defined separately in Section 10.1.
 
 RestartMode values:
 

@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 // M28 (D-61): host trace recorder, text format, file writer and deterministic replay.
@@ -104,6 +105,52 @@ TransportInfo playingAt(double ppq) {
 
 std::string readFile(const juce::File& file) {
     return file.loadFileAsString().toStdString();
+}
+
+// D-70, spec sec. 10.1: fixture state enables one sixteenth per four-step cycle, gate 80%.
+void checkProjectGridTrace(const char* fixtureName, int lastBeat) {
+    const auto file = juce::File(PHU_HOST_TRACE_FIXTURE_DIR).getChildFile(fixtureName);
+    INFO("fixture: " << file.getFullPathName().toStdString());
+    REQUIRE(file.existsAsFile());
+    const auto parsed = parseHostTrace(readFile(file));
+    REQUIRE(parsed.errorLine == 0);
+    REQUIRE_FALSE(parsed.blocks.empty());
+    REQUIRE(parsed.blocks.front().stateBefore.has_value());
+    const auto& state = *parsed.blocks.front().stateBefore;
+    REQUIRE(readStateBlock(state.getData(), static_cast<int>(state.getSize())).outcome == LoadOutcome::loaded);
+
+    std::vector<std::vector<HostTraceMidi>> expected(parsed.blocks.size());
+    const auto expectAtBeat = [&](double beat, std::vector<std::uint8_t> bytes) {
+        for (std::size_t i = 0; i < parsed.blocks.size(); ++i) {
+            const auto& block = parsed.blocks[i];
+            if (!block.transport.isPlaying) {
+                continue;
+            }
+            const double spb = block.sampleRate * 60.0 / block.transport.tempoBeatsPerMinute;
+            const double offset = std::ceil((beat - block.transport.playheadBeat) * spb -
+                                           phu::sequencing::constants::timing::sampleRoundingEpsilon);
+            if (offset >= 0.0 && offset < block.numSamples) {
+                expected[i].push_back({static_cast<int>(offset), std::move(bytes)});
+                return;
+            }
+        }
+        FAIL("Expected beat " << beat << " is outside the fixture's playing blocks");
+    };
+
+    // Enumerate the musical grid independently of the lane scheduler and recorded (defective) output.
+    // The source is held at every integer beat from PPQ 64 through the end of each take.
+    for (int beat = 64; beat <= lastBeat; ++beat) {
+        expectAtBeat(static_cast<double>(beat), {0x90, 62, 100});
+        expectAtBeat(static_cast<double>(beat) + 0.2, {0x80, 62, 0});
+    }
+
+    const auto actual = replay(parsed);
+    REQUIRE(actual.size() == expected.size());
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        INFO("block " << i << ", PPQ " << parsed.blocks[i].transport.playheadBeat);
+        INFO("expected " << expected[i].size() << " MIDI events, got " << actual[i].size());
+        REQUIRE(actual[i] == expected[i]);
+    }
 }
 
 }  // namespace
@@ -288,6 +335,16 @@ TEST_CASE("HostTrace: recorded session replays to the identical plugin output", 
     }
     CHECK(recordedEvents > 10);
     CHECK(replay(parsed) == liveOutputs);
+}
+
+TEST_CASE("HostTrace: captured startup preserves project phase with a 191-sample lead-in",
+          "[HostTrace][M28][D-70][host-trace-regression][REQ-TRANSPORT-03]") {
+    checkProjectGridTrace("trace-20261212-173246.txt", 107);
+}
+
+TEST_CASE("HostTrace: captured startup preserves project phase with a 260-sample lead-in",
+          "[HostTrace][M28][D-70][host-trace-regression][REQ-TRANSPORT-03]") {
+    checkProjectGridTrace("trace-20261212-174440.txt", 104);
 }
 
 // Analysis tool for real host sessions (not run by default): build the plugin with

@@ -9,7 +9,7 @@ steps?|gate	spec/05-steps.md	spec §6
 velocity	spec/06-velocity.md	spec §7
 output routing|transpose	spec/07-output-routing.md	spec §8
 voices?|note-?offs?	spec/08-voice-management.md	spec §9
-transport	spec/09-transport.md	spec §10
+transport|startup|pre-?roll|phase|project[- ](grid|align|origin)|downbeat|latency compensation|rendezvous	spec/09-transport.md	spec §10 (rendezvous: §10.3)
 live changes?	spec/10-live-changes.md	spec §11
 parameters?|automation	spec/11-parameters.md	spec §12
 state|presets?	spec/12-state-presets.md	spec §13
@@ -22,6 +22,7 @@ initial state|defaults?	spec/18-initial-state.md	spec §20
 bypass	spec/19-bypass.md	spec §21
 input processing|chords?|channel filter|pass-?through	spec/02-input-processing.md	spec §3
 arp|arpeggiator	docs/architecture/04-arpeggiator-modules.md	M12-M17
+startup|pre-?roll|phase|project[- ](grid|align|origin)|downbeat|latency compensation|rendezvous	docs/architecture/04-arpeggiator-modules.md	M13-M15 startup (D-70); M14 InputRendezvous: §4.3 item 7 (D-62/D-70)
 juce|adapters?	docs/architecture/06-juce-adapter.md	M19-M24
 host trace|trace file|trace replay|missing notes|note loss	docs/architecture/06-juce-adapter.md	arch §6.8 (M28)
 threading	docs/architecture/07-threading.md	arch §7

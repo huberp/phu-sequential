@@ -27,7 +27,7 @@ flowchart TD
   L --> Z
 ```
 
-### 5.2 Algorithm (normative)
+### 5.2 Algorithm
 
 Let `n = numSamples` (of this chunk), `cfg = clampConfiguration(configuration)`. All steps below refer to one core call (one chunk, D-51); "block start" = offset 0 of the call.
 
@@ -35,26 +35,26 @@ Let `n = numSamples` (of this chunk), `cfg = clampConfiguration(configuration)`.
 1. **Transport and clock** (always first, D-14 order fix): `update = transport_.update(transport, sampleRate, n, advanceExpectation = !moreInputAtSameOffset)`; `clock = update.clock`; build `ctx = LaneContext{voices_, output, heldNotes_, clock, cfg.global.chordInputChannel}`. No transition side effect is executed yet.
 2. **Bypass** (§21, D-27):
    - `bypassed && !wasBypassed_` (enter): `voices_.releaseAll(0)` (lane and passed-through notes, oldest first), `passThrough_.clearTracking()`, every lane `stop(ctx)` (clears latch memory, §4.6).
-   - `bypassed`: if `update.transition == started`, every lane `anchorTransportStart(clock.blockStartBeat)` (phase offset follows transport start even while bypassed, §21 "resume … without reset"). For each input event in order: `e = normalizeNoteEvent(ev)`; `heldNotes_.apply(e)`; `passThrough_.trackRawNote(e)`; if `ev` is a note event, push it unchanged (raw, §21; CC64 and all non-note events are copied by the adapter, D-31). `wasBypassed_ = true`; go to 6.
+   - `bypassed`: if `update.transition == started`, every lane `anchorTransportStart(clock.blockStartBeat)` initializes lifecycle state via D-70 (§4.3 item 6; spec `REQ-TRANSPORT-01`); it does not schedule a lane trigger. For each input event in order: `e = normalizeNoteEvent(ev)`; `heldNotes_.apply(e)`; `passThrough_.trackRawNote(e)`; if `ev` is a note event, push it unchanged (raw, §21; CC64 and all non-note events are copied by the adapter, D-31). `wasBypassed_ = true`; go to 6.
    - `!bypassed && wasBypassed_` (exit): `passThrough_.adoptRawNotes(voices_)`; `wasBypassed_ = false`; `resyncAfterBypass = true`.
-3. **Settings**: every lane `updateSettings(cfg.lanes[i], patterns_.lanes[i], ctx)` (change classes §4.1 of this doc; immediate releases at offset 0; `resynchronize` is never called here, only requested, D-9).
+3. **Settings**: every lane `updateSettings(cfg.lanes[i], patterns_.lanes[i], ctx)` (change classes §4.1 of this doc; immediate releases at offset 0; `resynchronize` is never called here, only requested, D-9). M14 also uses this clock-bearing stage to materialize any cross-call rendezvous marker (§4.3 item 7); a transition in step 4 can invalidate it before execution.
 4. **Transitions** (in this order):
    1. `stopped`: `voices_.releaseAll(0)` (lane **and** pass-through voices, oldest first), `passThrough_.clearTracking()`, every lane `stop(ctx)` (pending committed, latch cleared; §10 "all sounding notes", §4.6, D-17, D-18).
-   2. `started`: lanes `startTransport(clock.blockStartBeat)` (§10: phase offset = `max(0, playhead)`; step 0 at that anchor, D-4/D-63). Negative PPQ is pre-roll; no lane step is consumed before beat zero. D-62 enables one startup source check per lane at the anchor: an unmuted empty-source lane schedules one extra item at the following sample before consuming step 0 (§4.3 item 7). Input ordering remains D-14; the musical phase and gate deadline remain unchanged.
+   2. `started`: lanes `startTransport(clock.blockStartBeat)` initialize and select their candidates through §4.3 item 6 (D-70; spec `REQ-TRANSPORT-01`–`REQ-TRANSPORT-04`). This establishes a pending timeline item; it is not an immediate trigger at offset 0. M17 leaves held-note processing in the merged loop so the candidate reads input at its mapped sample. Rendezvous state is associated with that selected step (§4.3 item 7).
    3. `discontinuity`: `voices_.releaseAll(0)`, `passThrough_.clearTracking()` (D-17), then lanes `resynchronize(clock.blockStartBeat, 0, releaseVoices = false)` (§10, D-19).
    4. `continuous`: lanes with `resyncAfterBypass` or `resynchronizeRequested()`: `resynchronize(clock.windowStartBeat, 0, releaseVoices = false)` (voices were already flushed on bypass enter; D-9). For `started`/`stopped`/`discontinuity` the transition itself has cleared the request.
    5. If the chord input channel changed and the transport is playing: every lane `onHeldNotesChanged(0)` (D-24) — after 4.1–4.4 so the lanes see their post-transition state.
    6. `idle`, `stopped`: skip step 5's timeline part (only input events are processed, all at their offsets).
 5. **Merged loop** (timeline items only if playing; input events always): repeat
    - `tv = voices_.nextScheduledEnd()` (beat, O(1), M11), `tl = min_i lanes_[i].nextTimelineBeat()` (lowest lane index on tie);
-   - **Same-offset pieces** (`moreInputAtSameOffset`, D-51): lane step starts are suppressed in this call, so the timeline candidate is computed from voice ends **only**: `tItem = tv`, and the item exists iff `tv < clock.windowEndBeat` and `clock.toSampleOffset(tv) == 0`. `tl` is not consulted, so a suppressed (possibly earlier) lane start can never hide or block a due voice end. Lane step starts and all items with `sItem > 0` stay pending for the next call;
-   - **Otherwise** (final piece / regular chunk): `tItem = min(tv, tl)`; the timeline item exists iff `tItem < clock.windowEndBeat`; its sample `sItem = clock.toSampleOffset(tItem)`;
+   - **Same-offset pieces** (`moreInputAtSameOffset`, D-51): lane step starts are suppressed in this call, so the timeline candidate is computed from voice ends **only**: `tItem = tv`, and the item exists iff §5.4's pre-clamp sample calculation puts it in this call and `clock.toSampleOffset(tv) == 0`. `tl` is not consulted, so a suppressed (possibly earlier) lane start can never hide or block a due voice end. Lane step starts and all items with `sItem > 0` stay pending for the next call;
+   - **Otherwise** (final piece / regular chunk): `tItem = min(tv, tl)`; determine membership using §5.4's pre-clamp sample calculation, then obtain `sItem = clock.toSampleOffset(tItem)`. A separate beat-window comparison is not used as a competing membership test;
    - next input event `e` (if any) is processed first iff no timeline item exists, or `e.sampleOffset < sItem`, or (`e.sampleOffset == sItem` and the timeline item is a lane event) — see 5.3;
    - **input event**: `e' = normalizeNoteEvent(e)`; `changed = heldNotes_.apply(e')`; `passThrough_.process(e', policy, voices_, output)`; if `changed` (note events, CC64) and playing: every lane `onHeldNotesChanged(e.sampleOffset)`;
    - **voice end** (item is a voice end, i.e. `tv <= tl`, or always in a same-offset piece): `voices_.endVoice(handle, sItem, output)`;
-   - **lane event**: `lanes_[i].processNextTimelineEvent(ctx)` (one step start: commits, then trigger; events at `clock.toSampleOffset(beat)`). D-62's initial empty-source check emits nothing and does not advance; its one-sample rendezvous then triggers or silently consumes step 0;
+   - **lane event**: `lanes_[i].processNextTimelineEvent(ctx)` (one step start: commits, then trigger; events at `clock.toSampleOffset(beat)`). A rendezvous source check may leave that selected step pending; the follow-up uses §4.3 item 7, without assuming its step index is 0;
    - stop when inputs are exhausted and no timeline item exists.
-   Items with `beat < windowStartBeat` cannot exist (lanes and registry are only scheduled forward; a swung step start is scheduled at the preceding step start, which is earlier, D-4/D-50); items exactly at `windowStartBeat` are inside the window.
+   Future candidates remain pending rather than being clamped onto the last sample of this call. Overdue items admitted by continuous-window handling use §5.4's offset-zero mapping; processing advances each lane/voice identity once.
 6. Publish: `PlaybackStatus` from lanes' `status()`; `BlockResult.discardStateChanged` if any lane's discard revision or mask changed (D-32); dropped event count.
 
 Bound per core call (chunk ≤ `samplesPerChunk` = 4096 samples, ≤ 4096 input events): each lane processes ≤ (step starts in the window) items, each emitting ≤ 3 events (retrigger Off, eviction Off, On); voice ends ≤ starts + 2048; input ≤ 4096 events → ≤ 2 output events each; block-start releases ≤ 2048. With the shortest step (1/64 triplet = 1/24 beat) at 999 BPM, 48 kHz, 4096 samples ≈ 34 step starts per lane: ≤ 2048 + 8192 + 8·34·3 + (8·34 + 2048) = 13 376 ≤ 14 336 = 16384 − `noteOffReserveEvents` (2048), so even core Note-Ons are never refused; Note-Offs additionally own the 2048 reserved slots (M06 partition, D-30), so no core output event is ever dropped.
@@ -81,6 +81,7 @@ Within a block, output order = processing order. For events landing on the same 
 - Scheduled lane Note-Offs and step starts lying in future blocks stay pending as beats in the registry/lane; they are emitted when their beat enters a window. A swung step start `e_k` that lies before the grid start `g_k` is simply emitted in whichever block contains `e_k` (it may be the block that also contains the end of step k−1).
 - `numSamples == 0` (D-53): the core returns without emitting or changing state; flushes, bypass edges, transport transitions and due Note-Offs are handled by the next non-empty call (their beats are then ≤ the window start and are emitted at offset 0). The adapter never calls the core with `n == 0` and emits nothing for such a host block (§6.1).
 - Input events with offsets outside `[0, n−1]` are clamped by the adapter (M19) before the core.
+- D-70 keeps phase selection outside this conversion layer. The same M04 mapping and pre-clamp block-membership calculation serve project-selected startup events and later events; no startup-only sample offset or buffer-length correction is added. Pending startup/rendezvous work passes through the existing chunk and equal-time ordering paths (spec `REQ-TRANSPORT-05`, §10.3).
 
 ---
 

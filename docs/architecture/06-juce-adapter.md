@@ -6,6 +6,8 @@
 
 > `processInternal` runs one block via `processPluginBlock` (§6.8), shared with the host-trace replay.
 
+**Transport-entry boundary (D-70):** M19 supplies host PPQ and MIDI offsets without startup snapping or latency compensation. `BlockEngine` continues rebasing PPQ only to chunk starts and host loop wraps (D-51/D-59). M14 selects the project-relative lane candidate through M17; this needs no additional host transport field or state-format change (spec §10.1). Trace recording retains the host values so replay tests exercise the same scheduling boundary.
+
 > **Implementation note (#12):** the audio-thread block logic (steps 0, 2-5) lives in `BlockEngine` (`src/BlockEngine.h/.cpp`, owns `core_`, `coreOutput_`, `inputChunk_`, `outputScratch_`, `outputOpen_`, `deferredInput_`) and `PluginProcessor` delegates to it with a temporary default configuration (§20) until M21 exists (M20 is implemented: `PluginProcessor` builds the configuration per block from `ParameterReader` via `buildConfiguration`, and `getBypassParameter()` returns the `bypass` parameter). Step 1 (state/params), TripleBuffers and playback status are not yet implemented. JUCE exposes no public `MidiBuffer::data.getNumAllocated()`, so `OutputMidiWriter` tracks the byte budget logically against `outputMidiReserveBytes`.
 
 ```cpp
@@ -439,4 +441,5 @@ Purpose: record what a real host feeds the plugin (block size, sample rate, tran
 - **Format v1** (line based, `classic` locale, doubles at `max_digits10`): `B numSamples sampleRate bypassed isPlaying hasPpq ppq bpm isLooping loopStart loopEnd`, then `I offset hex` (host input) and `O offset hex` (plugin output) of that block; `S base64`; `#` comments (incl. `# dropped blocks n`). `parseHostTrace` returns blocks plus the first malformed line.
 - **Build switch**: CMake option `PHU_ENABLE_HOST_TRACE` (default `OFF`) defines `PHU_HOST_TRACE=1` for the plugin target only; release builds contain no recorder.
 - **Replay tool**: hidden Catch2 test `[.host-trace-replay]` in `SequentialAdapterTests` reads `PHU_HOST_TRACE_FILE`, replays all blocks, compares output to the recorded output and writes `<file>.report.txt` (transport changes/jumps, every event with bar/beat, 1/16 grid deviation of note-ons in samples, note lengths with `SHORT` marker, `MISMATCH` lines).
+- **Regression fixtures**: default-suite `[host-trace-regression]` cases reuse the replay path with checked-in captures copied by CMake from `tests/fixtures/host-traces/`. Their oracle is independent of recorded output (D-70; §11); fixture provenance and test status are documented in `tests/README.md`.
 - **Limitation**: state is captured per flush, so parameter edits/automation between two flushes are attributed to the next flush (replay may then mismatch around that point).

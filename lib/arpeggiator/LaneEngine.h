@@ -42,9 +42,12 @@ public:
 
     [[nodiscard]] bool resynchronizeRequested() const noexcept;
 
+    // [RT] Initialize project-referenced phase without enabling scheduling (spec 10.1).
     void anchorTransportStart(sequencing::Beats playheadBeat) noexcept;
+    // [RT] Select the first eligible effective start on the project grid (spec 10.1).
     void startTransport(sequencing::Beats playheadBeat) noexcept;
     void stop(LaneContext& context) noexcept;
+    // [RT] Re-select from the playhead while retaining the lane's phase (spec 10.4).
     void resynchronize(
         sequencing::Beats playheadBeat,
         sequencing::SampleOffset offset,
@@ -64,6 +67,53 @@ public:
     discardMask() const noexcept;
 
 private:
+    /// Audio-thread-owned input rendezvous lifecycle (spec 10.3; design 4.3 item 7).
+    class InputRendezvous {
+    public:
+        /// Discard the candidate's rendezvous.
+        void clear() noexcept { arm(false); }
+
+        /// Enable the source check for a newly selected candidate.
+        void arm(bool enabled) noexcept {
+            state_ = enabled ? State::armed : State::inactive;
+            originalBeat_ = 0;
+        }
+
+        /// Retain the musical start while deferring the onset by one sample.
+        void defer(sequencing::Beats originalBeat, bool toNextBlock) noexcept {
+            originalBeat_ = originalBeat;
+            state_ = toNextBlock ? State::deferredToNextBlock : State::deferred;
+        }
+
+        /// Consume the cross-call marker; the caller maps the onset with the new clock.
+        [[nodiscard]] bool resumeAtBlockStart() noexcept {
+            if (state_ != State::deferredToNextBlock) {
+                return false;
+            }
+            state_ = State::deferred;
+            return true;
+        }
+
+        /// Whether the candidate still needs its source check.
+        [[nodiscard]] bool isArmed() const noexcept { return state_ == State::armed; }
+        /// Whether a source check or deferred onset remains outstanding.
+        [[nodiscard]] bool isActive() const noexcept { return state_ != State::inactive; }
+        /// Whether the candidate's onset was deferred.
+        [[nodiscard]] bool isDeferred() const noexcept {
+            return state_ == State::deferred || state_ == State::deferredToNextBlock;
+        }
+
+        /// Preserve the original gate reference for a deferred onset.
+        [[nodiscard]] sequencing::Beats musicalBeat(sequencing::Beats scheduledBeat) const noexcept {
+            return isDeferred() ? originalBeat_ : scheduledBeat;
+        }
+
+    private:
+        enum class State { inactive, armed, deferred, deferredToNextBlock };
+        State state_ = State::inactive;
+        sequencing::Beats originalBeat_ = 0;
+    };
+
     // Implementation-detail helpers (not part of the architecture.md sketch).
     [[nodiscard]] sequencing::SourceSelector effectiveCommittedSelector(const LaneContext& context) const noexcept;
     void commitPendingSelector() noexcept;
@@ -73,6 +123,7 @@ private:
     void triggerStep(int stepIndex, sequencing::Beats triggerBeat, sequencing::SampleOffset offset,
                      LaneContext& context) noexcept;
     void scheduleNextStepStart(int stepIndex, std::int64_t loopIndex) noexcept;
+    void selectNextStepStart(sequencing::Beats playheadBeat) noexcept;
     void clearPendingRestart() noexcept;
     void detectRestartTrigger(const std::optional<sequencing::SourceNote>& previous,
                               const std::optional<sequencing::SourceNote>& current,
@@ -93,9 +144,7 @@ private:
     bool layoutPending_ = false;
     bool resynchronizeRequested_ = false;
     bool running_ = false;
-    bool rendezvousPending_ = false;
-    bool rendezvousDeferred_ = false;
-    sequencing::Beats rendezvousBeat_ = 0;  // musical beat of the step held back by D-62
+    InputRendezvous rendezvous_;
     sequencing::Beats phaseOffsetBeat_ = 0;
     struct NextStepStart {
         sequencing::Beats effectiveBeat;

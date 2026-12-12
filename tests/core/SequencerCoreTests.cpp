@@ -10,9 +10,12 @@
 #include "support/ScenarioRunner.h"
 #include "support/AllocationGuard.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <random>
+#include <span>
 #include <vector>
 
 // M17 Sequencer core: end-to-end integration of transport, pass-through, and the lane engines
@@ -166,26 +169,71 @@ TEST_CASE("SequencerCore: held keys at transport start drive lanes at once (REQ-
 
 TEST_CASE("SequencerCore: deferred startup with a sub-sample gate ends at its onset without allocation",
           "[SequencerCore][startup-input][REQ-10-5][REQ-17-1]") {
+    const bool acrossBlocks = GENERATE(false, true);
+    const double nextTempo = GENERATE(60.0, 240.0);
     auto config = makeSingleLaneConfig();
     config.lanes[0].baseTimingIndex = 0;
     config.lanes[0].gatePercent = 1;
     ScenarioRunner runner(config);
-    const std::array events{makeNoteOn(1, 1, 38, 90)};
-    auto input = makeInput(events, transportAt(0.0, 999.0), 16);
+    const int onsetOffset = acrossBlocks ? 0 : 1;
+    const std::array events{makeNoteOn(onsetOffset, 1, 38, 90)};
+    auto first = makeInput({}, transportAt(0.0, 999.0), 1);
+    first.sampleRate = 1000.0;
+    auto input = makeInput(events, acrossBlocks ? transportAt(999.0 / 60000.0, nextTempo)
+                                              : transportAt(0.0, 999.0),
+                           acrossBlocks ? 1 : 16);
     input.sampleRate = 1000.0;
     OutputEventBuffer output(constants::capacity::outputEventsPerBlock);
     std::size_t allocations = 0;
+    bool firstWasSilent = true;
     {
         phu::test::AllocationGuard guard;
+        if (acrossBlocks) {
+            runner.core().processBlock(first, config, output);
+            firstWasSilent = output.size() == 0;
+        }
         runner.core().processBlock(input, config, output);
         allocations = guard.allocationCount();
     }
     CHECK(allocations == 0);
+    CHECK(firstWasSilent);
     REQUIRE(output.events().size() >= 2);
     CHECK(output.events()[0].kind == MidiEventKind::noteOn);
-    CHECK(output.events()[0].sampleOffset == 1);
+    CHECK(output.events()[0].sampleOffset == onsetOffset);
     CHECK(output.events()[1].kind == MidiEventKind::noteOff);
-    CHECK(output.events()[1].sampleOffset == 1);
+    CHECK(output.events()[1].sampleOffset == onsetOffset);
+}
+
+TEST_CASE("SequencerCore: projected startup rendezvous survives tempo and same-offset boundaries",
+          "[SequencerCore][D-70][startup-input][REQ-TRANSPORT-05]") {
+    const double nextTempo = GENERATE(60.0, 240.0);
+    auto config = makeSingleLaneConfig();
+    config.lanes[0].gatePercent = 80;
+    ScenarioRunner runner(config);
+    // At 120 BPM the projected step at beat 1 lands on sample 1, the last sample of this call.
+    runner.runChunk(makeInput({}, transportAt(1.0 - 1.0 / 24000.0), 2));
+    REQUIRE(runner.captured().empty());
+    const double nextPpq = 1.0 + 1.0 / 24000.0;
+    runner.runChunk(makeInput({}, transportAt(nextPpq, nextTempo), 0));
+    const std::array notes{makeNoteOn(0, 1, 60, 100)};
+    auto piece = makeInput(notes, transportAt(nextPpq, nextTempo), 1);
+    piece.moreInputAtSameOffset = true;
+    // ScenarioRunner counts physical samples; non-final pieces use the core directly.
+    OutputEventBuffer output(constants::capacity::outputEventsPerBlock);
+    std::size_t allocations = 0;
+    {
+        phu::test::AllocationGuard guard;
+        runner.core().processBlock(piece, config, output);
+        allocations = guard.allocationCount();
+    }
+    CHECK(allocations == 0);
+    CHECK(output.size() == 0);
+    runner.runChunk(makeInput({}, transportAt(nextPpq, nextTempo), 1));
+    REQUIRE(runner.captured().size() == 1);
+    CHECK(runner.captured()[0].absoluteSample == 2);
+    CHECK(runner.captured()[0].kind == MidiEventKind::noteOn);
+    runner.runChunk(makeInput({}, transportStopped(), 1));
+    CHECK(runner.allNotesClosed());
 }
 
 // --- REQ-10-7: playhead discontinuity ---------------------------------------------------
@@ -548,12 +596,68 @@ TEST_CASE("SequencerCore: adopted step pattern drives step on/off and By Step ve
     }
 }
 
-TEST_CASE("SequencerCore: every transport start re-anchors the lanes at step 1 (REQ-10-1)", "[SequencerCore][REQ-10-1]") {
+TEST_CASE("SequencerCore: future nonzero startup step and its gate are independent of buffer partition",
+          "[SequencerCore][D-70][startup-input][REQ-TRANSPORT-05]") {
+    const double rate = GENERATE(44100.0, 96000.0);
+    const double bpm = GENERATE(120.0, 133.0);
+    const int blockSize = GENERATE(1, 127, 480, 4096);
+    const int inputLateBy = GENERATE(0, 1, 2);
+    CAPTURE(rate, bpm, blockSize, inputLateBy);
+    const double spb = rate * 60.0 / bpm;
+    constexpr double startPpq = 0.1;
+    const auto sampleAt = [spb](double beat) {
+        return static_cast<std::int64_t>(std::ceil((beat - startPpq) * spb -
+                                                 constants::timing::sampleRoundingEpsilon));
+    };
+    auto config = makeSingleLaneConfig();
+    config.lanes[0].gatePercent = 80;
+    ScenarioRunner runner(config);
+    PatternSnapshot pattern;
+    for (int step = 0; step < 16; ++step) {
+        pattern.lanes[0].steps.setEnabled(step, step == 1 || step == 2);
+    }
+    runner.core().setPatterns(pattern);
+    const auto inputSample = sampleAt(0.25) + inputLateBy;
+    const auto end = sampleAt(0.8);
+    for (std::int64_t cursor = 0; cursor < end;) {
+        const auto count = static_cast<SampleOffset>(std::min<std::int64_t>(blockSize, end - cursor));
+        std::array<MidiEvent, 1> notes{};
+        const bool hasInput = inputSample >= cursor && inputSample < cursor + count;
+        if (hasInput) {
+            notes[0] = makeNoteOn(static_cast<SampleOffset>(inputSample - cursor), 1, 60, 100);
+        }
+        auto input = makeInput(std::span<const MidiEvent>(notes.data(), hasInput ? 1 : 0),
+                               transportAt(startPpq + static_cast<double>(cursor) / spb, bpm), count);
+        input.sampleRate = rate;
+        runner.runChunk(input);
+        cursor += count;
+    }
+    const auto& events = runner.captured();
+    const bool firstPlays = inputLateBy <= 1;
+    REQUIRE(events.size() == (firstPlays ? 4 : 2));
+    std::size_t next = 0;
+    if (firstPlays) {
+        CHECK(events[next].kind == MidiEventKind::noteOn);
+        CHECK(events[next++].absoluteSample == inputSample);
+        CHECK(events[next].kind == MidiEventKind::noteOff);
+        CHECK(events[next++].absoluteSample == sampleAt(0.45));
+    }
+    CHECK(events[next].kind == MidiEventKind::noteOn);
+    CHECK(events[next++].absoluteSample == sampleAt(0.5));
+    CHECK(events[next].kind == MidiEventKind::noteOff);
+    CHECK(events[next].absoluteSample == sampleAt(0.7));
+    CHECK(runner.allNotesClosed());
+}
+
+TEST_CASE("SequencerCore: transport starts restore project phase at off-grid and on-grid playheads",
+          "[SequencerCore][REQ-TRANSPORT-01][REQ-TRANSPORT-04]") {
     ScenarioRunner runner(makeEighthByStepConfig());
     const std::vector<MidiEvent> chord{makeNoteOn(0, 1, 50, 64)};
 
     // First start somewhere off the 1/8 raster.
     runPlaying(runner, 0.3, 3 * eighthSamples, chord);
+    REQUIRE_FALSE(noteOns(runner).empty());
+    CHECK(noteOns(runner).front().absoluteSample == 4800);  // first eligible step is beat 0.5
     for (int cycle = 0; cycle < 3; ++cycle) {
         runner.runChunk(makeInput({}, transportStopped(), 4096));
         const auto restartSample = runner.sampleCursor();

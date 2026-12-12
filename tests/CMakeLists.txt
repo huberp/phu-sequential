@@ -99,6 +99,13 @@ target_include_directories(SequentialAdapterTests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../src
 )
 
+foreach(_trace IN ITEMS trace-20261212-173246.txt trace-20261212-174440.txt)
+    configure_file("fixtures/host-traces/${_trace}" "fixtures/host-traces/${_trace}" COPYONLY)
+endforeach()
+target_compile_definitions(SequentialAdapterTests PRIVATE
+    PHU_HOST_TRACE_FIXTURE_DIR="${CMAKE_CURRENT_BINARY_DIR}/fixtures/host-traces"
+)
+
 target_link_libraries(SequentialAdapterTests PRIVATE
     SequentialCoreLib
     Catch2::Catch2WithMain
