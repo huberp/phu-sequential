@@ -25,11 +25,13 @@ Get-ChildItem -LiteralPath $Bundle -Recurse -Force | ForEach-Object {
         throw "The input bundle contains a link: $($_.FullName)"
     }
 }
-$compilerFiles = @(Get-ChildItem -LiteralPath (Join-Path $BuildDirectory 'CMakeFiles') -Filter CMakeCXXCompiler.cmake -Recurse)
+$compilerFiles = @(Get-ChildItem -LiteralPath (Join-Path $BuildDirectory 'CMakeFiles') -Directory |
+    ForEach-Object { Join-Path $_.FullName 'CMakeCXXCompiler.cmake' } |
+    Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
 if ($compilerFiles.Count -ne 1) {
     throw 'Expected exactly one compiler metadata file in the application build directory.'
 }
-$compiler = Select-String -LiteralPath $compilerFiles[0].FullName -Pattern '^set\(CMAKE_CXX_COMPILER_VERSION "19\.(\d+)\.(\d+)\.(\d+)"\)$'
+$compiler = Select-String -LiteralPath $compilerFiles[0] -Pattern '^set\(CMAKE_CXX_COMPILER_VERSION "19\.(\d+)\.(\d+)\.(\d+)"\)$'
 if (-not $compiler) {
     throw 'The application build must use an identifiable MSVC compiler.'
 }

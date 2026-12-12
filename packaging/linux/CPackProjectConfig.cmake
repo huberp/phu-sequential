@@ -1,0 +1,6 @@
+if(CPACK_GENERATOR STREQUAL "ZIP")
+    set(component portable)
+else()
+    set(component native)
+endif()
+set(CPACK_INSTALL_CMAKE_PROJECTS "${CPACK_PHU_BUILD_DIR};phu-installer;${component};/")

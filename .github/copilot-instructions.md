@@ -4,9 +4,9 @@ VST3 MIDI arpeggiator sequencer (C++20, JUCE only in `src/`, Catch2 v3 tests).
 
 ## Rules for every change
 
-1. **Spec first**: [spec/README.md](../spec/README.md) is the source of truth (cited as `§n`). It wins over every other document. If the spec is silent on a point, follow [docs/README.md](../docs/README.md) and the design decisions (D-nn); if those are also silent, state the assumption explicitly in your response and do not edit `spec/README.md` unless asked.
+1. **Spec first**: [spec/README.md](../spec/README.md) is the source of truth for behavior (cited as `§n`). It wins over every other document. If the spec is silent, follow [docs/README.md](../docs/README.md) and the design decisions (D-nn). Stop and ask the user only when (a) the spec and docs give no answer and (b) the choice changes observable plugin behavior, a public interface, or a module boundary. Choices with no observable or interface impact (internal data structures, private helper names, local algorithms) are yours to make; note them in one line in your summary. Do not edit `spec/README.md` unless asked.
 2. **Architecture**: [docs/README.md](../docs/README.md) defines layout, target names, namespaces and module interfaces (modules `M01`–`M28`).
-3. **Report deviations**: If your change deviates from the spec or architecture, state the deviation and the reason explicitly. If you notice a pre-existing deviation outside your change, mention it briefly in one line but do not fix it unless asked.
+3. **Report deviations**: Do not introduce deviations from the spec or architecture. If you notice a pre-existing deviation outside your change, mention it briefly in one line but do not fix it unless asked.
 4. **Keep docs in sync**: if you change names, interfaces or module organization, update [docs/README.md](../docs/README.md) (and `docs/module-map.md` if files/tests move) in the same commit.
 5. C++/JUCE rules (RT safety, namespaces, Catch2 pitfalls): `.github/instructions/cpp.instructions.md` (auto-applied to C++ files).
 6. All code, tests and scripts must work on every CI platform (Windows x64, Linux x64/arm64, macOS x64/arm64): CMake-native/cross-platform mechanisms only. See `.github/workflows/`.
@@ -15,6 +15,7 @@ VST3 MIDI arpeggiator sequencer (C++20, JUCE only in `src/`, Catch2 v3 tests).
 9. **Spec writing style**: when adding or editing text under `spec/`, follow [docs/spec-writing-guardrails.md](../docs/spec-writing-guardrails.md) (testable single-keyword requirements, no hedging/vague words, state each fact once, stable `REQ-` anchors; widely known acronyms such as MIDI/VST3 are fine, self-invented abbreviations are not). Do not rewrite untouched spec text.
 
 10. **Single source of truth**: every fact has one owner document ([docs/doc-ownership.md](../docs/doc-ownership.md)). Rules, ranges and defaults live in `spec/`; architecture, decisions and the test matrix reference them by anchor and never restate them or use `MUST`/`SHALL`/`SHOULD`. Lane parameters are declared once in `src/LaneParameterTable.h`. Check with `cmake -P scripts/check_doc_single_source.cmake` (also a post-tool hook and CI step).
+11. **Design writing**: when adding or editing architecture text, follow [docs/design-writing-guardrail.md](../docs/design-writing-guardrail.md). Apply its clarification rules when implementing from the spec and design.
 
 ## Navigate cheaply (do NOT read whole docs)
 
