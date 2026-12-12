@@ -41,6 +41,8 @@ End-user documentation lives in [USER_GUIDE.md](USER_GUIDE.md) (rendered to `USE
 | §12 | [Spec Ambiguities](architecture/12-spec-ambiguities.md) | A-n ambiguities | ~9.7 KB |
 | §13 | [Installer Design](architecture/13-installers.md) | Planned reusable packaging and release design (spec §25) | |
 | — | [Spec Writing Guardrails](spec-writing-guardrails.md) | Writing-style rules for new/edited spec text | ~8 KB |
+| — | [Design Writing Guardrail](design-writing-guardrail.md) | Risk-based detail, spec-to-design traceability, and implementation alignment | |
+| — | [Guardrails Overview](guardrails.md) | Configured checks, agent guidance, and proposed additions | |
 
 ---
 

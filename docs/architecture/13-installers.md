@@ -1,8 +1,8 @@
 # 13. Installer Design
 
-**Status:** local Windows packaging implemented with WiX; the toolkit switch to
-Inno Setup (D-69) is designed but not yet implemented. Installer behavior has
-not been tested. Other platforms and release integration are planned. Implements
+**Status:** local Windows packaging uses Inno Setup (D-69), macOS packaging uses
+CPack productbuild, and Linux packaging uses CPack DEB, RPM and ZIP generators.
+Installer behavior has not been tested. Release integration is planned. Implements
 [spec §25](../../spec/23-installers.md).
 The spec governs behavior. Keep the packaging small and reusable for other PHU
 plugins without introducing a separate framework.
@@ -83,21 +83,35 @@ Use a stable `AppId` so reinstall and upgrade replace the product's installer-
 owned files, and let the toolkit manage product files and uninstall registration.
 
 **macOS.** Install both formats together using stable package identities and
-bundle replacement semantics. The native conclusion identifies the formats and
-states that no additional dependencies were installed. Document removal of the
-product bundles and receipt separately; forgetting a receipt does not remove files.
+bundle replacement semantics. The local packaging presets verify both bundles'
+versions and architectures and require a native host; Rosetta-based x64
+packaging on Apple Silicon is not supported. A required CPack component carries
+both bundles with a component plist that disables relocation and uses atomic
+bundle replacement. Its receipt identifier is
+`com.phuplugins.phu-sequential.plugins`. A custom distribution template adds
+the native conclusion, which identifies the formats and states that no
+additional dependencies were installed. See the
+[local build and removal instructions](../../README.md#local-macos-installer).
+Forgetting a receipt does not remove files.
 
 **Linux.** Build against compatible Debian stable, Ubuntu LTS and Fedora
 baselines for each supported architecture. Use distribution tooling to derive
 dependencies from the built plugin and include necessary dynamically loaded
 libraries. Produce the portable ZIP from a documented compatible baseline;
 document manual installation to `~/.vst3/PHU/` and its compatibility limits.
+The native packaging presets select DEB on Debian/Ubuntu or RPM on Fedora and
+also produce a ZIP. `dpkg-shlibdeps` and RPM automatic dependency generation
+cover linked libraries; the product data lists JUCE's dynamically loaded X11
+libraries separately. Input validation checks the ELF architecture and VST3
+manifest version. Asset names include the distribution and version used for
+the build. The portable release baseline is Ubuntu 24.04 LTS. See the
+[local instructions](../../README.md#local-linux-installer-and-portable-zip).
 Package managers handle installation, removal, dependencies and their own UI.
 
 All installers are initially unsigned, and macOS packages are not notarized.
 Document SmartScreen and Gatekeeper limitations and safe user instructions.
 
-**Donation link (spec REQ-25-1, D-67).** `packaging/CMakeLists.txt` extracts the URL from `constants::donation::url` in `lib/sequencing/Constants.h` (file(STRINGS) + regex) and passes `DONATION_URL` to the packaging scripts, which substitute it into the installer definitions. Windows Inno Setup: a link on the final page of the wizard (REQ-25-1; to be implemented with the toolkit switch). macOS productbuild: link in the conclusion page (`CPACK_RESOURCE_FILE_...` conclusion HTML). Linux DEB/RPM: no final page, so the post-install script prints the URL to stdout; failures of this print never fail the installation. Portable ZIP: URL in `packaging/INSTALL.txt` (implemented; manual copy of the URL). macOS and Linux installers are not yet implemented; this applies when they are.
+**Donation link (spec REQ-25-1, D-67).** `packaging/CMakeLists.txt` extracts the URL from `constants::donation::url` in `lib/sequencing/Constants.h` (file(STRINGS) + regex) and passes it to the packaging scripts. Windows Inno Setup uses a link on the final page. macOS productbuild uses a link in the custom conclusion HTML. Linux DEB/RPM packages print the URL to stdout after installation; failures of this print never fail the installation. The Linux portable ZIP includes the URL in its installation instructions.
 
 ## 13.3 Lifecycle and Existing Copies
 
@@ -113,10 +127,20 @@ identify and remove them manually and warn about duplicate discovery.
 Use the release tag for plugin and package identity. Accept `vM.m.p` and
 `vM.m.p-rcN`, with no leading zeroes except `0`, `M` and `m` in 0..255,
 `p` in 0..64, and `N` in 1..998. Reject unsupported tags before packaging.
-The Windows installer uses `M.m.p` from the release tag as its package version;
-the toolkit refuses downgrades by comparing this version against the installed
-one. RC identity is preserved in display and asset names, not in the package
-version. Use the numeric mapping `M.m.(p*1000+N)` for an RC and
+For Windows, set Inno Setup's `AppVersion` and `VersionInfoProductTextVersion`
+to the release tag without its leading `v`, including `-rcN` when present.
+This preserves prerelease identity in the installed application's version
+metadata and the installer's textual product version. Set the numeric
+`VersionInfoVersion` and `VersionInfoProductVersion` to `M.m.p.N` for an RC
+and `M.m.p.999` for a final release. The installer records this numeric
+version in product-owned, system-wide installation metadata after a successful
+install. Its setup script compares the incoming version with the recorded
+version and rejects downgrades; matching versions permit reinstall. If an
+installer-owned installation exists but its recorded version is missing or
+invalid, report the error rather than assuming an upgrade. Uninstall removes
+the product-owned version metadata.
+
+Use the numeric mapping `M.m.(p*1000+N)` for an RC and
 `M.m.(p*1000+999)` for a final release for the macOS receipt, and
 `M.m.p~rcN` / `M.m.p` for Linux. Preserve the full tag in asset names and
 user-visible release information; use `M.m.p` as the JUCE plugin version.
@@ -151,17 +175,19 @@ The previous design used WiX 7.0.1 (MS-RL source, OSMF binary EULA). It was
 replaced because official WiX v6 and later binaries require EULA acceptance in
 CI and a maintenance fee at or above US$10,000 annual revenue, which
 `REQ-25-3` rules out. The WiX packaging sources under `packaging/windows/`
-(`Bundle.wxs`, `Plugin.wxs`, `Theme.xml`, `Package.cmake`) are superseded by
-this decision and are removed by the toolkit-switch implementation. Inno Setup
+were removed by the toolkit switch. Inno Setup
 was chosen over NSIS 3.13 (zlib license, also obligation-free) for lower
 scripting maintenance: registry version checks, redist chaining with reboot
 handling, custom first and final pages and the donation link map to compact,
 readable Pascal Script. The MSI layer is dropped with the toolkit; the stable
-`AppId` replaces the WiX bundle and MSI upgrade identities, and `M.m.p`
-replaces the MSI version mapping (§13.4).
+`AppId` replaces the WiX bundle and MSI upgrade identities, and Windows version
+metadata and downgrade handling use the scheme in §13.4.
 
 References: [Inno Setup](https://jrsoftware.org/),
 [Inno Setup license](https://jrsoftware.org/isinfo.php),
+[Inno Setup AppVersion](https://jrsoftware.org/ishelp/topic_setup_appversion.htm),
+[Inno Setup VersionInfoProductTextVersion](https://jrsoftware.org/ishelp/topic_setup_versioninfoproducttextversion.htm),
+[Inno Setup VersionInfoVersion](https://jrsoftware.org/ishelp/topic_setup_versioninfoversion.htm),
 [Inno Setup 6.5.0 announcement](https://groups.google.com/g/innosetup-announce/c/xFoxpW036-w),
 [VST3 locations](https://steinbergmedia.github.io/vst3_dev_portal/pages/Technical+Documentation/Locations+Format/Plugin+Locations.html),
 [Microsoft runtime deployment](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files).
