@@ -147,6 +147,18 @@ def test_correction_respects_distance_limit(store: Store):
     assert corrections == {}
 
 
+def test_natural_word_not_corrected(store: Store):
+    _, corrections = search(store, HashEmbedder(), "what are the most important concepts", k=5, expand=False)
+    assert corrections == {}
+
+
+def test_correction_opt_out(store: Store):
+    results, corrections = search(store, HashEmbedder(), "what is rendevouzes doing",
+                                  k=5, expand=False, correct=False)
+    assert corrections == {}
+    assert all(r["corrections"] == {} for r in results)
+
+
 def test_graph_expansion_adds_related_class(store: Store):
     results, _ = search(store, HashEmbedder(), "semantic index insert", k=3, expand=True)
     symbols = {r["symbol"] for r in results}

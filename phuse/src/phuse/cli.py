@@ -70,7 +70,8 @@ def cmd_query(args) -> int:
     store, _ = _open_store(args)
     try:
         emb = _load_embedder(args.strict)
-        results, corrections = search(store, emb, args.query, k=args.k, expand=not args.no_expand)
+        results, corrections = search(store, emb, args.query, k=args.k,
+                                      expand=not args.no_expand, correct=not args.no_correct)
         if args.json:
             print(json.dumps({"count": len(results), "corrections": corrections, "results": results}, indent=2))
         else:
@@ -148,6 +149,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_q.add_argument("query")
     p_q.add_argument("-k", type=int, default=10)
     p_q.add_argument("--no-expand", action="store_true", help="disable graph expansion")
+    p_q.add_argument("--no-correct", action="store_true", help="disable query correction")
     p_q.set_defaults(func=cmd_query)
 
     p_sym = sub.add_parser("sym", help="exact/fuzzy symbol lookup", parents=[common])

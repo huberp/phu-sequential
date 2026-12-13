@@ -26,6 +26,7 @@ phuse index --repo .              # incremental (only changed files)
 phuse index --repo . --full       # rebuild everything
 phuse q  "how are lane parameters serialized?" -k 10
 phuse q  "what is rendevouzes doing" -k 5        # typo-tolerant: prints `note: corrected 'rendevouzes' -> 'rendezvous'`
+phuse q  "..." --no-correct                      # disable query correction
 phuse q  "ChunkStore" --json -k 5
 phuse sym SemanticIndex
 phuse status

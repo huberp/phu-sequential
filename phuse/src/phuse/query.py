@@ -34,9 +34,9 @@ def damerau_levenshtein(a: str, b: str) -> int:
 
 
 def _max_edit_distance(token_len: int) -> int:
-    if token_len <= 4:
+    if token_len <= 5:
         return 1
-    if token_len <= 7:
+    if token_len <= 9:
         return 2
     return 3
 
@@ -108,8 +108,8 @@ class Searcher:
         self.store = store
         self.embedder = embedder
 
-    def search(self, query: str, k: int = 10, expand: bool = True) -> tuple[list[dict], dict[str, str]]:
-        corrections = detect_corrections(query, self.store.vocabulary())
+    def search(self, query: str, k: int = 10, expand: bool = True, correct: bool = True) -> tuple[list[dict], dict[str, str]]:
+        corrections = detect_corrections(query, self.store.vocabulary()) if correct else {}
         if corrections:
             query = _apply_corrections(query, corrections)
         fused = self._ranking(query, k)
@@ -165,5 +165,5 @@ class Searcher:
         return fused
 
 
-def search(repo_store: Store, embedder, query: str, k: int = 10, expand: bool = True) -> tuple[list[dict], dict[str, str]]:
-    return Searcher(repo_store, embedder).search(query, k=k, expand=expand)
+def search(repo_store: Store, embedder, query: str, k: int = 10, expand: bool = True, correct: bool = True) -> tuple[list[dict], dict[str, str]]:
+    return Searcher(repo_store, embedder).search(query, k=k, expand=expand, correct=correct)

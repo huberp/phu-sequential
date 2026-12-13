@@ -118,8 +118,8 @@ MUST NOT be corrected.
 ### REQ-PHUSE-31: Correction candidates
 A correction candidate MUST share at least 2 character trigrams with the query
 token. The Damerau-Levenshtein distance of a candidate MUST NOT exceed the
-limit for the token length: 1 for length 4, 2 for lengths 5 to 7, and 3 for
-length 8 and above. phuse MUST select the candidate with the smallest
+limit for the token length: 1 for lengths 4 to 5, 2 for lengths 6 to 9, and 3
+for lengths 10 and above. phuse MUST select the candidate with the smallest
 distance. Ties are broken by the shortest word, then by lexicographic order.
 
 ### REQ-PHUSE-32: Corrected search
@@ -132,6 +132,10 @@ MUST print one note line per correction before the hits.
 The vocabulary MUST contain the lowercased identifier tokens of chunk symbols
 and chunk text, including snake_case and camelCase parts. Rebuilding the
 vocabulary MUST NOT recompute embeddings.
+
+### REQ-PHUSE-34: Correction opt-out
+`--no-correct` MUST disable the query correction for one `phuse q` call.
+Corrections MUST NOT be applied and MUST NOT appear in the output.
 
 ## §6 Embeddings
 
