@@ -24,6 +24,10 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-14 | CLI contract: exit codes 0/1/2, `--json`, no prompts | REQ-PHUSE-21 to REQ-PHUSE-24 |
 | D-PHUSE-15 | Accepted gap: `#ifdef` branches indexed twice | REQ-PHUSE-10 |
 | D-PHUSE-16 | Typo-tolerant query correction via trigram overlap + edit distance against an index vocabulary | REQ-PHUSE-30 to REQ-PHUSE-34 |
+| D-PHUSE-17 | Heading-based prose chunker for `spec/` + `docs/` Markdown | REQ-PHUSE-35, REQ-PHUSE-36 |
+| D-PHUSE-18 | Spec anchors (`§n`, `REQ-a-b`, `D-nn`) as chunk aliases findable via `phuse sym` | REQ-PHUSE-37 |
+| D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-PHUSE-39 |
+| D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-PHUSE-38 |
 
 ## D-PHUSE-01: Library layer without a service
 
@@ -167,4 +171,46 @@ natural word absent from the code vocabulary was corrected to an unrelated
 identifier. Limits 1 (length 4–5), 2 (6–9), 3 (≥ 10) block that case and keep
 the motivating one. Residual limitation: a valid natural word with a
 distance-compliant vocabulary neighbor can still be corrected; `--no-correct`
-is the escape hatch (REQ-PHUSE-34).
+is the escape hatch (REQ-PHUSE-34). With Markdown indexing (D-PHUSE-17), the
+vocabulary gains prose words: common English words that occur in `spec/` or
+`docs/` become known tokens and are no longer correction candidates.
+
+## D-PHUSE-17: Heading-based prose chunker
+
+`spec/` and `docs/` Markdown is chunked at `##` and `###` headings; `#` starts
+the document root chunk; text before the first heading forms its own chunk;
+deeper levels stay in the body. Sections below 200 characters merge into their
+parent chunk — the prose analog of the code preamble chunk; children of a
+merged section re-attach to the nearest emitted ancestor, so `contains` edges
+always point at real chunks. The chunk symbol is the heading path joined with
+` :: `; the context carries the document title first; the embedding text
+follows the same context-first order as code (D-PHUSE-03). No tree-sitter, no
+fallback path — Markdown cannot fail to parse (REQ-PHUSE-35, REQ-PHUSE-36).
+
+## D-PHUSE-18: Anchors as aliases
+
+Anchors (`§<n>(.<n>)*`, `REQ-<a>-<b>`, `D-<n>`) found in a chunk's text are
+stored in a `chunk_aliases` table. `chunks_for_symbol` falls back to the alias
+table when the exact symbol lookup misses, so `phuse sym REQ-24-17`,
+`phuse sym §22.3`, and `phuse sym D-69` land on the chunk that cites or owns
+the anchor — including the decision-index table, whose single chunk carries
+all `D-nn` anchors it lists (REQ-PHUSE-37).
+
+## D-PHUSE-19: Unified ranking with kind filter
+
+Code and prose chunks compete in one RRF ranking; `--kind code|spec|all`
+(default `all`) filters the fused list before the top-k cut and applies to
+expansion results as well. Filtering after fusion keeps one contract and one
+score scale; the `kind` field makes provenance visible. A separate index or
+per-kind weighting would duplicate machinery without answering any query that
+the filter cannot (REQ-PHUSE-39).
+
+## D-PHUSE-20: Heading hierarchy as `contains` edges
+
+Every emitted prose section gets a `contains` edge from its nearest emitted
+ancestor section, stored in the existing `edges` table. Graph expansion
+treats `contains` like `inherits` or `calls`: a hit on `§22` pulls its
+subsections in at score × 0.5 with `via` provenance. The code↔spec cross-link
+(code comments citing `§n` → `specified-by` edges) is deliberately deferred to
+its own step; this decision only covers structure internal to the documents
+(REQ-PHUSE-38).

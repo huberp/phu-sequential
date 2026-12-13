@@ -36,8 +36,10 @@ Unchanged files MUST NOT trigger embedding recomputation.
 
 ### REQ-PHUSE-08: File selection
 Indexing MUST cover files with extensions `.cpp .cc .cxx .c .h .hh .hpp .hxx
-.ipp .inl`. Indexing MUST exclude `.gitignore` name entries, `build`-like
-directories, and `.git`, `.github`, `node_modules`.
+.ipp .inl`. Indexing MUST additionally cover `.md` files whose repository path
+starts with `spec/` or `docs/` (REQ-PHUSE-35). Indexing MUST exclude
+`.gitignore` name entries, `build`-like directories, and `.git`, `.github`,
+`node_modules`.
 
 ### REQ-PHUSE-09: Index location
 The index MUST live outside the repository at
@@ -69,6 +71,24 @@ into one preamble chunk per file.
 On parser errors, the file MUST additionally be indexed as line-window chunks.
 The file MUST NOT be dropped.
 
+### REQ-PHUSE-35: Markdown scope
+phuse MUST index `.md` files under `spec/` and `docs/` of the repository.
+`.md` files at any other repository path MUST NOT be indexed.
+
+### REQ-PHUSE-36: Prose chunking
+A Markdown document MUST be chunked at `##` and `###` headings. A `#` heading
+MUST start the document root chunk. Text before the first heading MUST form
+its own chunk. A section shorter than 200 characters MUST be merged into its
+parent chunk; a chunk without a parent chunk MUST NOT be merged. Every prose
+chunk MUST carry the heading path as context, with the document title as its
+first context entry.
+
+### REQ-PHUSE-37: Anchor aliases
+An anchor matching `§<n>(.<n>)*`, `REQ-<a>-<b>`, or `D-<n>` occurring in a
+prose chunk MUST be stored as an alias of that chunk. `phuse sym <anchor>`
+MUST find the chunk through its aliases. The chunk symbol MUST be the heading
+path joined with ` :: `.
+
 ## §4 Relationships
 
 ### REQ-PHUSE-16: Edge extraction
@@ -87,6 +107,11 @@ by the factor 0.5.
 
 ### REQ-PHUSE-19: Expansion opt-out
 `--no-expand` MUST disable the graph expansion.
+
+### REQ-PHUSE-38: Heading hierarchy edges
+A prose section chunk MUST have a `contains` edge from its nearest emitted
+ancestor section chunk. Graph expansion MUST treat `contains` like any other
+relation.
 
 ## §5 Query
 
@@ -108,6 +133,12 @@ phuse MUST exit with 0 on hits or success, 1 without hits, 2 on errors.
 ### REQ-PHUSE-24: Machine-readable invocation
 `--json` output MUST be machine-readable. phuse MUST NOT prompt and MUST NOT
 require a TTY.
+
+### REQ-PHUSE-39: Kind filter
+`phuse q` MUST accept `--kind code|spec|all` with default `all`. `code` MUST
+restrict the results to chunks with kind other than `section`; `spec` MUST
+restrict the results to chunks with kind `section`. Expansion results MUST
+obey the same restriction.
 
 ### REQ-PHUSE-30: Query correction
 phuse MUST compare each query token against the index vocabulary,

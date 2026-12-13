@@ -88,6 +88,14 @@ def _apply_corrections(query: str, corrections: dict[str, str]) -> str:
     return _WORD_RE.sub(repl, query)
 
 
+def _kind_match(chunk_kind: str, kind: str) -> bool:
+    if kind == "all":
+        return True
+    if kind == "spec":
+        return chunk_kind == "section"
+    return chunk_kind != "section"
+
+
 def _cosine_scores(query_vec: np.ndarray, mat: np.ndarray, ids: list[int]) -> dict[int, float]:
     if mat.shape[0] == 0:
         return {}
@@ -108,19 +116,22 @@ class Searcher:
         self.store = store
         self.embedder = embedder
 
-    def search(self, query: str, k: int = 10, expand: bool = True, correct: bool = True) -> tuple[list[dict], dict[str, str]]:
+    def search(self, query: str, k: int = 10, expand: bool = True, correct: bool = True,
+               kind: str = "all") -> tuple[list[dict], dict[str, str]]:
         corrections = detect_corrections(query, self.store.vocabulary()) if correct else {}
         if corrections:
             query = _apply_corrections(query, corrections)
         fused = self._ranking(query, k)
-        ordered = sorted(fused.items(), key=lambda kv: -kv[1])[:k]
+        ordered = sorted(fused.items(), key=lambda kv: -kv[1])
 
         results = []
         seen_symbols: set[str] = set()
         max_score = ordered[0][1] if ordered else 1.0
         for chunk_id, score in ordered:
+            if len(results) >= k:
+                break
             chunk = self.store.get_chunk(chunk_id)
-            if chunk is None:
+            if chunk is None or not _kind_match(chunk["kind"], kind):
                 continue
             results.append({
                 **chunk,
@@ -136,6 +147,8 @@ class Searcher:
                 for other, rel in self.store.neighbors(res["symbol"]):
                     for nchunk in self.store.chunks_for_symbol(other):
                         if nchunk["id"] in {r["id"] for r in results} or nchunk["symbol"] in seen_symbols:
+                            continue
+                        if not _kind_match(nchunk["kind"], kind):
                             continue
                         seen_symbols.add(nchunk["symbol"])
                         extra.append({
@@ -165,5 +178,6 @@ class Searcher:
         return fused
 
 
-def search(repo_store: Store, embedder, query: str, k: int = 10, expand: bool = True, correct: bool = True) -> tuple[list[dict], dict[str, str]]:
-    return Searcher(repo_store, embedder).search(query, k=k, expand=expand, correct=correct)
+def search(repo_store: Store, embedder, query: str, k: int = 10, expand: bool = True,
+           correct: bool = True, kind: str = "all") -> tuple[list[dict], dict[str, str]]:
+    return Searcher(repo_store, embedder).search(query, k=k, expand=expand, correct=correct, kind=kind)

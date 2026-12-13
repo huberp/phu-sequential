@@ -32,6 +32,7 @@ class Chunk:
     doc_comment: str
     text: str
     embed_text: str = field(default="")
+    aliases: list[str] = field(default_factory=list)
 
 
 @dataclass

@@ -25,10 +25,11 @@ Without the model, everything keeps working with a non-semantic hash embedder
 phuse index --repo .              # incremental (only changed files)
 phuse index --repo . --full       # rebuild everything
 phuse q  "how are lane parameters serialized?" -k 10
+phuse q  "what does the spec say about lane restart" --kind spec   # only spec/docs chunks
 phuse q  "what is rendevouzes doing" -k 5        # typo-tolerant: prints `note: corrected 'rendevouzes' -> 'rendezvous'`
 phuse q  "..." --no-correct                      # disable query correction
 phuse q  "ChunkStore" --json -k 5
-phuse sym SemanticIndex
+phuse sym §22.3                                  # spec anchors via aliases: REQ-nn, §n, D-nn
 phuse status
 ```
 
@@ -39,9 +40,11 @@ machine-readable references (`path`, `line_start`, `symbol`, `score`, `via`,
 ## Architecture in one sentence
 
 `chunker.py` (tree-sitter-cpp, symbol chunks + relationship edges) →
-`indexer.py` (incremental via SHA-256) → `store.py` (SQLite: FTS5, vectors,
-edges, vocabulary) → `query.py` (BM25 + cosine, RRF fusion, typo-tolerant query
-correction, 1-hop expansion) → `cli.py`.
+`prose.py` (heading-based Markdown chunking for `spec/` + `docs/`, anchor
+aliases, `contains` hierarchy edges) → `indexer.py` (incremental via SHA-256)
+→ `store.py` (SQLite: FTS5, vectors, edges, aliases, vocabulary) → `query.py`
+(BM25 + cosine, RRF fusion, typo-tolerant query correction, `--kind` filter,
+1-hop expansion) → `cli.py`.
 
 Details and rationale: [docs/DESIGN.md](docs/DESIGN.md), requirements:
 [docs/SPEC.md](docs/SPEC.md).

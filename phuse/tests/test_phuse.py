@@ -5,6 +5,7 @@ import pytest
 from phuse.chunker import chunk_source
 from phuse.embedder import HashEmbedder
 from phuse.indexer import index_repo
+from phuse.prose import chunk_markdown
 from phuse.query import search
 from phuse.store import Store
 
@@ -60,7 +61,37 @@ def repo(tmp_path: Path) -> Path:
     (tmp_path / ".gitignore").write_text("build/\n")
     (tmp_path / "build" / "gen.cpp").parent.mkdir()
     (tmp_path / "build" / "gen.cpp").write_bytes(b"void generated() {}")
+    (tmp_path / "spec").mkdir()
+    (tmp_path / "spec" / "state.md").write_text(SPEC_MD)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "guide.md").write_text(GUIDE_MD)
+    (tmp_path / "README.md").write_text("# Root\n\nnot indexed\n")
     return tmp_path
+
+
+SPEC_MD = """# Lane State Management
+
+Top intro text with the REQ-4-2 anchor.
+
+## Serialization
+
+The serializer writes one ValueTree per lane as specified in §9.1 of the spec.
+The lane tree layout matches the child that the state serializer writes per
+lane, including clamping and default handling for missing or invalid fields.
+
+### Versioning
+
+Versioning migrates old presets. See D-14 for the decision.
+
+## Tiny
+
+short.
+"""
+
+GUIDE_MD = """# User Guide
+
+Install the plugin by copying the VST3 bundle into your plugin folder.
+"""
 
 
 @pytest.fixture()
@@ -170,3 +201,42 @@ def test_sym_lookup(store: Store):
     chunks = store.chunks_for_symbol("phu::SemanticIndex::insert")
     assert len(chunks) == 1
     assert chunks[0]["path"] == "src/index.cpp"
+
+
+def test_markdown_scope(store: Store):
+    paths = {p for (p,) in store.conn.execute("SELECT path FROM files")}
+    assert "spec/state.md" in paths
+    assert "docs/guide.md" in paths
+    assert "README.md" not in paths
+
+
+def test_prose_chunking():
+    result = chunk_markdown("spec/state.md", SPEC_MD)
+    symbols = {c.symbol for c in result.chunks}
+    assert "Lane State Management" in symbols
+    assert "Lane State Management :: Serialization" in symbols
+    assert not any(s.endswith(":: Tiny") for s in symbols)
+    ser = next(c for c in result.chunks if c.symbol == "Lane State Management :: Serialization")
+    assert "Versioning" in ser.text
+    assert ser.context[0] == "Lane State Management"
+
+
+def test_anchor_aliases(store: Store):
+    for anchor in ("REQ-4-2", "§9.1", "D-14"):
+        chunks = store.chunks_for_symbol(anchor)
+        assert len(chunks) == 1, anchor
+        assert chunks[0]["path"] == "spec/state.md", anchor
+
+
+def test_contains_edges(store: Store):
+    edges = store.conn.execute("SELECT src, dst FROM edges WHERE rel = 'contains'").fetchall()
+    assert ("Lane State Management", "Lane State Management :: Serialization") in edges
+
+
+def test_kind_filter(store: Store):
+    r_code, _ = search(store, HashEmbedder(), "serialization", k=20, kind="code")
+    r_spec, _ = search(store, HashEmbedder(), "serialization", k=20, kind="spec")
+    r_all, _ = search(store, HashEmbedder(), "serialization", k=20, kind="all")
+    assert r_code and all(r["kind"] != "section" for r in r_code)
+    assert r_spec and all(r["kind"] == "section" for r in r_spec)
+    assert any(r["kind"] == "section" for r in r_all)

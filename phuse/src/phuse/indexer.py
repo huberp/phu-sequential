@@ -9,9 +9,11 @@ from pathlib import Path
 import numpy as np
 
 from .chunker import chunk_source
+from .prose import chunk_markdown
 from .store import Store
 
 SOURCE_EXTS = {".cpp", ".cc", ".cxx", ".c", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".inl"}
+PROSE_TOP_DIRS = {"spec", "docs"}
 EXCLUDED_DIRS = {
     ".git", ".github", "build", "builds", "node_modules", ".cache", ".venv",
     "cmake-build-debug", "cmake-build-release", "_deps",
@@ -30,6 +32,11 @@ def _read_gitignore_excludes(repo: Path) -> set[str]:
     return excludes
 
 
+def is_prose_file(rel_path: str) -> bool:
+    parts = Path(rel_path).parts
+    return len(parts) >= 2 and parts[0] in PROSE_TOP_DIRS and Path(rel_path).suffix.lower() == ".md"
+
+
 def collect_files(repo: Path) -> list[Path]:
     gitignore = _read_gitignore_excludes(repo)
     files = []
@@ -39,9 +46,8 @@ def collect_files(repo: Path) -> list[Path]:
         rel = p.relative_to(repo)
         if any(part in EXCLUDED_DIRS or part in gitignore for part in rel.parts):
             continue
-        if p.suffix.lower() not in SOURCE_EXTS:
-            continue
-        files.append(p)
+        if p.suffix.lower() in SOURCE_EXTS or is_prose_file(str(rel)):
+            files.append(p)
     return sorted(files)
 
 
@@ -71,7 +77,10 @@ class Indexer:
 
         parsed = []
         for rel, sha, data in changed:
-            result = chunk_source(rel, data)
+            if rel.lower().endswith(".md"):
+                result = chunk_markdown(rel, data.decode("utf-8", errors="replace"))
+            else:
+                result = chunk_source(rel, data)
             parsed.append((rel, sha, result))
 
         type_map = self.store.known_types()

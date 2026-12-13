@@ -45,6 +45,12 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
     symbol, signature, doc_comment, text
 );
 CREATE TABLE IF NOT EXISTS vocab(word TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS chunk_aliases(
+    chunk_id INTEGER NOT NULL,
+    alias TEXT NOT NULL,
+    PRIMARY KEY(chunk_id, alias)
+);
+CREATE INDEX IF NOT EXISTS idx_aliases_alias ON chunk_aliases(alias);
 """
 
 _TOKEN_RE = __import__("re").compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -100,6 +106,7 @@ class Store:
             for (chunk_id,) in old:
                 cur.execute("DELETE FROM chunks_fts WHERE rowid = ?", (chunk_id,))
                 cur.execute("DELETE FROM embeddings WHERE chunk_id = ?", (chunk_id,))
+                cur.execute("DELETE FROM chunk_aliases WHERE chunk_id = ?", (chunk_id,))
             cur.execute("DELETE FROM chunks WHERE path = ?", (path,))
             cur.execute("DELETE FROM files WHERE path = ?", (path,))
             for chunk, vec in zip(chunks, vectors):
@@ -122,6 +129,11 @@ class Store:
                     " VALUES (?,?,?,?,?)",
                     (chunk_id, chunk.symbol, chunk.signature, chunk.doc_comment, chunk.text),
                 )
+                for alias in getattr(chunk, "aliases", []):
+                    cur.execute(
+                        "INSERT OR IGNORE INTO chunk_aliases(chunk_id, alias) VALUES (?,?)",
+                        (chunk_id, alias),
+                    )
             for src, dst, rel in edges:
                 cur.execute(
                     "INSERT OR IGNORE INTO edges(src, dst, rel) VALUES (?,?,?)", (src, dst, rel)
@@ -181,6 +193,11 @@ class Store:
         rows = self.conn.execute(
             "SELECT id FROM chunks WHERE symbol = ? ORDER BY id LIMIT ?", (symbol, limit)
         ).fetchall()
+        if not rows:
+            rows = self.conn.execute(
+                "SELECT chunk_id FROM chunk_aliases WHERE alias = ? ORDER BY chunk_id LIMIT ?",
+                (symbol, limit),
+            ).fetchall()
         return [self.get_chunk(r[0]) for r in rows]
 
     def neighbors(self, symbol: str) -> list[tuple[str, str]]:
