@@ -28,6 +28,7 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-18 | Spec anchors (`§n`, `REQ-a-b`, `D-nn`) as chunk aliases findable via `phuse sym` | REQ-PHUSE-37 |
 | D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-PHUSE-39 |
 | D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-PHUSE-38 |
+| D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids | REQ-PHUSE-40 to REQ-PHUSE-42 |
 
 ## D-PHUSE-01: Library layer without a service
 
@@ -214,3 +215,18 @@ subsections in at score × 0.5 with `via` provenance. The code↔spec cross-link
 (code comments citing `§n` → `specified-by` edges) is deliberately deferred to
 its own step; this decision only covers structure internal to the documents
 (REQ-PHUSE-38).
+
+## D-PHUSE-21: GraphML export
+
+`phuse graph` writes one directed GraphML document with stdlib `xml.etree` —
+no new dependency, and GraphML is the tool-independent exchange standard that
+Gephi, yEd, Cytoscape, NetworkX, and igraph all read (GEXF would be the
+Gephi-private choice; DOT binds the output to a layout engine, both wrong for
+a tool-agnostic export). Node ids are the chunk ids, which are already
+deterministic given identical index content; each edge endpoint symbol
+resolves to the lowest-id exported chunk carrying that symbol, and edges with
+an unexported endpoint are dropped, so every filter combination yields a
+consistent subgraph. `kind` and `rel` travel as node and edge attributes, so
+the visual mapping (color by kind, edge color by relation, size by
+in-degree) stays a Gephi-side decision instead of being baked into the export
+(REQ-PHUSE-40 to REQ-PHUSE-42).

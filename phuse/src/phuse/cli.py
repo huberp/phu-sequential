@@ -133,6 +133,22 @@ def cmd_setup(args) -> int:
     return EXIT_OK
 
 
+def cmd_graph(args) -> int:
+    from .graph import export_graphml
+
+    store, _ = _open_store(args)
+    try:
+        rels = [r.strip() for r in args.rel.split(",") if r.strip()] if args.rel else None
+        stats = export_graphml(store, Path(args.out), kind=args.kind, rels=rels)
+        if args.json:
+            print(json.dumps(stats, indent=2))
+        else:
+            print(f"wrote {stats['out']} nodes={stats['nodes']} edges={stats['edges']}")
+        return EXIT_OK
+    finally:
+        store.close()
+
+
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--repo", default=".", help="repository root (default: cwd)")
@@ -164,6 +180,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_setup = sub.add_parser("setup", help="download the local embedding model (only network use)", parents=[common])
     p_setup.set_defaults(func=cmd_setup)
+
+    p_graph = sub.add_parser("graph", help="export the graph as GraphML (Gephi, yEd, Cytoscape, ...)", parents=[common])
+    p_graph.add_argument("--out", default="phuse.graphml", help="output path (default: phuse.graphml)")
+    p_graph.add_argument("--kind", choices=["code", "spec", "all"], default="all",
+                         help="restrict exported nodes (default: all)")
+    p_graph.add_argument("--rel", default=None, help="comma-separated relation filter, e.g. inherits,calls")
+    p_graph.set_defaults(func=cmd_graph)
     return p
 
 

@@ -30,6 +30,8 @@ phuse q  "what is rendevouzes doing" -k 5        # typo-tolerant: prints `note: 
 phuse q  "..." --no-correct                      # disable query correction
 phuse q  "InputRendezvous" --json -k 5           # real symbol of this repo
 phuse sym §22.3                                  # spec anchors via aliases: REQ-nn, §n, D-nn
+phuse graph --out phuse.graphml                  # full graph as GraphML (Gephi, yEd, Cytoscape, NetworkX)
+phuse graph --kind code --rel inherits,calls     # filtered subgraph
 phuse status
 ```
 
@@ -44,7 +46,8 @@ machine-readable references (`path`, `line_start`, `symbol`, `score`, `via`,
 aliases, `contains` hierarchy edges) → `indexer.py` (incremental via SHA-256)
 → `store.py` (SQLite: FTS5, vectors, edges, aliases, vocabulary) → `query.py`
 (BM25 + cosine, RRF fusion, typo-tolerant query correction, `--kind` filter,
-1-hop expansion) → `cli.py`.
+1-hop expansion) → `cli.py`. `graph.py` exports the stored graph as GraphML
+for external tools such as Gephi.
 
 Details and rationale: [docs/DESIGN.md](docs/DESIGN.md), requirements:
 [docs/SPEC.md](docs/SPEC.md).

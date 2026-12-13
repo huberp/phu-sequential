@@ -242,3 +242,41 @@ def test_kind_filter(store: Store):
     assert r_code and all(r["kind"] != "section" for r in r_code)
     assert r_spec and all(r["kind"] == "section" for r in r_spec)
     assert any(r["kind"] == "section" for r in r_all)
+
+
+GRAPHML_NS = "{http://graphml.graphdrawing.org/xmlns}"
+
+
+def test_graphml_export(tmp_path: Path, store: Store):
+    import xml.etree.ElementTree as ET
+
+    out = tmp_path / "g.graphml"
+    from phuse.graph import export_graphml
+    stats = export_graphml(store, out)
+    assert stats["nodes"] == store.counts()["chunks"]
+    root = ET.parse(out).getroot()
+    assert root.tag == f"{GRAPHML_NS}graphml"
+    nodes = root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+    edges = root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge")
+    assert len(nodes) == stats["nodes"]
+    assert len(edges) == stats["edges"]
+    data = {d.get("key"): d.text for d in nodes[0].findall(f"{GRAPHML_NS}data")}
+    assert set(data) == {"n_label", "n_kind", "n_path", "n_line"}
+    assert {d.get("key") for e in edges for d in e.findall(f"{GRAPHML_NS}data")} == {"e_rel"}
+
+
+def test_graphml_filters(tmp_path: Path, store: Store):
+    import xml.etree.ElementTree as ET
+
+    from phuse.graph import export_graphml
+    spec_out = tmp_path / "spec.graphml"
+    export_graphml(store, spec_out, kind="spec")
+    kinds = {d.text for n in ET.parse(spec_out).getroot().findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+             for d in n.findall(f"{GRAPHML_NS}data") if d.get("key") == "n_kind"}
+    assert kinds == {"section"}
+
+    rel_out = tmp_path / "rel.graphml"
+    export_graphml(store, rel_out, kind="spec", rels=["contains"])
+    for e in ET.parse(rel_out).getroot().findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge"):
+        rel = next(d for d in e.findall(f"{GRAPHML_NS}data") if d.get("key") == "e_rel")
+        assert rel.text == "contains"

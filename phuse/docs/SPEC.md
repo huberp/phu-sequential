@@ -194,3 +194,23 @@ MUST be transactional.
 A parse, embedding, or database error MUST abort the operation with exit code 2,
 or MUST route the affected file through the fallback path (REQ-PHUSE-15). An
 error MUST NOT produce silently wrong results.
+
+## §8 Graph export
+
+### REQ-PHUSE-40: GraphML export
+`phuse graph` MUST export chunks as nodes and the stored edges as edges of one
+directed GraphML document. `--out` MUST set the output path; the default MUST
+be `phuse.graphml` in the current working directory. Node identifiers MUST be
+the chunk ids.
+
+### REQ-PHUSE-41: Graph attributes
+Every exported node MUST carry the attributes `label` (the chunk symbol),
+`kind`, `path`, and `line_start`. Every exported edge MUST carry the attribute
+`rel`. The document MUST declare each attribute with a GraphML `key`.
+
+### REQ-PHUSE-42: Export filters and endpoint resolution
+`--kind code|spec|all` with default `all` MUST restrict the exported nodes
+with the semantics of REQ-PHUSE-39. `--rel` MUST accept a comma-separated
+list of relation names and MUST restrict the exported edges to them. An edge
+MUST be dropped when either endpoint is not exported. An edge endpoint symbol
+MUST resolve to the exported chunk with the lowest id carrying that symbol.
