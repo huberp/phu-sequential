@@ -1,54 +1,135 @@
-# phuse — Spec (Prototype)
+# phuse — Specification (Prototype)
 
-Anforderungen an die lokale semantische Codesuche. Testbare Anforderungen mit
-stabilen `REQ-`-Ankern; jeder Fakt hat hier genau einen Besitzer.
+Requirements for the local-only semantic code search prototype. Every requirement
+carries a stable anchor (`REQ-PHUSE-NN`) as its own heading; sections keep the
+`§n` numbering as their stable anchor. Anchors are never renumbered or reused.
 
-## 1. Scope
+## §1 Scope
 
-- REQ-1: phuse läuft vollständig lokal; Netzwerkzugriffe erfolgen ausschließlich im Befehl `phuse setup` (Modell-Download).
-- REQ-2: Alle Artefakte (Code, Tests, Spec, Design) liegen ausschließlich unter `phuse/`; auf Repository-Top-Level wird nichts ergänzt.
-- REQ-3: Die Bibliotheksebene (`phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`) stellt die vollständige Funktionalität bereit; das CLI ist eine dünne Schicht darüber.
-- REQ-4: Es gibt keinen Netzwerkdienst (kein REST, kein Daemon als Voraussetzung).
+### REQ-PHUSE-01: Local execution
+phuse MUST run fully locally. The `phuse setup` command MUST be the only phuse
+command that accesses the network.
 
-## 2. Indexing
+### REQ-PHUSE-02: Self-contained artifacts
+The prototype MUST keep all artifacts (code, tests, spec, design) under `phuse/`.
+The repository top level MUST NOT gain files from the prototype.
 
-- REQ-5: `phuse index` indiziert nur Dateien, deren SHA-256 sich gegenüber dem Index geändert hat (inkrementell); unveränderte Dateien erzeugen keine Embedding-Neuberechnung.
-- REQ-6: `phuse index --full` baut den Index vollständig neu.
-- REQ-7: Gelöschte Quelldateien werden aus dem Index entfernt.
-- REQ-8: Indiziert werden Dateien mit Endungen `.cpp .cc .cxx .c .h .hh .hpp .hxx .ipp .inl`; ausgeschlossen sind `.gitignore`-Einträge (Name), `build`-artige Verzeichnisse und `.git`/`.github`/`node_modules`.
-- REQ-9: Der Index liegt außerhalb des Repositories (`~/.cache/phuse/indexes/<repo-hash>.db`).
+### REQ-PHUSE-03: Library-first layering
+The library modules (`phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`,
+`phuse.embedder`) MUST provide the full functionality. The CLI MUST be a thin layer
+over the library modules.
 
-## 3. Chunking
+### REQ-PHUSE-04: No network service
+phuse MUST NOT require a network service (no REST endpoint, no mandatory daemon).
 
-- REQ-10: Chunks entsprechen Symbolgrenzen (Funktionen, Methoden, Klassen/Structs als Shell, Enums, Makros), nicht festen Tokenfenstern.
-- REQ-11: Doxygen-/`//`-Kommentare unmittelbar vor einer Definition werden dem Chunk zugeordnet.
-- REQ-12: Chunk-Text für Embeddings enthält Dokukommentar, Namespace-Kontext, Symbol und Signatur vor dem Body.
-- REQ-13: Funktionen über der Größengrenze (2000 Zeichen) werden an Statement-Grenzen in Teil-Chunks mit fortlaufender Nummerierung (`symbol#i/n`) gespalten.
-- REQ-14: Kleine Deklarationen (Makros, Einzeiler-Deklarationen, kleine Enums) werden pro Datei zu einem Preamble-Chunk zusammengefasst.
-- REQ-15: Bei Parser-Fehlern wird die Datei zusätzlich als Zeilenfenster-Chunks (Fallback) indexiert; die Datei wird nicht verworfen.
+## §2 Indexing
 
-## 4. Beziehungen
+### REQ-PHUSE-05: Incremental indexing
+`phuse index` MUST index only files whose SHA-256 changed against the index.
+Unchanged files MUST NOT trigger embedding recomputation.
 
-- REQ-16: Aus dem AST werden Kanten extrahiert: `inherits` (Basisklassen), `has-a` (Feldtypen), `uses` (Typvorkommen in Funktionskörpern), `calls` (Aufrufe von Bezeichnern).
-- REQ-17: Kantenziele werden auf bekannte Klassennamen aufgelöst, wenn dies eindeutig möglich ist; sonst bleibt der Rohtext stehen.
-- REQ-18: `phuse q` erweitert die Top-Treffer standardmäßig um einen Hop über die Kanten in beide Richtungen; Erweiterungstreffer sind über das Feld `via` gekennzeichnet und skalieren den Score um den Faktor 0.5.
-- REQ-19: `--no-expand` deaktiviert die Graph-Expansion.
+### REQ-PHUSE-06: Full re-index
+`phuse index --full` MUST rebuild the index for all files.
 
-## 5. Query
+### REQ-PHUSE-07: Deleted files
+`phuse index` MUST remove deleted source files from the index.
 
-- REQ-20: `phuse q <query>` kombiniert FTS5-BM25 und Vektor-Cosine-Ähnlichkeit per Reciprocal Rank Fusion (k=60).
-- REQ-21: `phuse q` gibt Treffer als `path:line: symbol [kind] score` aus; `--json` liefert `path`, `line_start`, `symbol`, `kind`, `score`, `via`, `snippet` (max. 400 Zeichen).
-- REQ-22: `phuse sym <name>` findet Chunks per exaktem oder Teilstring-Symbolmatch.
-- REQ-23: Exit-Codes: 0 bei Treffern/OK, 1 ohne Treffer, 2 bei Fehlern.
-- REQ-24: `--json`-Ausgaben sind maschinenlesbar und nicht-interaktiv (keine Prompts, kein TTY-Zwang).
+### REQ-PHUSE-08: File selection
+Indexing MUST cover files with extensions `.cpp .cc .cxx .c .h .hh .hpp .hxx
+.ipp .inl`. Indexing MUST exclude `.gitignore` name entries, `build`-like
+directories, and `.git`, `.github`, `node_modules`.
 
-## 6. Embeddings
+### REQ-PHUSE-09: Index location
+The index MUST live outside the repository at
+`~/.cache/phuse/indexes/<repo-hash>.db`.
 
-- REQ-25: Das Standard-Embedding-Modell ist `all-MiniLM-L6-v2` (quantisiertes ONNX, 384 Dimensionen), geladen aus `~/.cache/phuse/models/`.
-- REQ-26: `phuse setup` lädt Tokenizer und Modell nach `~/.cache/phuse/models/`; vorhandene Dateien werden nicht erneut geladen.
-- REQ-27: Fehlt das Modell, degradiert phuse mit einer Warnung auf stderr auf einen deterministischen Hash-Embedder; `--strict` beendet stattdessen mit Exit-Code 2.
+## §3 Chunking
 
-## 7. Robustheit
+### REQ-PHUSE-10: Symbol boundaries
+Chunks MUST follow symbol boundaries (functions, methods, class and struct
+shells, enums, macros). Chunks MUST NOT follow fixed token windows.
 
-- REQ-28: Die SQLite-Datenbank läuft im WAL-Modus; Datei-Ersetzung im Index erfolgt transaktional.
-- REQ-29: Parse-, Embedding- oder DB-Fehler führen nie zu stillschweigend falschen Ergebnissen: Fehler brechen den Vorgang mit Exit-Code 2 ab bzw. werden pro Datei im Fallback-Pfad (REQ-15) behandelt.
+### REQ-PHUSE-11: Doc comments
+A comment directly preceding a definition MUST be attached to the definition's
+chunk.
+
+### REQ-PHUSE-12: Embedding text
+The chunk text used for embeddings MUST contain, in this order: doc comment,
+namespace context, symbol, signature, body.
+
+### REQ-PHUSE-13: Large functions
+A function above the size limit (2000 characters) MUST be split at statement
+boundaries into numbered part chunks (`symbol#i/n`).
+
+### REQ-PHUSE-14: Small declarations
+Small declarations (macros, one-line declarations, small enums) MUST be merged
+into one preamble chunk per file.
+
+### REQ-PHUSE-15: Parse-error fallback
+On parser errors, the file MUST additionally be indexed as line-window chunks.
+The file MUST NOT be dropped.
+
+## §4 Relationships
+
+### REQ-PHUSE-16: Edge extraction
+phuse MUST extract relationship edges from the AST: `inherits` (base classes),
+`has-a` (field types), `uses` (type occurrences in function bodies), `calls`
+(callee identifiers).
+
+### REQ-PHUSE-17: Edge resolution
+An edge target MUST be resolved to a known class name when the resolution is
+unambiguous. Otherwise the raw source text MUST be kept.
+
+### REQ-PHUSE-18: Graph expansion
+`phuse q` MUST expand the top hits by one hop over the edges in both
+directions. Expansion hits MUST carry a `via` field and MUST scale their score
+by the factor 0.5.
+
+### REQ-PHUSE-19: Expansion opt-out
+`--no-expand` MUST disable the graph expansion.
+
+## §5 Query
+
+### REQ-PHUSE-20: Hybrid retrieval
+`phuse q <query>` MUST combine FTS5 BM25 ranking and vector cosine similarity
+via Reciprocal Rank Fusion with k=60.
+
+### REQ-PHUSE-21: Output format
+`phuse q` MUST print hits as `path:line: symbol [kind] score`. `--json` MUST
+return `path`, `line_start`, `symbol`, `kind`, `score`, `via`, and `snippet`
+(maximum 400 characters).
+
+### REQ-PHUSE-22: Symbol lookup
+`phuse sym <name>` MUST find chunks by exact or substring symbol match.
+
+### REQ-PHUSE-23: Exit codes
+phuse MUST exit with 0 on hits or success, 1 without hits, 2 on errors.
+
+### REQ-PHUSE-24: Machine-readable invocation
+`--json` output MUST be machine-readable. phuse MUST NOT prompt and MUST NOT
+require a TTY.
+
+## §6 Embeddings
+
+### REQ-PHUSE-25: Default model
+The default embedding model MUST be `all-MiniLM-L6-v2` (quantized ONNX,
+384 dimensions), loaded from `~/.cache/phuse/models/`.
+
+### REQ-PHUSE-26: Model setup
+`phuse setup` MUST download the tokenizer and the model into
+`~/.cache/phuse/models/`. `phuse setup` MUST skip existing files.
+
+### REQ-PHUSE-27: Degraded mode
+Without the model, phuse MUST fall back to a deterministic hash embedder and
+MUST print a warning to stderr. `--strict` MUST abort with exit code 2 instead.
+
+## §7 Robustness
+
+### REQ-PHUSE-28: Store concurrency
+The SQLite database MUST run in WAL mode. Per-file replacement in the index
+MUST be transactional.
+
+### REQ-PHUSE-29: No silent corruption
+A parse, embedding, or database error MUST abort the operation with exit code 2,
+or MUST route the affected file through the fallback path (REQ-PHUSE-15). An
+error MUST NOT produce silently wrong results.

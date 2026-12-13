@@ -1,43 +1,44 @@
 # phuse — local-only semantic code search (Prototype)
 
-Semantische Suche über eine C++-Codebasis, vollständig lokal: tree-sitter-Chunking,
-ONNX-Embeddings (optional), SQLite + FTS5 Hybrid-Retrieval mit Graph-Expansion über
-Klassenbeziehungen. CLI für Indexing und Query, Bibliotheksebene (`phuse_core`-API:
-`phuse.store`, `phuse.indexer`, `phuse.query`) ohne Netzwerkdienst.
+Semantic search over a C++ codebase, fully local: tree-sitter chunking,
+optional ONNX embeddings, SQLite + FTS5 hybrid retrieval with graph expansion
+over class relationships. A CLI for indexing and queries, plus a library layer
+(`phuse.store`, `phuse.indexer`, `phuse.query`) with no network service.
 
-Dieses Verzeichnis ist self-contained: Code, Tests, Spec und Design leben nur hier
-(`docs/SPEC.md`, `docs/DESIGN.md`). Es wird nichts auf Repository-Top-Level ergänzt
-und keine Plugin-Spec/Architektur-Doku (`spec/`, `docs/`) angefasst.
+This directory is self-contained: code, tests, spec, and design live only here
+(`docs/SPEC.md`, `docs/DESIGN.md`). Nothing is added at repository top level,
+and the plugin spec/architecture docs (`spec/`, `docs/`) are not touched.
 
 ## Installation
 
 ```bash
-pip install -e 'phuse[dev]'      # aus dem Repo-Root
-phuse setup                      # einmalig: lädt das Embedding-Modell (~23 MB) — einzige Netzwerknutzung
+pip install -e 'phuse[dev]'      # from the repository root
+phuse setup                      # one-time: downloads the embedding model (~23 MB) — the only network use
 ```
 
-Ohne Modell läuft alles mit einem nicht-semantischen Hash-Embedder weiter
-(`--strict` verhindert die Degradation).
+Without the model, everything keeps working with a non-semantic hash embedder
+(`--strict` prevents the degradation).
 
-## Nutzung
+## Usage
 
 ```bash
-phuse index --repo .              # inkrementell (nur geänderte Dateien)
-phuse index --repo . --full       # alles neu
-phuse q  "wie wird der index serialisiert?" -k 10
+phuse index --repo .              # incremental (only changed files)
+phuse index --repo . --full       # rebuild everything
+phuse q  "how are lane parameters serialized?" -k 10
 phuse q  "ChunkStore" --json -k 5
 phuse sym SemanticIndex
 phuse status
 ```
 
-Exit-Codes: `0` Treffer/OK, `1` keine Treffer, `2` Fehler. `--json` liefert
-maschinenlesbare Referenzen (`path`, `line_start`, `symbol`, `score`, `via`, `snippet`).
+Exit codes: `0` hits/ok, `1` no hits, `2` error. `--json` returns
+machine-readable references (`path`, `line_start`, `symbol`, `score`, `via`,
+`snippet`).
 
-## Architektur in einem Satz
+## Architecture in one sentence
 
-`chunker.py` (tree-sitter-cpp, Symbol-Chunks + Beziehungskanten) → `indexer.py`
-(inkrementell per SHA-256) → `store.py` (SQLite: FTS5, Vektoren, Edges) →
-`query.py` (BM25 + Cosine, RRF-Fusion, 1-Hop-Expansion) → `cli.py`.
+`chunker.py` (tree-sitter-cpp, symbol chunks + relationship edges) →
+`indexer.py` (incremental via SHA-256) → `store.py` (SQLite: FTS5, vectors,
+edges) → `query.py` (BM25 + cosine, RRF fusion, 1-hop expansion) → `cli.py`.
 
-Details und Begründungen: [docs/DESIGN.md](docs/DESIGN.md), Anforderungen:
+Details and rationale: [docs/DESIGN.md](docs/DESIGN.md), requirements:
 [docs/SPEC.md](docs/SPEC.md).

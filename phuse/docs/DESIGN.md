@@ -1,112 +1,116 @@
 # phuse — Design (Prototype)
 
-Umsetzung der Anforderungen aus [SPEC.md](SPEC.md). Jeder Abschnitt nennt die
-getroffene Entscheidung und ihre Begründung; Abweichungen von bewährten
-Produktionspfaden sind als solche markiert.
+Implementation of the requirements from [SPEC.md](SPEC.md). Each section states
+the decision and its rationale; deviations from production-grade paths are
+marked as such.
 
-## 1. Gesamtarchitektur
+## 1. Overall architecture
 
 ```
 phuse/
-├── pyproject.toml          eigenes Paket, eigener Entry-Point `phuse`
+├── pyproject.toml          own package, own entry point `phuse`
 ├── src/phuse/
-│   ├── chunker.py          tree-sitter-cpp → Symbol-Chunks + Kanten
-│   ├── embedder.py         ONNX MiniLM / Hash-Fallback
-│   ├── indexer.py          inkrementelles Repository-Indexing (SHA-256)
+│   ├── chunker.py          tree-sitter-cpp → symbol chunks + relationship edges
+│   ├── embedder.py         ONNX MiniLM / hash fallback
+│   ├── indexer.py          incremental repository indexing (SHA-256)
 │   ├── store.py            SQLite: chunks, FTS5, embeddings, edges
-│   ├── query.py            Hybrid-Retrieval (BM25 + Cosine, RRF), Graph-Expansion
-│   └── cli.py              Subcommands index/q/sym/status/setup
+│   ├── query.py            hybrid retrieval (BM25 + cosine, RRF), graph expansion
+│   └── cli.py              subcommands index/q/sym/status/setup
 ├── tests/
-└── docs/                   SPEC + DESIGN (dieses Dokument)
+└── docs/                   SPEC + DESIGN (this document)
 ```
 
-Bibliotheksebene ohne Dienst: `index_repo(store, embedder, repo)` und
-`search(store, embedder, query)` sind die zwei primären API-Einsprünge; das CLI
-nutzt ausschließlich diese Schicht (REQ-3, REQ-4). Ein späterer MCP-Server oder
-Hook-Adapter würde dieselbe Bibliothek konsumieren.
+Library layer without a service: `index_repo(store, embedder, repo)` and
+`search(store, embedder, query)` are the two primary API entry points; the CLI
+consumes only this layer (REQ-PHUSE-03, REQ-PHUSE-04). A future MCP server or
+hook adapter would consume the same library.
 
-## 2. Chunking-Entscheidungen (REQ-10 bis REQ-15)
+## 2. Chunking decisions (REQ-PHUSE-10 to REQ-PHUSE-15)
 
-- **Symbolgrenzen statt Fenster**: `function_definition`, `class_specifier`,
-  `struct_specifier`, `enum_specifier`, Makros. Klassen werden als Shell-Chunk
-  (Kopf + Felder) plus je ein Chunk pro Methode indexiert — Methoden sind die
-  semantische Such-Einheit, die Klassenhülle trägt Felder und Vererbung.
-- **Kontext-Stack**: Namespaces wandern als Kontext in Symbol und Embedding-Text
-  (`phu::SemanticIndex::insert`), damit Embeddings Klassenpfade unterscheiden können.
-- **Dokukommentare** werden als vorgelagerte Geschwister-Knoten eingesammelt und
-  dem nachfolgenden Chunk zugeordnet — Doxygen-Text trägt oft die Semantik, die
-  der Body nicht ausdrückt.
-- **Template-Header** werden der Signatur vorangestellt, damit generische
-  Funktionen über ihre Parameter findbar sind.
-- **Große Funktionen** werden an `compound_statement`-Kinder-Grenzen gespalten
-  (~1200 Zeichen/Teil); Schnitt liegt nie in einem Ausdruck.
-- **Kleine Deklarationen** (Makros, Einzeiler) landen im Preamble-Chunk der Datei,
-  damit Mini-Chunks den Index nicht verstopfen.
-- **Fallback**: `tree.root_node.has_error` fügt Zeilenfenster-Chunks (80 Zeilen)
-  hinzu — Makro-lastige oder absichtlich nicht-kompilierbare Dateien bleiben
-  auffindbar; die Symbol-Chunks aus den geparsten Teilen bleiben erhalten.
-- Bekannte Lücke: Präprozessor-Zweige (`#ifdef`) erzeugen für beide Branches
-  Chunks; Deduplizierung erfolgt nur für identische Kanten, nicht für Chunks.
-  Für einen Prototyp akzeptiert, im Produktionspfad über `cond`-Metadaten zu lösen.
+- **Symbol boundaries, not windows**: `function_definition`,
+  `class_specifier`, `struct_specifier`, `enum_specifier`, macros. Classes are
+  indexed as a shell chunk (header + fields) plus one chunk per method —
+  methods are the semantic search unit; the class shell carries fields and
+  inheritance.
+- **Context stack**: namespaces become part of symbol and embedding text
+  (`phu::SemanticIndex::insert`), so embeddings can distinguish class paths.
+- **Doc comments** are collected as preceding sibling nodes and attached to the
+  following chunk — Doxygen text often carries the semantics that the body does
+  not express.
+- **Template headers** are prepended to the signature, so generic functions are
+  findable via their parameters.
+- **Large functions** are split at `compound_statement` child boundaries
+  (~1200 characters per part); a cut never lands inside an expression.
+- **Small declarations** (macros, one-liners) go into the per-file preamble
+  chunk, so mini-chunks do not clog the index.
+- **Fallback**: `tree.root_node.has_error` adds line-window chunks (80 lines) —
+  macro-heavy or intentionally non-compiling files stay searchable; the symbol
+  chunks from the parsed parts are preserved.
+- Known gap: preprocessor branches (`#ifdef`) produce chunks for both branches;
+  deduplication only applies to identical edges, not chunks. Accepted for a
+  prototype; the production path resolves this via `cond` metadata.
 
-## 3. Embeddings (REQ-25 bis REQ-27)
+## 3. Embeddings (REQ-PHUSE-25 to REQ-PHUSE-27)
 
-`Xenova/all-MiniLM-L6-v2` (quantisiertes ONNX, 384 dim) via `onnxruntime` +
-`tokenizers` — bewusst ohne `sentence-transformers`/`transformers`, um die
-Abhängigkeitslast klein zu halten. Mean Pooling über die Attention-Mask,
-L2-Normalisierung; Cosine-Ähnlichkeit ist damit ein Dot-Product.
+`Xenova/all-MiniLM-L6-v2` (quantized ONNX, 384 dim) via `onnxruntime` +
+`tokenizers` — deliberately without `sentence-transformers`/`transformers` to
+keep the dependency load small. Mean pooling over the attention mask,
+L2 normalization; cosine similarity is therefore a dot product.
 
-Embedding-Text (Reihenfolge gewichtet frühe Tokens stärker):
-Dokukommentar → Namespace-Kontext → Symbol → Signatur → Body.
+Embedding text (order weights early tokens stronger):
+doc comment → namespace context → symbol → signature → body.
 
-**Degradation**: Ohne Modell übernimmt ein deterministischer Hash-Embedder
-(feature hashing, 384 dim). Er ist *nicht semantisch* — die Vektorsuche liefert
-dann kein semantisches Ranking, aber FTS5 bleibt voll funktionsfähig, und Tests
-laufen deterministisch ohne Modell-Download (REQ-27).
+**Degradation**: without the model, a deterministic hash embedder takes over
+(feature hashing, 384 dim). It is *not semantic* — vector ranking then carries
+no semantic signal, but FTS5 remains fully functional, and tests run
+deterministically without a model download (REQ-PHUSE-27).
 
-## 4. Speicher (REQ-9, REQ-28, REQ-29)
+## 4. Storage (REQ-PHUSE-09, REQ-PHUSE-28, REQ-PHUSE-29)
 
-Eine SQLite-Datei pro Repo (`~/.cache/phuse/indexes/<sha1(repo-pfad)[:16]>.db`),
-Tabellen: `files` (SHA-256 pro Pfad), `chunks`, `embeddings` (BLOB float32),
+One SQLite file per repo (`~/.cache/phuse/indexes/<sha1(repo-path)[:16]>.db`),
+tables: `files` (SHA-256 per path), `chunks`, `embeddings` (float32 BLOB),
 `edges`, `chunks_fts` (FTS5, rowid = chunk.id).
 
-- **FTS5 statt externe Vektor-DB**: BM25 ist bei Code der stärkste Einzelsignal
-  (exakte Bezeichner), und FTS5 kommt ohne Extensions/Prozesse aus.
-- **Vektoren als BLOB + NumPy-Brute-Force** statt sqlite-vec/HNSW: bei der
-  Zielgröße (< 50k Chunks) ist Brute-Force (< 10 ms) ausreichend, und der
-  Prototyp hat keine native Extension-Abhängigkeit. Produktionspfad: `sqlite-vec`
-  (drop-in für `embeddings`-Tabelle) oder HNSW jenseits von ~100k Chunks.
-- **WAL + transaktionales `replace_file`**: parallele Leser (CLI + API) blockieren
-  sich nicht; pro Datei wird atomar ersetzt, ein Crash hinterlässt den
-  vorherigen Dateistand (REQ-28/29).
+- **FTS5 instead of an external vector DB**: BM25 is the strongest single
+  signal on code (exact identifiers), and FTS5 works without extensions or
+  extra processes.
+- **Vectors as BLOB + NumPy brute force** instead of sqlite-vec/HNSW: at the
+  target size (< 50k chunks) brute force is sufficient (< 10 ms), and the
+  prototype carries no native extension dependency. Production path:
+  `sqlite-vec` (drop-in for the `embeddings` table) or HNSW beyond ~100k
+  chunks.
+- **WAL + transactional `replace_file`**: parallel readers (CLI + API) do not
+  block each other; each file is replaced atomically, a crash leaves the
+  previous file state (REQ-PHUSE-28, REQ-PHUSE-29).
 
-## 5. Retrieval (REQ-16 bis REQ-21)
+## 5. Retrieval (REQ-PHUSE-16 to REQ-PHUSE-21)
 
-- **Hybrid**: FTS5-Ranking (BM25) und Vektor-Ranking (Cosine) werden per
-  Reciprocal Rank Fusion (k=60) kombiniert. RRF ist robust gegen
-  Skalierungsunterschiede der beiden Signale und braucht kein Tuning.
-- **Graph-Expansion** (REQ-16 bis REQ-19): Kanten entstehen im selben Parse-Lauf
-  wie die Chunks (billig): `base_class_clause` → `inherits`, Feldtypen →
-  `has-a`, `type_identifier` im Funktionskörper → `uses`, `call_expression` →
-  `calls`. Auflösung gegen die Menge bekannter Klassennamen (eindeutig →
-  kanonisches Symbol; sonst Rohtext). Query-Zeit: 1 Hop in beide Richtungen,
-  Nachbarn mit Score × 0.5, markiert über `via` — der Nutzer sieht, warum ein
-  Treffer gelistet ist. Beziehungen werden bewusst **nicht** als eigene
-  Embedding-Chunks indexiert: sie blähen den Index und verdrängen echte
-  Code-Treffer; die präzise Beziehungssemantik kommt aus dem Graphen.
-- **Symbolebene** (`phuse sym`): exakte/LIKE-Symbolsuche über den `symbol`-Index.
+- **Hybrid**: the FTS5 ranking (BM25) and the vector ranking (cosine) are
+  combined via Reciprocal Rank Fusion (k=60). RRF is robust against the scale
+  difference of the two signals and needs no tuning.
+- **Graph expansion** (REQ-PHUSE-16 to REQ-PHUSE-19): edges are produced in the
+  same parse run as the chunks (cheap): `base_class_clause` → `inherits`,
+  field types → `has-a`, `type_identifier` in the function body → `uses`,
+  `call_expression` → `calls`. Resolution against the set of known class names
+  (unambiguous → canonical symbol; otherwise raw text). At query time: one hop
+  in both directions, neighbors with score × 0.5, marked via `via` — the user
+  sees why a hit is listed. Relationships are deliberately **not** indexed as
+  their own embedding chunks: they bloat the index and displace real code hits;
+  the precise relationship semantics come from the graph.
+- **Symbol level** (`phuse sym`): exact/LIKE symbol search over the `symbol`
+  index.
 
-## 6. CLI-Vertrag (REQ-20 bis REQ-24)
+## 6. CLI contract (REQ-PHUSE-20 to REQ-PHUSE-24)
 
-Exit-Codes 0/1/2, `--json` mit stabilen Feldern, keine Prompts. Das ist der
-spätere Hook-/MCP-Contract: ein Wrapper kann dieselbe Maschinenausgabe
-weiterreichen, ohne das CLI anzupassen. `phuse setup` ist der einzige
-Netzwerkpfad (REQ-1, REQ-26) und überspringt vorhandene Dateien.
+Exit codes 0/1/2, `--json` with stable fields, no prompts. This is the future
+hook/MCP contract: a wrapper can pass through the same machine output without
+changing the CLI. `phuse setup` is the only network path (REQ-PHUSE-01,
+REQ-PHUSE-26) and skips existing files.
 
-## 7. Bekannte Grenzen des Prototyps
+## 7. Known limitations of the prototype
 
-- C++-Namensauflösung ist heuristisch (tree-sitter ohne Semantik); Makro-
-  generierte Definitionen erscheinen als Aufruf/Text, nicht als Symbol-Chunk.
-- `#ifdef`-Zweige werden doppelt indexiert (siehe §2).
-- Kein Token-Budget-Limit über `k` hinaus (nur Snippet-Kappung bei 400 Zeichen).
-- Kein paralleles Parsen; für Repos der Größe phu-sequential irrelevant.
+- C++ name resolution is heuristic (tree-sitter without semantics);
+  macro-generated definitions appear as call/text, not as a symbol chunk.
+- `#ifdef` branches are indexed twice (see §2).
+- No token-budget limit beyond `k` (only the snippet cut at 400 characters).
+- No parallel parsing; irrelevant at the size of the phu-sequential repository.
