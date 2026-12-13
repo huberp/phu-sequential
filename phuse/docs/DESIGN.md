@@ -28,7 +28,8 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-18 | Spec anchors (`§n`, `REQ-a-b`, `D-nn`) as chunk aliases findable via `phuse sym` | REQ-PHUSE-37 |
 | D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-PHUSE-39 |
 | D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-PHUSE-38 |
-| D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids | REQ-PHUSE-40 to REQ-PHUSE-42 |
+| D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-PHUSE-40 to REQ-PHUSE-42 |
+| D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-PHUSE-43 |
 
 ## D-PHUSE-01: Library layer without a service
 
@@ -224,9 +225,30 @@ Gephi, yEd, Cytoscape, NetworkX, and igraph all read (GEXF would be the
 Gephi-private choice; DOT binds the output to a layout engine, both wrong for
 a tool-agnostic export). Node ids are the chunk ids, which are already
 deterministic given identical index content; each edge endpoint symbol
-resolves to the lowest-id exported chunk carrying that symbol, and edges with
-an unexported endpoint are dropped, so every filter combination yields a
-consistent subgraph. `kind` and `rel` travel as node and edge attributes, so
-the visual mapping (color by kind, edge color by relation, size by
-in-degree) stays a Gephi-side decision instead of being baked into the export
+resolves to the lowest-id chunk carrying that symbol. Unresolved endpoints —
+types the repository only consumes, such as JUCE `Component` or `String` —
+are exported as external nodes (`kind` `external`) instead of being dropped:
+the type docking points of the codebase stay visible in the graph. External
+nodes are created only for the type-carrying relations (`inherits`, `uses`,
+`has-a`) and never for `calls`: unresolved call targets are almost entirely
+method names on external containers (`push_back`, `begin`), which would flood
+the graph with noise, while the interesting external signal is which types
+the code docks onto. Externals are created in a second pass over kept edges
+only, so a `--kind spec` export naturally contains none (their code neighbors
+are filtered out first) — the first implementation created them eagerly and
+leaked externals into filtered exports, which the tests caught. The visual
+mapping (color by kind, edge color by relation, size by in-degree)
+stays a Gephi-side decision instead of being baked into the export
 (REQ-PHUSE-40 to REQ-PHUSE-42).
+
+## D-PHUSE-22: Edges carry their source file
+
+The `edges` table stores the file each edge was extracted from, and
+`replace_file` deletes that file's old edges before inserting the new ones.
+Without this, renamed or refactored symbols left stale edges behind: symbols
+that no chunk carried anymore, which surfaced as external-external node pairs
+in the GraphML export and as dead expansion targets in queries — silently
+wrong data, found by the `--kind spec` export containing external nodes that
+must not exist (REQ-PHUSE-43). Legacy databases without the `path` column are
+migrated by dropping the `edges` table; one `phuse index --full` run rebuilds
+it.

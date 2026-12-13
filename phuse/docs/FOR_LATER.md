@@ -21,3 +21,14 @@ Deferred because the first markdown step was already scope-worthy on its own;
 the cross-link adds ~30 % to spec/impl/tests for a feature that only pays off
 once prose chunks exist and have proven useful in practice. Prerequisite
 (shipped): markdown indexing, REQ-PHUSE-35..39.
+
+## Parked: edge symbols for function-part chunks
+
+Large functions are chunked as `function-part` chunks with symbols like
+`phu::arpeggiator::registerDefaultCommands#1/5`, but the edges extracted from
+their bodies carry the base symbol (`...registerDefaultCommands`), which no
+chunk carries as its own symbol. Every part-split function therefore
+permanently resolves as external in the graph export (observed: 182 externals
+on this repo even with correct per-file edge replacement). A clean fix
+attributes edges per part or makes symbol resolution part-aware, and also
+affects query neighbor expansion — its own Spec -> Design -> Impl step.

@@ -27,7 +27,10 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
     rows = store.conn.execute(
         "SELECT id, symbol, kind, path, line_start FROM chunks ORDER BY id"
     ).fetchall()
-    sym_to_id: dict[str, int] = {}
+    sym_info: dict[str, tuple[int, str]] = {}
+    for cid, symbol, ckind, path, line_start in rows:
+        sym_info.setdefault(symbol, (cid, ckind))
+
     exported = 0
     for cid, symbol, ckind, path, line_start in rows:
         if not _kind_match(ckind, kind):
@@ -37,25 +40,55 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
                               ("n_path", path), ("n_line", str(line_start))):
             data = ET.SubElement(node, "data", {"key": key_id})
             data.text = value
-        sym_to_id.setdefault(symbol, cid)
         exported += 1
 
-    edge_count = 0
+    external: dict[str, ET.Element] = {}
+
+    def resolve(sym: str) -> tuple[str, str] | None:
+        info = sym_info.get(sym)
+        if info is None:
+            return ("external", sym) if kind == "all" else None
+        cid, ckind = info
+        if not _kind_match(ckind, kind):
+            return None
+        return ("chunk", str(cid))
+
+    edge_rows = []
     erows = store.conn.execute(
         "SELECT src, dst, rel FROM edges ORDER BY src, dst, rel"
     ).fetchall()
     for src, dst, rel in erows:
         if rels is not None and rel not in rels:
             continue
-        sid = sym_to_id.get(src)
-        did = sym_to_id.get(dst)
-        if sid is None or did is None:
+        sres = resolve(src)
+        dres = resolve(dst)
+        if sres is None or dres is None:
             continue
-        edge = ET.SubElement(graph, "edge", {"source": str(sid), "target": str(did)})
+        if rel == "calls" and (sres[0] == "external" or dres[0] == "external"):
+            continue
+        edge_rows.append((sres, dres, rel))
+
+    for kind_tag, sym in {t for res in edge_rows for t in res if t[0] == "external"}:
+        ext_id = f"ext::{sym}"
+        node = ET.SubElement(graph, "node", {"id": ext_id})
+        for key_id, value in (("n_label", sym), ("n_kind", "external"),
+                              ("n_path", ""), ("n_line", "0")):
+            data = ET.SubElement(node, "data", {"key": key_id})
+            data.text = value
+        external[ext_id] = node
+
+    edge_count = 0
+    for sres, dres, rel in edge_rows:
+        sid = sres[1] if sres[0] == "chunk" else f"ext::{sres[1]}"
+        did = dres[1] if dres[0] == "chunk" else f"ext::{dres[1]}"
+        if sid == did:
+            continue
+        edge = ET.SubElement(graph, "edge", {"source": sid, "target": did})
         data = ET.SubElement(edge, "data", {"key": "e_rel"})
         data.text = rel
         edge_count += 1
 
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(root).write(str(out_path), encoding="utf-8", xml_declaration=True)
-    return {"nodes": exported, "edges": edge_count, "out": str(out_path)}
+    return {"nodes": exported + len(external), "edges": edge_count,
+            "externals": len(external), "out": str(out_path)}

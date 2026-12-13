@@ -253,7 +253,8 @@ def test_graphml_export(tmp_path: Path, store: Store):
     out = tmp_path / "g.graphml"
     from phuse.graph import export_graphml
     stats = export_graphml(store, out)
-    assert stats["nodes"] == store.counts()["chunks"]
+    assert stats["nodes"] == store.counts()["chunks"] + stats["externals"]
+    assert stats["externals"] > 0
     root = ET.parse(out).getroot()
     assert root.tag == f"{GRAPHML_NS}graphml"
     nodes = root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
@@ -280,3 +281,82 @@ def test_graphml_filters(tmp_path: Path, store: Store):
     for e in ET.parse(rel_out).getroot().findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge"):
         rel = next(d for d in e.findall(f"{GRAPHML_NS}data") if d.get("key") == "e_rel")
         assert rel.text == "contains"
+
+
+def test_graphml_external_nodes(tmp_path: Path, store: Store):
+    import xml.etree.ElementTree as ET
+
+    from phuse.graph import export_graphml
+    out = tmp_path / "ext.graphml"
+    stats = export_graphml(store, out)
+    assert stats["externals"] > 0
+    root = ET.parse(out).getroot()
+    nodes = root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+    kinds = {}
+    for n in nodes:
+        d = {x.get("key"): x.text for x in n.findall(f"{GRAPHML_NS}data")}
+        kinds[n.get("id")] = d["n_kind"]
+    ext_ids = [nid for nid, k in kinds.items() if k == "external"]
+    assert ext_ids and all(nid.startswith("ext::") for nid in ext_ids)
+    labels = set()
+    for e in root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge"):
+        for end in (e.get("source"), e.get("target")):
+            assert end in kinds
+        if e.get("source").startswith("ext::") or e.get("target").startswith("ext::"):
+            rel = next(d for d in e.findall(f"{GRAPHML_NS}data") if d.get("key") == "e_rel")
+            assert rel != "calls"
+    for n in nodes:
+        d = {x.get("key"): x.text for x in n.findall(f"{GRAPHML_NS}data")}
+        if d["n_kind"] == "external":
+            labels.add(d["n_label"])
+    assert "put" not in labels
+
+
+def test_graphml_spec_kind_has_no_externals(tmp_path: Path, store: Store):
+    import xml.etree.ElementTree as ET
+
+    from phuse.graph import export_graphml
+    out = tmp_path / "spec.graphml"
+    stats = export_graphml(store, out, kind="spec")
+    assert stats["externals"] == 0
+    kinds = {d.text for n in ET.parse(out).getroot().findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+             for d in n.findall(f"{GRAPHML_NS}data") if d.get("key") == "n_kind"}
+    assert "external" not in kinds
+
+
+def test_edges_follow_file_changes(tmp_path: Path):
+    from phuse.indexer import index_repo
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "src" / "index.cpp").write_bytes(CPP)
+    db = Store(tmp_path / "index.db")
+    index_repo(repo, db, HashEmbedder(), full=True)
+    (repo / "src" / "index.cpp").write_bytes(
+        CPP.replace(b"class LaneEngine : public SemanticIndex {", b"class LaneEngine {")
+    )
+    index_repo(repo, db, HashEmbedder())
+    edges = {(src, dst, rel) for src, dst, rel in
+             db.conn.execute("SELECT src, dst, rel FROM edges")}
+    assert not any(src == "phu::LaneEngine" and rel == "inherits"
+                   for src, dst, rel in edges)
+    assert any(src == "phu::LaneEngine" and dst == "phu::Rendezvous" and rel == "has-a"
+               for src, dst, rel in edges)
+
+
+def test_kind_filter_drops_unresolved_endpoints(tmp_path: Path, store: Store):
+    import xml.etree.ElementTree as ET
+
+    from phuse.graph import export_graphml
+    store.conn.execute(
+        "INSERT INTO edges(src, dst, rel, path) VALUES ('someFreeFn', 'phu::Rendezvous', 'uses', 'x.cpp')"
+    )
+    store.conn.commit()
+    out = tmp_path / "spec.graphml"
+    stats = export_graphml(store, out, kind="spec")
+    assert stats["externals"] == 0
+    kinds = {d.text for n in ET.parse(out).getroot().findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+             for d in n.findall(f"{GRAPHML_NS}data") if d.get("key") == "n_kind"}
+    assert "external" not in kinds
+    full = tmp_path / "full.graphml"
+    stats_full = export_graphml(store, full)
+    assert stats_full["externals"] > 0

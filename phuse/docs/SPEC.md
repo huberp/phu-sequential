@@ -34,6 +34,12 @@ Unchanged files MUST NOT trigger embedding recomputation.
 ### REQ-PHUSE-07: Deleted files
 `phuse index` MUST remove deleted source files from the index.
 
+### REQ-PHUSE-43: Edge lifecycle
+`phuse index` MUST replace the edges of a re-indexed file with the edges of
+its new version. Edges of files that are no longer present MUST be removed.
+An edge MUST NOT reference a symbol that no chunk in the index carries as its
+own symbol after the index run.
+
 ### REQ-PHUSE-08: File selection
 Indexing MUST cover files with extensions `.cpp .cc .cxx .c .h .hh .hpp .hxx
 .ipp .inl`. Indexing MUST additionally cover `.md` files whose repository path
@@ -212,5 +218,13 @@ Every exported node MUST carry the attributes `label` (the chunk symbol),
 `--kind code|spec|all` with default `all` MUST restrict the exported nodes
 with the semantics of REQ-PHUSE-39. `--rel` MUST accept a comma-separated
 list of relation names and MUST restrict the exported edges to them. An edge
-MUST be dropped when either endpoint is not exported. An edge endpoint symbol
-MUST resolve to the exported chunk with the lowest id carrying that symbol.
+endpoint symbol MUST resolve to the chunk with the lowest id carrying that
+symbol. An edge MUST be dropped when an endpoint is a chunk that the kind
+filter excludes. An edge with relation `calls` whose endpoint is not a chunk
+symbol MUST be dropped. An edge endpoint that is not a chunk symbol and has a
+relation other than `calls` MUST be exported as an external node with `kind`
+`external` when no kind filter is set. When a kind filter is active, such an
+edge MUST be dropped instead: external nodes exist only in unfiltered exports.
+External nodes carry `label` set to the endpoint symbol; for external nodes,
+`path` MUST be empty and `line_start` MUST be 0. An external node MUST be
+exported only when a kept edge references it.

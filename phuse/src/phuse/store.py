@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS edges(
     src TEXT NOT NULL,
     dst TEXT NOT NULL,
     rel TEXT NOT NULL,
-    PRIMARY KEY(src, dst, rel)
+    path TEXT NOT NULL,
+    PRIMARY KEY(src, dst, rel, path)
 );
 CREATE INDEX IF NOT EXISTS idx_edges_src ON edges(src);
 CREATE INDEX IF NOT EXISTS idx_edges_dst ON edges(dst);
@@ -73,6 +74,9 @@ class Store:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path))
         self.conn.execute("PRAGMA journal_mode=WAL")
+        cols = {row[1] for row in self.conn.execute("PRAGMA table_info(edges)").fetchall()}
+        if cols and "path" not in cols:
+            self.conn.execute("DROP TABLE edges")
         self.conn.executescript(SCHEMA)
         self.conn.commit()
 
@@ -108,6 +112,7 @@ class Store:
                 cur.execute("DELETE FROM embeddings WHERE chunk_id = ?", (chunk_id,))
                 cur.execute("DELETE FROM chunk_aliases WHERE chunk_id = ?", (chunk_id,))
             cur.execute("DELETE FROM chunks WHERE path = ?", (path,))
+            cur.execute("DELETE FROM edges WHERE path = ?", (path,))
             cur.execute("DELETE FROM files WHERE path = ?", (path,))
             for chunk, vec in zip(chunks, vectors):
                 cur.execute(
@@ -136,7 +141,8 @@ class Store:
                     )
             for src, dst, rel in edges:
                 cur.execute(
-                    "INSERT OR IGNORE INTO edges(src, dst, rel) VALUES (?,?,?)", (src, dst, rel)
+                    "INSERT OR IGNORE INTO edges(src, dst, rel, path) VALUES (?,?,?,?)",
+                    (src, dst, rel, path),
                 )
             cur.execute("INSERT INTO files(path, sha256, indexed_at) VALUES (?,?,?)", (path, sha256, indexed_at))
             cur.execute("COMMIT")

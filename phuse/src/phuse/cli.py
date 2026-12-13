@@ -143,7 +143,8 @@ def cmd_graph(args) -> int:
         if args.json:
             print(json.dumps(stats, indent=2))
         else:
-            print(f"wrote {stats['out']} nodes={stats['nodes']} edges={stats['edges']}")
+            print(f"wrote {stats['out']} nodes={stats['nodes']} edges={stats['edges']}"
+                  f" externals={stats['externals']}")
         return EXIT_OK
     finally:
         store.close()
