@@ -25,6 +25,7 @@ Without the model, everything keeps working with a non-semantic hash embedder
 phuse index --repo .              # incremental (only changed files)
 phuse index --repo . --full       # rebuild everything
 phuse q  "how are lane parameters serialized?" -k 10
+phuse q  "what is rendevouzes doing" -k 5        # typo-tolerant: prints `note: corrected 'rendevouzes' -> 'rendezvous'`
 phuse q  "ChunkStore" --json -k 5
 phuse sym SemanticIndex
 phuse status
@@ -38,7 +39,8 @@ machine-readable references (`path`, `line_start`, `symbol`, `score`, `via`,
 
 `chunker.py` (tree-sitter-cpp, symbol chunks + relationship edges) →
 `indexer.py` (incremental via SHA-256) → `store.py` (SQLite: FTS5, vectors,
-edges) → `query.py` (BM25 + cosine, RRF fusion, 1-hop expansion) → `cli.py`.
+edges, vocabulary) → `query.py` (BM25 + cosine, RRF fusion, typo-tolerant query
+correction, 1-hop expansion) → `cli.py`.
 
 Details and rationale: [docs/DESIGN.md](docs/DESIGN.md), requirements:
 [docs/SPEC.md](docs/SPEC.md).

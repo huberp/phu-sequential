@@ -70,10 +70,12 @@ def cmd_query(args) -> int:
     store, _ = _open_store(args)
     try:
         emb = _load_embedder(args.strict)
-        results = search(store, emb, args.query, k=args.k, expand=not args.no_expand)
+        results, corrections = search(store, emb, args.query, k=args.k, expand=not args.no_expand)
         if args.json:
-            print(json.dumps({"count": len(results), "results": results}, indent=2))
+            print(json.dumps({"count": len(results), "corrections": corrections, "results": results}, indent=2))
         else:
+            for original, fixed in corrections.items():
+                print(f"note: corrected '{original}' -> '{fixed}'")
             for r in results:
                 via = f"  via {r['via']}" if r.get("via") else ""
                 print(f"{r['path']}:{r['line_start']}: {r['symbol']}"

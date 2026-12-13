@@ -23,6 +23,7 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-13 | Graph expansion instead of relationship chunks | REQ-PHUSE-16 to REQ-PHUSE-19 |
 | D-PHUSE-14 | CLI contract: exit codes 0/1/2, `--json`, no prompts | REQ-PHUSE-21 to REQ-PHUSE-24 |
 | D-PHUSE-15 | Accepted gap: `#ifdef` branches indexed twice | REQ-PHUSE-10 |
+| D-PHUSE-16 | Typo-tolerant query correction via trigram overlap + edit distance against an index vocabulary | REQ-PHUSE-30 to REQ-PHUSE-33 |
 
 ## D-PHUSE-01: Library layer without a service
 
@@ -133,3 +134,31 @@ files (REQ-PHUSE-21 to REQ-PHUSE-24).
 Preprocessor branches produce chunks for both branches; deduplication only
 applies to identical edges, not chunks. Accepted for the prototype; the
 production path resolves this via `cond` metadata (REQ-PHUSE-10).
+
+## D-PHUSE-16: Typo-tolerant query correction
+
+The vocabulary is a SQLite table rebuilt from chunk symbols and chunk text at
+the end of every index run: identifier tokens are lowercased, snake_case and
+camelCase parts are split (`rendezvous_` also yields `rendezvous`). Rebuilding
+re-reads stored chunks only — no embedding recomputation (REQ-PHUSE-33).
+
+Correction runs in the query path, in memory: a token with length at least 4
+that is not in the vocabulary is corrected to the vocabulary word with the
+smallest Damerau-Levenshtein distance, gated by at least 2 shared character
+trigrams, with the length-adaptive distance limit 1/2/3 (REQ-PHUSE-30,
+REQ-PHUSE-31). When a correction exists, the corrected query replaces the
+original for ranking: the original's FTS prefixes (`is*`, `what*`) and its
+vector ranking are noise-dominated by the misspelled token, and merging both
+lists lets chunks that match common prefixes outvote the corrected hits —
+measured on this repository, `what is rendevouzes doing` returned HostTrace
+noise at rank 1 under weighted merging and LaneEngine hits under replacement.
+Every result carries the `corrections` field, and the human output prints one
+note line per correction (REQ-PHUSE-32).
+
+Rejected alternatives: Soundex/Metaphone model the pronunciation of natural
+names and collide heavily on short compound identifiers; `spellfix1` requires
+a compile-time SQLite flag that stock CPython builds do not enable; an FTS5
+trigram table would duplicate the correction in SQL while the vocabulary path
+reuses the existing hybrid machinery and stays extension-free. The length
+limit 3 for long tokens is required in practice: `rendevouzes` → `rendezvous`
+has distance 3 and is a realistic transposition-plus-omission typo.

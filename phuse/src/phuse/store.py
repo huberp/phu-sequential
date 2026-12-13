@@ -44,7 +44,21 @@ CREATE INDEX IF NOT EXISTS idx_edges_dst ON edges(dst);
 CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
     symbol, signature, doc_comment, text
 );
+CREATE TABLE IF NOT EXISTS vocab(word TEXT PRIMARY KEY);
 """
+
+_TOKEN_RE = __import__("re").compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_PART_RE = __import__("re").compile(r"[A-Z]+(?![a-z])|[A-Za-z][a-z0-9]*")
+
+
+def _vocab_tokens(text: str) -> set[str]:
+    out = set()
+    for raw in _TOKEN_RE.findall(text or ""):
+        out.add(raw.lower())
+        for part in _PART_RE.findall(raw):
+            if len(part) >= 3:
+                out.add(part.lower())
+    return out
 
 
 class Store:
@@ -181,9 +195,24 @@ class Store:
             out.append((other, rel))
         return out
 
+    def rebuild_vocab(self) -> int:
+        rows = self.conn.execute("SELECT symbol, text FROM chunks").fetchall()
+        words: set[str] = set()
+        for symbol, text in rows:
+            words |= _vocab_tokens(symbol)
+            words |= _vocab_tokens(text)
+        self.conn.execute("DELETE FROM vocab")
+        self.conn.executemany("INSERT OR IGNORE INTO vocab(word) VALUES (?)", ((w,) for w in sorted(words)))
+        self.conn.commit()
+        return len(words)
+
+    def vocabulary(self) -> set[str]:
+        return {r[0] for r in self.conn.execute("SELECT word FROM vocab")}
+
     def counts(self) -> dict:
         return {
             "files": self.conn.execute("SELECT COUNT(*) FROM files").fetchone()[0],
             "chunks": self.conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0],
             "edges": self.conn.execute("SELECT COUNT(*) FROM edges").fetchone()[0],
+            "vocab": self.conn.execute("SELECT COUNT(*) FROM vocab").fetchone()[0],
         }

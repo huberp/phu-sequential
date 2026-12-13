@@ -101,6 +101,7 @@ class Indexer:
             if progress:
                 progress(rel, len(result.chunks))
 
+        self.store.rebuild_vocab()
         return {"changed": len(parsed), "total_files": len(files), **self.store.counts()}
 
 

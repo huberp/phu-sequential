@@ -109,7 +109,32 @@ phuse MUST exit with 0 on hits or success, 1 without hits, 2 on errors.
 `--json` output MUST be machine-readable. phuse MUST NOT prompt and MUST NOT
 require a TTY.
 
+### REQ-PHUSE-30: Query correction
+phuse MUST compare each query token against the index vocabulary,
+case-insensitively. A token with length at least 4 that is not in the
+vocabulary MUST be corrected to a vocabulary word. Tokens with length below 4
+MUST NOT be corrected.
+
+### REQ-PHUSE-31: Correction candidates
+A correction candidate MUST share at least 2 character trigrams with the query
+token. The Damerau-Levenshtein distance of a candidate MUST NOT exceed the
+limit for the token length: 1 for length 4, 2 for lengths 5 to 7, and 3 for
+length 8 and above. phuse MUST select the candidate with the smallest
+distance. Ties are broken by the shortest word, then by lexicographic order.
+
+### REQ-PHUSE-32: Corrected search
+When at least one token is corrected, phuse MUST rank only the corrected
+query. The original query MUST NOT contribute results. Every result MUST carry
+the applied corrections in a `corrections` field. The human-readable output
+MUST print one note line per correction before the hits.
+
+### REQ-PHUSE-33: Vocabulary
+The vocabulary MUST contain the lowercased identifier tokens of chunk symbols
+and chunk text, including snake_case and camelCase parts. Rebuilding the
+vocabulary MUST NOT recompute embeddings.
+
 ## §6 Embeddings
+
 
 ### REQ-PHUSE-25: Default model
 The default embedding model MUST be `all-MiniLM-L6-v2` (quantized ONNX,

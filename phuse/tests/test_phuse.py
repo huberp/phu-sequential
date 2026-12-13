@@ -30,6 +30,24 @@ enum class Mode { Fast, Exact };
 
 #define PHU_MAX 64
 
+class Rendezvous {
+public:
+    void arm(bool ready);
+    bool resumeAtBlockStart();
+};
+
+class LaneEngine : public SemanticIndex {
+public:
+    void onBlock() {
+        rendezvous_.arm(true);
+        if (rendezvous_.resumeAtBlockStart()) {
+            reset();
+        }
+    }
+private:
+    Rendezvous rendezvous_;
+};
+
 }
 """
 
@@ -98,21 +116,39 @@ def test_incremental_index_only_changes_changed_files(repo: Path, store: Store):
 
 
 def test_hybrid_search_finds_relevant_symbol(store: Store):
-    results = search(store, HashEmbedder(), "semantic index insert", k=5, expand=False)
+    results, corrections = search(store, HashEmbedder(), "semantic index insert", k=5, expand=False)
+    assert corrections == {}
     assert results
     assert any("SemanticIndex" in r["symbol"] for r in results)
 
 
 def test_fts_find_macro(store: Store):
-    results = search(store, HashEmbedder(), "PHU_MAX", k=5, expand=False)
+    results, _ = search(store, HashEmbedder(), "PHU_MAX", k=5, expand=False)
     assert results
     assert "PHU_MAX" in results[0]["snippet"] or any(
         "PHU_MAX" in r["snippet"] for r in results
     )
 
 
+def test_query_correction_fixes_typo(store: Store):
+    results, corrections = search(store, HashEmbedder(), "what is rendevouzes doing", k=5, expand=False)
+    assert corrections == {"rendevouzes": "rendezvous"}
+    assert any("Rendezvous" in r["symbol"] or "rendezvous" in r["snippet"] for r in results)
+    assert all(r["corrections"] == corrections for r in results)
+
+
+def test_no_correction_for_known_token(store: Store):
+    _, corrections = search(store, HashEmbedder(), "SemanticIndex insert", k=5, expand=False)
+    assert corrections == {}
+
+
+def test_correction_respects_distance_limit(store: Store):
+    _, corrections = search(store, HashEmbedder(), "XyzzyIndex", k=5, expand=False)
+    assert corrections == {}
+
+
 def test_graph_expansion_adds_related_class(store: Store):
-    results = search(store, HashEmbedder(), "semantic index insert", k=3, expand=True)
+    results, _ = search(store, HashEmbedder(), "semantic index insert", k=3, expand=True)
     symbols = {r["symbol"] for r in results}
     via = [r["via"] for r in results if r.get("via")]
     assert "phu::ChunkStore" in symbols or any("ChunkStore" in v for v in via)

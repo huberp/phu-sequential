@@ -1,6 +1,9 @@
-"""Hybrid retrieval: FTS5 (BM25) + vector cosine, RRF fusion, optional graph expansion."""
+"""Hybrid retrieval: FTS5 (BM25) + vector cosine, RRF fusion, graph expansion,
+typo-tolerant query correction (REQ-PHUSE-30 to REQ-PHUSE-33)."""
 
 from __future__ import annotations
+
+import re
 
 import numpy as np
 
@@ -8,6 +11,81 @@ from .store import Store
 
 RRF_K = 60
 EXPAND_SCORE_FACTOR = 0.5
+MIN_CORRECT_TOKEN_LEN = 4
+MIN_SHARED_TRIGRAMS = 2
+
+_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]+")
+
+
+def damerau_levenshtein(a: str, b: str) -> int:
+    la, lb = len(a), len(b)
+    d = [[0] * (lb + 1) for _ in range(la + 1)]
+    for i in range(la + 1):
+        d[i][0] = i
+    for j in range(lb + 1):
+        d[0][j] = j
+    for i in range(1, la + 1):
+        for j in range(1, lb + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+    return d[la][lb]
+
+
+def _max_edit_distance(token_len: int) -> int:
+    if token_len <= 4:
+        return 1
+    if token_len <= 7:
+        return 2
+    return 3
+
+
+def _trigrams(word: str) -> set[str]:
+    return {word[i : i + 3] for i in range(len(word) - 2)}
+
+
+def correct_token(token: str, vocab_words: list[tuple[str, set[str]]], vocab_set: set[str]) -> str | None:
+    t = token.lower()
+    if len(t) < MIN_CORRECT_TOKEN_LEN or t in vocab_set:
+        return None
+    tgrams = _trigrams(t)
+    if not tgrams:
+        return None
+    limit = _max_edit_distance(len(t))
+    best: tuple[int, int, str] | None = None
+    for word, wgrams in vocab_words:
+        if abs(len(word) - len(t)) > limit:
+            continue
+        if len(wgrams & tgrams) < MIN_SHARED_TRIGRAMS:
+            continue
+        dist = damerau_levenshtein(t, word)
+        if dist > limit:
+            continue
+        key = (dist, len(word), word)
+        if best is None or key < best:
+            best = key
+    return best[2] if best else None
+
+
+def detect_corrections(query: str, vocab: set[str]) -> dict[str, str]:
+    vocab_set = {w.lower() for w in vocab}
+    vocab_words = [(w, _trigrams(w)) for w in vocab_set if len(w) >= MIN_CORRECT_TOKEN_LEN]
+    corrections: dict[str, str] = {}
+    for token in _WORD_RE.findall(query):
+        if token in corrections:
+            continue
+        fixed = correct_token(token, vocab_words, vocab_set)
+        if fixed and fixed != token.lower():
+            corrections[token] = fixed
+    return corrections
+
+
+def _apply_corrections(query: str, corrections: dict[str, str]) -> str:
+    def repl(match: re.Match) -> str:
+        return corrections.get(match.group(0), match.group(0))
+
+    return _WORD_RE.sub(repl, query)
 
 
 def _cosine_scores(query_vec: np.ndarray, mat: np.ndarray, ids: list[int]) -> dict[int, float]:
@@ -30,16 +108,11 @@ class Searcher:
         self.store = store
         self.embedder = embedder
 
-    def search(self, query: str, k: int = 10, expand: bool = True) -> list[dict]:
-        fts_hits = self.store.search_fts(query, k * 4)
-        fts_ranking = [chunk_id for chunk_id, _ in fts_hits]
-
-        query_vec = self.embedder.embed_batch([query])[0]
-        mat, ids = self.store.load_vectors()
-        cos = _cosine_scores(query_vec, mat, ids)
-        vec_ranking = [cid for cid, _ in sorted(cos.items(), key=lambda kv: -kv[1])][: k * 4]
-
-        fused = _rrl_fuse([fts_ranking, vec_ranking])
+    def search(self, query: str, k: int = 10, expand: bool = True) -> tuple[list[dict], dict[str, str]]:
+        corrections = detect_corrections(query, self.store.vocabulary())
+        if corrections:
+            query = _apply_corrections(query, corrections)
+        fused = self._ranking(query, k)
         ordered = sorted(fused.items(), key=lambda kv: -kv[1])[:k]
 
         results = []
@@ -53,6 +126,7 @@ class Searcher:
                 **chunk,
                 "score": round(score / max_score, 4) if max_score > 0 else 0.0,
                 "via": None,
+                "corrections": dict(corrections),
             })
             seen_symbols.add(chunk["symbol"])
 
@@ -68,6 +142,7 @@ class Searcher:
                             **nchunk,
                             "score": round(res["score"] * EXPAND_SCORE_FACTOR, 4),
                             "via": f"{res['symbol']} --{rel}--> {other}",
+                            "corrections": dict(corrections),
                         })
             extra.sort(key=lambda r: -r["score"])
             results.extend(extra[:k])
@@ -75,8 +150,20 @@ class Searcher:
         results.sort(key=lambda r: -r["score"])
         for r in results:
             r["snippet"] = r.pop("text", "")[:400]
-        return results
+        return results, corrections
+
+    def _ranking(self, query: str, k: int) -> list[int]:
+        fts_hits = self.store.search_fts(query, k * 4)
+        fts_ranking = [chunk_id for chunk_id, _ in fts_hits]
+
+        query_vec = self.embedder.embed_batch([query])[0]
+        mat, ids = self.store.load_vectors()
+        cos = _cosine_scores(query_vec, mat, ids)
+        vec_ranking = [cid for cid, _ in sorted(cos.items(), key=lambda kv: -kv[1])][: k * 4]
+
+        fused = _rrl_fuse([fts_ranking, vec_ranking])
+        return fused
 
 
-def search(repo_store: Store, embedder, query: str, k: int = 10, expand: bool = True) -> list[dict]:
+def search(repo_store: Store, embedder, query: str, k: int = 10, expand: bool = True) -> tuple[list[dict], dict[str, str]]:
     return Searcher(repo_store, embedder).search(query, k=k, expand=expand)
