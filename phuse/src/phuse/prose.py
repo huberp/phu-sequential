@@ -60,6 +60,10 @@ def chunk_markdown(path: str, source: str) -> FileResult:
         own = own.rstrip()
         title_path = ancestor_titles + [node["title"]]
         symbol = " :: ".join(title_path)
+        if ancestor_titles and ancestor_titles[0] == doc_label:
+            context_titles = ancestor_titles
+        else:
+            context_titles = [doc_label] + ancestor_titles
         small = parent_symbol is not None and len(own) < MIN_SECTION_CHARS
         merged_texts: list[str] = []
         aliases: list[str] = []
@@ -80,7 +84,7 @@ def chunk_markdown(path: str, source: str) -> FileResult:
             return None, text, aliases
         chunk = Chunk(
             path=path, line_start=node["start"], line_end=node["end"],
-            kind="section", symbol=symbol, context=[doc_label] + ancestor_titles,
+            kind="section", symbol=symbol, context=context_titles,
             signature=f"{'#' * node['level']} {node['title']}",
             doc_comment="", text=text, aliases=aliases,
         )

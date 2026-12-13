@@ -28,7 +28,7 @@ phuse q  "how are lane parameters serialized?" -k 10
 phuse q  "what does the spec say about lane restart" --kind spec   # only spec/docs chunks
 phuse q  "what is rendevouzes doing" -k 5        # typo-tolerant: prints `note: corrected 'rendevouzes' -> 'rendezvous'`
 phuse q  "..." --no-correct                      # disable query correction
-phuse q  "ChunkStore" --json -k 5
+phuse q  "InputRendezvous" --json -k 5           # real symbol of this repo
 phuse sym §22.3                                  # spec anchors via aliases: REQ-nn, §n, D-nn
 phuse status
 ```

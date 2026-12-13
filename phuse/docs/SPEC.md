@@ -80,8 +80,9 @@ A Markdown document MUST be chunked at `##` and `###` headings. A `#` heading
 MUST start the document root chunk. Text before the first heading MUST form
 its own chunk. A section shorter than 200 characters MUST be merged into its
 parent chunk; a chunk without a parent chunk MUST NOT be merged. Every prose
-chunk MUST carry the heading path as context, with the document title as its
-first context entry.
+chunk MUST carry the ancestor heading path as context, with the document
+title as its first context entry, and the document title MUST appear exactly
+once in the context.
 
 ### REQ-PHUSE-37: Anchor aliases
 An anchor matching `§<n>(.<n>)*`, `REQ-<a>-<b>`, or `D-<n>` occurring in a

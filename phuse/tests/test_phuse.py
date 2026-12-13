@@ -218,7 +218,9 @@ def test_prose_chunking():
     assert not any(s.endswith(":: Tiny") for s in symbols)
     ser = next(c for c in result.chunks if c.symbol == "Lane State Management :: Serialization")
     assert "Versioning" in ser.text
-    assert ser.context[0] == "Lane State Management"
+    assert ser.context == ["Lane State Management"]
+    for chunk in result.chunks:
+        assert len(chunk.context) == len(set(chunk.context)), chunk.symbol
 
 
 def test_anchor_aliases(store: Store):
