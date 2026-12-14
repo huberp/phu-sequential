@@ -399,10 +399,11 @@ bool Widget::operator==(const Widget& other) const { return state_ == other.stat
     assert kinds["phu::Derived"] == "class"
     types = {"class", "struct", "enum"}
     impls = {"function", "method", "function-part"}
-    for a, ka in kinds.items():
-        for b, kb in kinds.items():
-            if a == b and ka in types and kb in impls:
-                raise AssertionError(f"symbol collision: {a} ({ka}/{kb})")
+    pairs = [(c.symbol, c.kind) for c in result.chunks]
+    for a, ka in pairs:
+        for b, kb in pairs:
+            assert not (a == b and ka in types and kb in impls), \
+                f"symbol collision: {a} ({ka}/{kb})"
     rels = {(e[0], e[1], e[2]) for e in result.edges}
     assert ("phu::Derived", "Base", "inherits") in rels
     assert ("phu::Widget", "Widget", "has-a") in rels

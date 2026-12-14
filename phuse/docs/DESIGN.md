@@ -256,7 +256,7 @@ it.
 
 ## D-PHUSE-23: Symbols from the full declarator path
 
-`_func_name` (chunker.py:61) walks the declarator breadth-first and returns
+`_func_name` (chunker.py:64) walks the declarator breadth-first and returns
 the first identifier-like node, so the out-of-line definition
 `LaneCommand::LaneCommand(...)` in a namespace yields the class's symbol and
 collides with it (REQ-PHUSE-44). The tree-sitter-cpp AST puts the full
@@ -270,8 +270,9 @@ never part of that chain, so it cannot leak into the symbol.
 
 The design replaces the single-name result with a name path: a new helper
 follows the declarator field through pointer and reference wrappers until it
-reaches a `qualified_identifier` and returns all of its name parts; `_walk`
-and `_handle_function` join this path after the namespace context, so
+reaches a `qualified_identifier` and returns all of its name parts;
+`_handle_function` joins this path after the namespace context that `_walk`
+accumulates, so
 `ns::Class::Ctor`, `ns::Class::~Ctor`, `ns::Class::method` and
 `ns::Class::operator==` become the symbols, and nested qualifiers
 (`Outer::Inner::method`) are kept segment by segment. When the chain contains
