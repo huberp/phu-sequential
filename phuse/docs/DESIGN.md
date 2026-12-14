@@ -30,6 +30,7 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-PHUSE-38 |
 | D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-PHUSE-40 to REQ-PHUSE-42 |
 | D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-PHUSE-43 |
+| D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-PHUSE-44 |
 
 ## D-PHUSE-01: Library layer without a service
 
@@ -252,3 +253,43 @@ wrong data, found by the `--kind spec` export containing external nodes that
 must not exist (REQ-PHUSE-43). Legacy databases without the `path` column are
 migrated by dropping the `edges` table; one `phuse index --full` run rebuilds
 it.
+
+## D-PHUSE-23: Symbols from the full declarator path
+
+`_func_name` (chunker.py:61) walks the declarator breadth-first and returns
+the first identifier-like node, so the out-of-line definition
+`LaneCommand::LaneCommand(...)` in a namespace yields the class's symbol and
+collides with it (REQ-PHUSE-44). The tree-sitter-cpp AST puts the full
+qualifier chain inside the `function_declarator`'s declarator field as a
+`qualified_identifier` whose name children, in source order, are
+`namespace_identifier` segments (the class qualifiers) followed by the member
+name — an `identifier`, `destructor_name` (keeping the `~`), `operator_name`
+(keeping e.g. `operator==`), or `template_function`. A return-type qualifier
+such as `LaneCommand::UPtr` sits outside the `function_declarator` and is
+never part of that chain, so it cannot leak into the symbol.
+
+The design replaces the single-name result with a name path: a new helper
+follows the declarator field through pointer and reference wrappers until it
+reaches a `qualified_identifier` and returns all of its name parts; `_walk`
+and `_handle_function` join this path after the namespace context, so
+`ns::Class::Ctor`, `ns::Class::~Ctor`, `ns::Class::method` and
+`ns::Class::operator==` become the symbols, and nested qualifiers
+(`Outer::Inner::method`) are kept segment by segment. When the chain contains
+no `qualified_identifier` — free functions and in-class definitions — the
+helper falls back to today's innermost-name behavior, which is what keeps
+REQ-PHUSE-44's in-class symbol form unchanged. Kind assignment stays
+untouched: out-of-line members keep `kind=function` because the class
+qualifier lives in the declarator, not in the context list.
+
+Consequences stay inside the chunker: function-part symbols inherit the
+qualified base (`ns::Class::Ctor#i/n`, REQ-PHUSE-13) while the parked
+edge-vs-part mismatch (FOR_LATER) is unchanged; the embedding text picks the
+qualified symbol up via REQ-PHUSE-12; the vocabulary gains the qualifier
+parts through the existing camelCase splitting. No store schema change, so
+no table migration — but existing symbols shift, hence one
+`phuse index --full` rebuild (REQ-PHUSE-05), after which the 54 previously
+edgeless class chunks carry their `inherits`/`has-a` edges again. Mirrored
+by tests on an out-of-line fixture: constructor, destructor, operator, and
+plain method symbols, the collision prohibition of REQ-PHUSE-44, and the
+unchanged in-class form; the FOR_LATER entry "out-of-line constructor
+symbol collides with class symbol" leaves the list through this step.
