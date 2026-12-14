@@ -58,6 +58,9 @@ def _parser():
     return PARSER
 
 
+_QUALIFIER_PARTS = {"namespace_identifier", "identifier", "field_identifier", "operator_name", "destructor_name", "template_function"}
+
+
 def _func_name(declarator) -> str | None:
     if declarator is None:
         return None
@@ -72,6 +75,31 @@ def _func_name(declarator) -> str | None:
             return name
         stack.extend(node.named_children)
     return None
+
+
+def _qualified_parts(node, out: list[str]):
+    for child in node.named_children:
+        if child.type in _QUALIFIER_PARTS:
+            name = _node_text(child)
+            if child.type == "template_function":
+                name = name.split("<")[0]
+            out.append(name)
+        elif child.type == "qualified_identifier":
+            _qualified_parts(child, out)
+
+
+def _declarator_name_path(declarator) -> list[str]:
+    node = declarator
+    while node is not None:
+        if node.type == "qualified_identifier":
+            parts: list[str] = []
+            _qualified_parts(node, parts)
+            return parts
+        node = node.child_by_field_name("declarator")
+    if declarator is not None:
+        name = _func_name(declarator)
+        return [name] if name else []
+    return []
 
 
 def chunk_source(path: str, source: bytes) -> FileResult:
@@ -241,8 +269,8 @@ class _FileChunker:
 
     def _handle_function(self, node, ctx: list[str]):
         declarator = node.child_by_field_name("declarator")
-        name = _func_name(declarator)
-        qual = ctx + ([name] if name else [])
+        name_path = _declarator_name_path(declarator)
+        qual = ctx + name_path
         symbol = "::".join(qual)
         body = node.child_by_field_name("body")
         if body is not None:

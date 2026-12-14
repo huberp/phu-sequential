@@ -360,3 +360,49 @@ def test_kind_filter_drops_unresolved_endpoints(tmp_path: Path, store: Store):
     full = tmp_path / "full.graphml"
     stats_full = export_graphml(store, full)
     assert stats_full["externals"] > 0
+
+
+def test_qualified_out_of_line_symbols():
+    from phuse.chunker import chunk_source
+    src = b"""
+namespace phu {
+
+class Widget {
+public:
+    Widget();
+    ~Widget();
+    void refresh();
+    bool operator==(const Widget& other) const;
+    int inClass() { return 1; }
+private:
+    int state_;
+};
+
+class Base {};
+class Derived : public Base {};
+
+Widget::Widget() : state_(0) {}
+Widget::~Widget() {}
+void Widget::refresh() { state_ = 1; }
+bool Widget::operator==(const Widget& other) const { return state_ == other.state_; }
+
+}
+"""
+    result = chunk_source("src/widget.cpp", src)
+    kinds = {c.symbol: c.kind for c in result.chunks}
+    assert kinds["phu::Widget"] == "class"
+    assert kinds["phu::Widget::Widget"] == "function"
+    assert kinds["phu::Widget::~Widget"] == "function"
+    assert kinds["phu::Widget::refresh"] == "function"
+    assert kinds["phu::Widget::operator=="] == "function"
+    assert kinds["phu::Widget::inClass"] == "method"
+    assert kinds["phu::Derived"] == "class"
+    types = {"class", "struct", "enum"}
+    impls = {"function", "method", "function-part"}
+    for a, ka in kinds.items():
+        for b, kb in kinds.items():
+            if a == b and ka in types and kb in impls:
+                raise AssertionError(f"symbol collision: {a} ({ka}/{kb})")
+    rels = {(e[0], e[1], e[2]) for e in result.edges}
+    assert ("phu::Derived", "Base", "inherits") in rels
+    assert ("phu::Widget", "Widget", "has-a") in rels
