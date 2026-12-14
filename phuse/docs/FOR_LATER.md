@@ -32,3 +32,26 @@ permanently resolves as external in the graph export (observed: 182 externals
 on this repo even with correct per-file edge replacement). A clean fix
 attributes edges per part or makes symbol resolution part-aware, and also
 affects query neighbor expansion — its own Spec -> Design -> Impl step.
+
+## Parked: Porter stemming for the BM25 branch
+
+Analysis (2026): stop words were rejected outright — BM25 IDF already
+downweights frequent words, and MiniLM needs natural text in `embed_text`.
+Stemming has a real but small benefit: FTS5 prefix matching
+(`'"term"*'` in `Store.search_fts`) covers query-shorter-than-index
+(`serial*` -> `serialization`); Porter would only add the remaining
+directions (`processing` -> `process`, `lanes` -> `lane`). In prose both
+inflections usually co-occur in the same chunk, and the cosine branch of
+the RRF fusion already absorbs morphological gaps, so the expected effect
+is 0-3 ranking changes and near-zero recall flips on this corpus.
+
+The fix itself is cheap: `tokenize='porter unicode61'` on `chunks_fts`
+plus a DROP/recreate migration (another `phuse index --full`), keeping
+`embed_text` and the typo-correction vocabulary unstemmed. What keeps it
+parked: there is no eval set to prove the benefit, and `bm25()` scores
+shift everywhere, so the documented verification examples would need
+rechecking. The higher-value prerequisite is a small eval harness
+(20-40 query -> expected-hit pairs, Recall@10 over both branches), which
+would also pay off for future changes to k, RRF weights, embedder, or
+typo-correction parameters. Revisit stemming only on top of that harness.
+Porter is English-only; German prose would actively regress under it.
