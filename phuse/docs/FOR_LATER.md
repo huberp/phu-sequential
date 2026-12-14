@@ -55,3 +55,25 @@ rechecking. The higher-value prerequisite is a small eval harness
 would also pay off for future changes to k, RRF weights, embedder, or
 typo-correction parameters. Revisit stemming only on top of that harness.
 Porter is English-only; German prose would actively regress under it.
+
+## Parked: out-of-line constructor symbol collides with class symbol
+
+Found while investigating the isolated node ring in the GraphML render
+(2026): 54 of 81 class chunks export with zero edges because their symbol
+is duplicated by an out-of-line constructor chunk. `_func_name`
+(chunker.py:61) extracts the innermost identifier from the declarator, so
+`LaneCommand::LaneCommand(...)` at lib/arpeggiator/LaneCommand.cpp:9 gets
+symbol `phu::arpeggiator::LaneCommand` — identical to the class declared
+in LaneCommand.h. Files index alphabetically (.cpp before .h), so the
+constructor chunk wins the lowest-id resolution of REQ-PHUSE-42 and all
+inherits/has-a edges of the class attach to the constructor chunk
+(kind=function); the class chunk appears edgeless in the export while its
+edges sit on the wrong node.
+
+Same root cause as the function-part entry below (qualified-name
+handling for out-of-line definitions). A fix should derive the full
+qualified name from the declarator (namespace + class qualifier), which
+removes the collision at the source; a cheaper alternative is
+kind-aware resolution (prefer the class chunk on symbol ties). Either
+way it needs its own Spec -> Design -> Impl step with a regression test
+on an out-of-line constructor fixture.
