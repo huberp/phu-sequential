@@ -96,6 +96,20 @@ prose chunk MUST be stored as an alias of that chunk. `phuse sym <anchor>`
 MUST find the chunk through its aliases. The chunk symbol MUST be the heading
 path joined with ` :: `.
 
+### REQ-PHUSE-44: Qualified symbols for out-of-line member definitions
+The chunker MUST derive the symbol of a function or method definition from
+its fully qualified declarator: the enclosing namespace context followed by
+every qualifier of the declarator name. An out-of-line member definition —
+constructor, destructor, operator, or method written as `Class::name` — MUST
+carry the class qualifier in its symbol (`ns::Class::name`). A definition
+inside its class body MUST keep the symbol form it already has. A chunk of
+kind `class`, `struct`, or `enum` MUST NOT share its symbol with a chunk of
+kind `function`, `method`, or `function-part`. The symbol derivation MUST NOT
+change edge extraction, kind assignment, or the lowest-id resolution of
+REQ-PHUSE-42: the collision MUST be removed at the symbol, not at the
+resolution. Because symbols change, an existing index MUST be rebuilt with
+`phuse index --full` (REQ-PHUSE-05).
+
 ## §4 Relationships
 
 ### REQ-PHUSE-16: Edge extraction
