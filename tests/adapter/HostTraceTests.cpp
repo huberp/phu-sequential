@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-// M28 (D-61): host trace recorder, text format, file writer and deterministic replay.
+// M28 (D-SEQ-61): host trace recorder, text format, file writer and deterministic replay.
 
 using namespace phu::plugin;
 using namespace phu::arpeggiator;
@@ -107,7 +107,7 @@ std::string readFile(const juce::File& file) {
     return file.loadFileAsString().toStdString();
 }
 
-// D-70, spec sec. 10.1: fixture state enables one sixteenth per four-step cycle, gate 80%.
+// D-SEQ-70, spec S-SEQ-1001: fixture state enables one sixteenth per four-step cycle, gate 80%.
 void checkProjectGridTrace(const char* fixtureName, int lastBeat) {
     const auto file = juce::File(PHU_HOST_TRACE_FIXTURE_DIR).getChildFile(fixtureName);
     INFO("fixture: " << file.getFullPathName().toStdString());
@@ -204,7 +204,7 @@ TEST_CASE("HostTrace: a block that does not fit is dropped as a whole and counte
     CHECK(recorder.droppedBlocks() == 1);
 }
 
-TEST_CASE("HostTrace: recording a block does not allocate", "[HostTrace][M28][REQ-17-1]") {
+TEST_CASE("HostTrace: recording a block does not allocate", "[HostTrace][M28][REQ-SEQ-170001]") {
     HostTraceRecorder recorder(256);
     juce::MidiBuffer midi;
     midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
@@ -272,9 +272,9 @@ TEST_CASE("HostTrace: parser reports the first malformed line", "[HostTrace][M28
     CHECK(parseHostTrace("X\n").errorLine == 1);
 }
 
-TEST_CASE("HostTrace: recorded session replays to the identical plugin output", "[HostTrace][M28][D-59]") {
+TEST_CASE("HostTrace: recorded session replays to the identical plugin output", "[HostTrace][M28][D-SEQ-59]") {
     // Live side: plugin state with one 1/8 lane, a looping host [0, 16) and 4096-sample blocks, so the
-    // loop wraps inside a block (D-59) and the host retriggers its chord there.
+    // loop wraps inside a block (D-SEQ-59) and the host retriggers its chord there.
     PluginRig live;
     PluginStateData state;
     for (auto& lane : state.parameters.lanes) {
@@ -338,12 +338,12 @@ TEST_CASE("HostTrace: recorded session replays to the identical plugin output", 
 }
 
 TEST_CASE("HostTrace: captured startup preserves project phase with a 191-sample lead-in",
-          "[HostTrace][M28][D-70][host-trace-regression][REQ-TRANSPORT-03]") {
+          "[HostTrace][M28][D-SEQ-70][host-trace-regression][REQ-SEQ-900003]") {
     checkProjectGridTrace("trace-20261212-173246.txt", 107);
 }
 
 TEST_CASE("HostTrace: captured startup preserves project phase with a 260-sample lead-in",
-          "[HostTrace][M28][D-70][host-trace-regression][REQ-TRANSPORT-03]") {
+          "[HostTrace][M28][D-SEQ-70][host-trace-regression][REQ-SEQ-900003]") {
     checkProjectGridTrace("trace-20261212-174440.txt", 104);
 }
 

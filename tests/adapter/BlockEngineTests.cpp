@@ -43,11 +43,11 @@ TransportInfo transportStopped() {
 }  // namespace
 
 TEST_CASE("BlockEngine: startup input timing versus later chord boundary across three lanes",
-          "[BlockEngine][REQ-10-5][REQ-4][startup-input]") {
+          "[BlockEngine][REQ-SEQ-100005][S-SEQ-4][startup-input]") {
     const int inputOffset = GENERATE(0, 1, 2);
     const double ppqAheadSamples = GENERATE(-0.4, 0.0, 0.4);
     CAPTURE(inputOffset, ppqAheadSamples);
-    // D-70: negative PPQ reaches zero on sample 1; positive PPQ has already passed step 0.
+    // D-SEQ-70: negative PPQ reaches zero on sample 1; positive PPQ has already passed step 0.
     const int anchorSample = ppqAheadSamples < 0.0 ? 1 : 0;
     const bool initialStepPlays = ppqAheadSamples <= 0.0 && inputOffset <= anchorSample + 1;
     const int initialOnSample = std::max(inputOffset, anchorSample);
@@ -122,7 +122,7 @@ TEST_CASE("BlockEngine: startup input timing versus later chord boundary across 
 }
 
 TEST_CASE("BlockEngine: Bitwig startup chord at sample one plays the initial notes without shifting the grid",
-          "[BlockEngine][REQ-10-5][startup-input]") {
+          "[BlockEngine][REQ-SEQ-100005][startup-input]") {
     const int blockSize = GENERATE(1, 480, 4096);
     CAPTURE(blockSize);
     constexpr double traceTempo = 110.0;
@@ -215,9 +215,9 @@ TEST_CASE("BlockEngine: prepare clears deferred input", "[BlockEngine]") {
     // No easy way to verify directly, but subsequent zero-sample block should be empty
 }
 
-// --- BlockEngine: zero-sample block (deferral) REQ-17-6 ------------------------------------
+// --- BlockEngine: zero-sample block (deferral) REQ-SEQ-170006 ------------------------------------
 
-TEST_CASE("BlockEngine: zero-sample block defers events (REQ-17-6)", "[BlockEngine]") {
+TEST_CASE("BlockEngine: zero-sample block defers events (REQ-SEQ-170006)", "[BlockEngine]") {
     BlockEngine engine;
     engine.prepare();
     
@@ -252,7 +252,7 @@ TEST_CASE("BlockEngine: deferred events delivered at next non-zero block", "[Blo
     // Core processes the deferred note input (even if transport is running now)
 }
 
-// --- BlockEngine: bypass (REQ-21-1) -------------------------------------------------------
+// --- BlockEngine: bypass (REQ-SEQ-210001) -------------------------------------------------------
 
 TEST_CASE("BlockEngine: bypassed mode passes input unchanged", "[BlockEngine]") {
     BlockEngine engine;
@@ -386,7 +386,7 @@ TEST_CASE("BlockEngine: sample offsets in output within block range", "[BlockEng
     // All output offsets should be in [0, 4095] range
 }
 
-// --- BlockEngine: configuration clamping REQ-20 -------------------------------------------
+// --- BlockEngine: configuration clamping S-SEQ-20 -------------------------------------------
 
 TEST_CASE("BlockEngine: uses default configuration (Thru off, Consume on)", "[BlockEngine]") {
     auto config = defaultSequencerConfiguration();
@@ -403,7 +403,7 @@ TEST_CASE("BlockEngine: clampConfiguration normalizes parameters", "[BlockEngine
     CHECK(&clamped != nullptr);
 }
 
-// --- BlockEngine: no allocation after prepare (REQ-17-1) ----------------------------------
+// --- BlockEngine: no allocation after prepare (REQ-SEQ-170001) ----------------------------------
 
 TEST_CASE("BlockEngine: no allocation in process after prepare with full host buffer", "[BlockEngine]") {
     BlockEngine engine;
@@ -573,9 +573,9 @@ TEST_CASE("BlockEngine: raw events preserved in output", "[BlockEngine]") {
 }
 
 
-// --- BlockEngine: host loop wrap inside a block (D-59) ---------------------------------------
+// --- BlockEngine: host loop wrap inside a block (D-SEQ-59) ---------------------------------------
 
-TEST_CASE("BlockEngine: host loop wrap inside a block restarts the lane without cutting step 1 (D-59)", "[BlockEngine][D-59]") {
+TEST_CASE("BlockEngine: host loop wrap inside a block restarts the lane without cutting step 1 (D-SEQ-59)", "[BlockEngine][D-SEQ-59]") {
     BlockEngine engine;
     engine.prepare();
     auto config = defaultSequencerConfiguration();
@@ -642,8 +642,8 @@ TEST_CASE("BlockEngine: host loop wrap inside a block restarts the lane without 
     CHECK((afterWrap[3].on && afterWrap[3].sample == loopEndSample + eighth));
 }
 
-TEST_CASE("BlockEngine: host loop wrap meets a chord that arrives one sample after the wrap (D-62)",
-          "[BlockEngine][D-59][D-62][REQ-10-16]") {
+TEST_CASE("BlockEngine: host loop wrap meets a chord that arrives one sample after the wrap (D-SEQ-62)",
+          "[BlockEngine][D-SEQ-59][D-SEQ-62][REQ-SEQ-100016]") {
     // Bitwig trace 2026-11-22: at 120 BPM the wrap falls on a block boundary and the clip sends
     // Note-Offs at sample 0 but the new chord's Note-Ons at sample 1; at 121 BPM both share the
     // in-block wrap sample.
@@ -734,7 +734,7 @@ TEST_CASE("BlockEngine: host loop wrap meets a chord that arrives one sample aft
 }
 
 TEST_CASE("BlockEngine: on-grid chords preserve half-note text-grid bar starts",
-          "[BlockEngine][REQ-4][half-note-chords][negative-preroll]") {
+          "[BlockEngine][S-SEQ-4][half-note-chords][negative-preroll]") {
     const double bpm = GENERATE(120.0, 121.0);
     const int blockSize = GENERATE(480, 4096);
     const int startupDelay = GENERATE(0, 1);

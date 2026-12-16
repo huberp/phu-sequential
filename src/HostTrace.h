@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-// M28 (D-61): debug host trace. Records what the host hands to the plugin per block (size, sample rate,
+// M28 (D-SEQ-61): debug host trace. Records what the host hands to the plugin per block (size, sample rate,
 // bypass, transport incl. loop points, MIDI in) and what the plugin returns (MIDI out), so real host
 // sessions can be inspected and replayed deterministically in tests. Wired into the plugin only when
 // built with PHU_ENABLE_HOST_TRACE=ON.

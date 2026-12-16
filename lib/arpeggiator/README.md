@@ -12,7 +12,7 @@
 | `LanePosition.h/.cpp` | M13b | Position state within lane timeline (step, beat in loop) |
 | `LaneEngine.h/.cpp` | M14 | Per-lane sequencer: triggers, gate, transpose, held notes |
 | `TransportTracker.h/.cpp` | M15 | Detects host transport state changes (play, stop, continuous) |
-| `PassThroughFilter.h/.cpp` | M16 | Forwards held notes when no pattern triggers (§8.2) |
+| `PassThroughFilter.h/.cpp` | M16 | Forwards held notes when no pattern triggers (S-SEQ-303) |
 | `BlockTypes.h` | M17a | Block I/O: `BlockInput`, `BlockOutput`, `BlockResult` |
 | `SequencerConfiguration.h/.cpp` | M17b | Global config (all lanes, pattern, voice limits) |
 | `SequencerCore.h/.cpp` | M17c | Main sequencer: processes blocks, coordinates lanes, MIDI output |
@@ -39,5 +39,5 @@ lib/arpeggiator/
 - Real-time safe: preallocates, no locks, no exceptions
 - Lanes independent, share global `VoiceRegistry` and output buffer
 
-**See** [docs/architecture/04-arpeggiator-modules.md](../docs/architecture/04-arpeggiator-modules.md) (§4), [spec/README.md](../spec/README.md) (§4–7)
+**See** [docs/architecture/04-arpeggiator-modules.md](../docs/architecture/04-arpeggiator-modules.md) (S-SEQ-4), [spec/README.md](../spec/README.md) (S-SEQ-4–S-SEQ-7)
 

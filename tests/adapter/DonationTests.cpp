@@ -8,17 +8,17 @@
 
 #include <string>
 
-// Donation support (sec. 14.1): SupportLink, AboutPanel, DonationUrl.
+// Donation support (S-SEQ-1401): SupportLink, AboutPanel, DonationUrl.
 
 using namespace phu::plugin::editor;
 
-TEST_CASE("REQ-14-22: DonationUrl is a single non-empty https constant", "[donation][REQ-14-22]")
+TEST_CASE("REQ-SEQ-140022: DonationUrl is a single non-empty https constant", "[donation][REQ-SEQ-140022]")
 {
     const auto donation_url = static_cast<std::string>(phu::sequencing::constants::donation::url);
     REQUIRE(donation_url.rfind("https://", 0) == 0);
 }
 
-TEST_CASE("REQ-14-24: SupportLink click opens the donation page once", "[donation][REQ-14-24]")
+TEST_CASE("REQ-SEQ-140024: SupportLink click opens the donation page once", "[donation][REQ-SEQ-140024]")
 {
     juce::ScopedJuceInitialiser_GUI gui;
     int opened = 0;
@@ -28,7 +28,7 @@ TEST_CASE("REQ-14-24: SupportLink click opens the donation page once", "[donatio
     REQUIRE(opened == 1);
 }
 
-TEST_CASE("REQ-14-26/28: AboutPanel is non-modal, Donate opens the page, Close hides", "[donation][REQ-14-26][REQ-14-28]")
+TEST_CASE("REQ-SEQ-140026/REQ-SEQ-140028: AboutPanel is non-modal, Donate opens the page, Close hides", "[donation][REQ-SEQ-140026][REQ-SEQ-140028]")
 {
     juce::ScopedJuceInitialiser_GUI gui;
     int opened = 0;

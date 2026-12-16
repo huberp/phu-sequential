@@ -11,7 +11,7 @@ void OutputEventBuffer::clear() noexcept {
 }
 
 bool OutputEventBuffer::pushNoteOff(const MidiEvent& event) noexcept {
-    // Reserve partition (D-30): Note-Offs may always use the full buffer, including the
+    // Reserve partition (D-SEQ-30): Note-Offs may always use the full buffer, including the
     // last noteOffReserveEvents slots that Note-Ons are forbidden from touching.
     if (used_ >= storage_.size()) {
         return false;

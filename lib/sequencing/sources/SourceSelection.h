@@ -36,7 +36,7 @@ struct InputModeDefinition {
 [[nodiscard]] std::optional<SourceNote> selectSource(const HeldNoteTracker&, const SourceSelector&) noexcept;
 
 // Pitch set of the channel the selector draws from (chord channel in chord-follow mode, follow channel
-// in channel mode). Used to detect chord changes for lane restart (spec 4.9, D-68).
+// in channel mode). Used to detect chord changes for lane restart (spec 4.9, D-SEQ-68).
 [[nodiscard]] std::bitset<constants::midi::pitchCount> selectSourcePitches(
     const HeldNoteTracker&, const SourceSelector&) noexcept;
 

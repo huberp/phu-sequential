@@ -5,8 +5,8 @@
 
 namespace phu::arpeggiator {
 
-// Raw values exactly as read from the host parameters, before validation (sec. 12, 17).
-// Bools are 0/1, choices are 0-based indices, ints are rounded integers. Defaults = sec. 20.
+// Raw values exactly as read from the host parameters, before validation (S-SEQ-12, 17).
+// Bools are 0/1, choices are 0-based indices, ints are rounded integers. Defaults = S-SEQ-20.
 struct RawLaneParameterValues {
     int mute = 0;
     int latch = 0;

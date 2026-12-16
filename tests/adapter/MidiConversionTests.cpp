@@ -362,11 +362,11 @@ TEST_CASE("DeferredInputStore: clear after many inserts", "[MidiConversion]") {
 
 TEST_CASE("ChunkedInputReader: empty buffer and deferred -> single pure time-advance chunk",
          "[MidiConversion]") {
-    // D-51: "the last chunk ends at n ... a chunk may have no events (pure time-advance)" -- the
+    // D-SEQ-51: "the last chunk ends at n ... a chunk may have no events (pure time-advance)" -- the
     // core must still be called once per host block to advance transport/lane timing even when
     // there is no core-routed input at all. The original test asserted `next() == false` here,
     // which would make BlockEngine skip calling the core on any block with no note/CC64 input --
-    // contradicting D-51 and the continuous-sequencing behavior exercised by BlockEngineTests
+    // contradicting D-SEQ-51 and the continuous-sequencing behavior exercised by BlockEngineTests
     // (e.g. "transport playing with held note emits sequenced Note-Ons" relies on the core being
     // called for input-less blocks). Fixed as part of Issue #12 review.
     DeferredInputStore deferred;
@@ -439,7 +439,7 @@ TEST_CASE("ChunkedInputReader: offset clamping to block size", "[MidiConversion]
 }
 
 TEST_CASE("ChunkedInputReader: non-core events skipped", "[MidiConversion]") {
-    // Fixed alongside the "empty buffer" test above for the same D-51 reason: a block whose only
+    // Fixed alongside the "empty buffer" test above for the same D-SEQ-51 reason: a block whose only
     // content is raw-only (rawOnly-routed) input still has zero core events, but still yields one
     // pure time-advance chunk spanning the whole block.
     DeferredInputStore deferred;

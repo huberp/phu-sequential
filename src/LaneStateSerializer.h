@@ -9,10 +9,10 @@ namespace phu::plugin {
 struct LaneStateLoadResult {
     arpeggiator::LaneState state;
     bool clamped = false;  // some field was invalid and clamped/defaulted
-    bool valid = true;     // false: not a Lane tree, state is the sec. 20 default
+    bool valid = true;     // false: not a Lane tree, state is the S-SEQ-20 default
 };
 
-// One "Lane" tree, identical to the child that StateSerializer writes per lane (sec. 13, 22). [MT]
+// One "Lane" tree, identical to the child that StateSerializer writes per lane (S-SEQ-13, 22). [MT]
 [[nodiscard]] juce::ValueTree laneToValueTree(const arpeggiator::LaneState&, int laneIndex);
 
 // Never throws; missing/invalid fields fall back to defaults or are clamped. Versioning and migration act on the

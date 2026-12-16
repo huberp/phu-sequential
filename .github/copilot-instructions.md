@@ -4,7 +4,7 @@ VST3 MIDI arpeggiator sequencer (C++20, JUCE only in `src/`, Catch2 v3 tests).
 
 ## Rules for every change
 
-1. **Spec first**: [spec/README.md](../spec/README.md) is the source of truth for behavior (cited as `§n`). It wins over every other document. If the spec is silent, follow [docs/README.md](../docs/README.md) and the design decisions (D-nn). Stop and ask the user only when (a) the spec and docs give no answer and (b) the choice changes observable plugin behavior, a public interface, or a module boundary. Choices with no observable or interface impact (internal data structures, private helper names, local algorithms) are yours to make; note them in one line in your summary. Do not edit `spec/README.md` unless asked.
+1. **Spec first**: [spec/README.md](../spec/README.md) is the source of truth for behavior (cited as `S-SEQ-<NN>` and `REQ-SEQ-<NN>`). It wins over every other document. If the spec is silent, follow [docs/README.md](../docs/README.md) and the design decisions (`D-SEQ-<NN>`). Stop and ask the user only when (a) the spec and docs give no answer and (b) the choice changes observable plugin behavior, a public interface, or a module boundary. Choices with no observable or interface impact (internal data structures, private helper names, local algorithms) are yours to make; note them in one line in your summary. Do not edit `spec/README.md` unless asked.
 2. **Architecture**: [docs/README.md](../docs/README.md) defines layout, target names, namespaces and module interfaces (modules `M01`–`M28`).
 3. **Report deviations**: Do not introduce deviations from the spec or architecture. If you notice a pre-existing deviation outside your change, mention it briefly in one line but do not fix it unless asked.
 4. **Keep docs in sync**: if you change names, interfaces or module organization, update [docs/README.md](../docs/README.md) (and `docs/module-map.md` if files/tests move) in the same commit.
@@ -21,11 +21,11 @@ VST3 MIDI arpeggiator sequencer (C++20, JUCE only in `src/`, Catch2 v3 tests).
 
 The README files are small TOCs (~2.3–2.7 KB); the architecture and spec sub-docs are large. Read only what you need:
 
-1. Open `docs/module-map.md` (~9 KB) — one row per module: architecture heading, source files, tests, spec §, decisions D-nn, dependencies. This is injected at session start and is the main navigation entry point.
+1. Open `docs/module-map.md` (~9 KB) — one row per module: architecture heading, source files, tests, spec anchors, decisions `D-SEQ-<NN>`, dependencies. This is injected at session start and is the main navigation entry point.
 2. Find the section by heading, then read only that range:
-   `grep -n '^### 4.3' docs/architecture/04-arpeggiator-modules.md` → `view` with `view_range`.
-3. Spec sections: `grep -n '^## ' spec/*.md`; test requirements: `grep -n '§9' docs/test-matrix.md` (~34 KB; rows grouped by spec §).
-4. Decisions: `grep -n 'D-14' docs/architecture/10-design-decisions.md` (index in architecture §10).
+   `grep -n 'S-SEQ-1000403:' docs/architecture/04-arpeggiator-modules.md` → `view` with `view_range`.
+3. Spec sections: `grep -n '^## ' spec/*.md`; test requirements: `grep -n '| S-SEQ-9 |' docs/test-matrix.md` (~34 KB; rows grouped by spec section anchor).
+4. Decisions: `grep -n 'D-SEQ-14' docs/architecture/10-design-decisions.md` (index in architecture S-SEQ-1000010).
 5. Per-directory orientation: `lib/sequencing/README.md`, `lib/arpeggiator/README.md`, `src/README.md`, `tests/README.md`.
 
 `.github/COPILOT_GUARDRAILS_SUMMARY.md` and `docs/guardrails.md` are background reference only; read them only when changing CI, hooks or static analysis.
@@ -36,7 +36,7 @@ The README files are small TOCs (~2.3–2.7 KB); the architecture and spec sub-d
 cmake --preset linux-x64-vst3-release
 cmake --build --preset linux-x64-vst3-release-build --target SequentialCoreTests   # core tests only (skips plugin)
 ctest --test-dir build/linux-x64-vst3-release --output-on-failure                  # all tests (no ctest presets exist)
-ctest --test-dir build/linux-x64-vst3-release -R "REQ-4"                           # subset by test name/tag regex
+ctest --test-dir build/linux-x64-vst3-release -R "S-SEQ-4"                           # subset by test name/tag regex
 cmake -P scripts/check_catch2_string_view.cmake        # Catch2 guard (also runs as a post-tool hook)
 ```
 

@@ -3,7 +3,7 @@
 #include "sequencing/Constants.h"
 #include <array>
 
-// M02 Note values: data-driven subdivisions and base timings (§5.1, §16.2).
+// M02 Note values: data-driven subdivisions and base timings (S-SEQ-501, S-SEQ-1602).
 using namespace phu::sequencing;
 
 TEST_CASE("NoteValues: subdivisionRegistry has straight, triplet, dotted with correct factors",
@@ -33,9 +33,9 @@ TEST_CASE("NoteValues: baseTimingRegistry lists the 6 base timings in declared o
 }
 
 TEST_CASE("NoteValues: noteLengthTicks is exact for all 6 timings x 3 modifiers",
-          "[M02][note-values][REQ-5.1-timing-modifiers]") {
+          "[M02][note-values][S-SEQ-501][timing-modifiers]") {
     // Expected values derived from ticksPerWholeNote = 3840: straight = 3840/denominator,
-    // triplet = straight*2/3, dotted = straight*3/2 (all exact integers per §16.2's static_asserts).
+    // triplet = straight*2/3, dotted = straight*3/2 (all exact integers per S-SEQ-1602's static_asserts).
     struct Expectation { int denominator; TickCount straight; TickCount triplet; TickCount dotted; };
     constexpr std::array<Expectation, 6> expectations{{
         {32, 120, 80, 180},

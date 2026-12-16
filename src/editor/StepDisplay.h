@@ -19,7 +19,7 @@ struct StepDisplayState {
     friend bool operator==(const StepDisplayState&, const StepDisplayState&) = default;
 };
 
-// Steps at DisplayScale geometry: pad (click = on/off) above a velocity drag bar per step (sec. 14). [MT]
+// Steps at DisplayScale geometry: pad (click = on/off) above a velocity drag bar per step (S-SEQ-14). [MT]
 class StepDisplay final : public juce::Component {
 public:
     StepDisplay(LaneEditHistory&, int laneIndex);

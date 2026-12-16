@@ -11,7 +11,7 @@
 
 namespace phu::plugin {
 
-// Classification of one host message (D-31): note events (Note-On incl. v=0, Note-Off) and CC64
+// Classification of one host message (D-SEQ-31): note events (Note-On incl. v=0, Note-Off) and CC64
 // go to the core (CC64 additionally raw to the output); everything else (other CCs, pitch bend,
 // aftertouch, program change, SysEx, realtime, ...) is raw-only.
 enum class HostEventRoute : std::uint8_t { coreOnly, coreAndRaw, rawOnly };
@@ -19,7 +19,7 @@ enum class HostEventRoute : std::uint8_t { coreOnly, coreAndRaw, rawOnly };
 [[nodiscard]] HostEventRoute routeOf(const juce::MidiMessageMetadata&) noexcept;
 [[nodiscard]] sequencing::MidiEvent toCoreEvent(const juce::MidiMessageMetadata&, int sampleOffset) noexcept;
 
-// Zero-sample deferral store (D-53). Fixed capacity, never allocates, cumulative across
+// Zero-sample deferral store (D-SEQ-53). Fixed capacity, never allocates, cumulative across
 // consecutive zero-sample host blocks; emptied only by the next non-empty host block via forEach
 // + clear(). Entries keep input order. Release-class events (Note-Off, Note-On v=0, CC64 < 64,
 // CC120, CC123) subsume any earlier deferred release event with the same identity and are never
@@ -66,7 +66,7 @@ private:
 };
 
 // Streams the host buffer (and any deferred events) in input order into fixed-size chunks
-// (D-51). Only core-routed events (note, CC64) are delivered; offsets are clamped to
+// (D-SEQ-51). Only core-routed events (note, CC64) are delivered; offsets are clamped to
 // [0, numSamples - 1]. A chunk is cut only between complete sample-offset groups; a group larger
 // than inputEventsPerChunk is split (in input order) into pieces with moreInputAtSameOffset=true
 // on all but the last piece. The last chunk ends at numSamples; chunks may carry zero events
@@ -107,9 +107,9 @@ private:
     sequencing::MidiEvent hostCandidateEvent_{};
 };
 
-// Fixed-capacity output writer over the processor-owned scratch juce::MidiBuffer (D-45). Never
+// Fixed-capacity output writer over the processor-owned scratch juce::MidiBuffer (D-SEQ-45). Never
 // allocates and never clears its target implicitly (the caller calls beginBlock() once per
-// non-empty host block). Admission rules (D-30, D-45) keep the invariant free >= open * 9, where
+// non-empty host block). Admission rules (D-SEQ-30, D-SEQ-45) keep the invariant free >= open * 9, where
 // `open` is the number of (channel, pitch) pairs whose Note-On was written and whose Note-Off was
 // not yet written, and `free` is derived from a fixed logical capacity (outputMidiReserveBytes,
 // the only capacity BlockEngine ever reserves for this buffer -- see note in MidiConversion.cpp

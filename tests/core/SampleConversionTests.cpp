@@ -2,11 +2,11 @@
 #include <catch2/catch_approx.hpp>
 #include "sequencing/SampleConversion.h"
 
-// M04 Sample conversion: the pure beats<->samples boundary (§10, §16.2, §17).
+// M04 Sample conversion: the pure beats<->samples boundary (S-SEQ-10, S-SEQ-1602, S-SEQ-17).
 using namespace phu::sequencing;
 
 TEST_CASE("SampleConversion: samplesPerBeat at several BPM/sample-rate combinations",
-          "[M04][sample-conversion][REQ-10-conversion]") {
+          "[M04][sample-conversion][S-SEQ-10][conversion]") {
     CHECK(samplesPerBeat(120.0, 44100.0) == Catch::Approx(22050.0));
     CHECK(samplesPerBeat(60.0, 48000.0) == Catch::Approx(48000.0));
     CHECK(samplesPerBeat(140.0, 48000.0) == Catch::Approx(48000.0 * 60.0 / 140.0));
@@ -32,7 +32,7 @@ TEST_CASE("SampleConversion: samplesToBeats returns 0 when samplesPerBeat is 0",
     CHECK(samplesToBeats(1000.0, 0.0) == 0.0);
 }
 
-TEST_CASE("SampleConversion: beatToSampleOffset rounds up and clamps to the block", "[M04][sample-conversion][D-15][D-60]") {
+TEST_CASE("SampleConversion: beatToSampleOffset rounds up and clamps to the block", "[M04][sample-conversion][D-SEQ-15][D-SEQ-60]") {
     const double spb = 1000.0;
     CHECK(beatToSampleOffset(0.5, 0.0, spb, 1024) == 500);
     CHECK(beatToSampleOffset(2.0, 0.0, spb, 512) == 511);     // clamped to numSamples - 1
@@ -47,7 +47,7 @@ TEST_CASE("SampleConversion: beatToSampleOffset returns 0 when numSamples <= 0",
     CHECK(beatToSampleOffset(0.5, 0.0, 1000.0, -5) == 0);
 }
 
-TEST_CASE("SampleConversion: loopWrapSampleOffset finds the loop end inside a block (D-59)", "[M04][sample-conversion][D-59]") {
+TEST_CASE("SampleConversion: loopWrapSampleOffset finds the loop end inside a block (D-SEQ-59)", "[M04][sample-conversion][D-SEQ-59]") {
     constexpr double spb = 24000.0;
     // Loop [0, 16) beats, block starts 3072 samples before the loop end.
     CHECK(loopWrapSampleOffset(16.0 - 3072.0 / spb, 0.0, 16.0, spb, 4096) == 3072);

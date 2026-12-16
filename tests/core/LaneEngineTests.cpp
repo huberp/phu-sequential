@@ -19,7 +19,7 @@
 #include <vector>
 
 // M14 Lane engine: one lane's step scheduling, triggering, live changes, latch, and
-// re-anchoring behavior (sec. 4.4-4.6, 5.2, 5.4, 6, 7.3, 8, 9, 11, #10).
+// re-anchoring behavior (S-SEQ-404-4.6, 5.2, 5.4, 6, 7.3, 8, 9, 11, #10).
 
 using namespace phu::arpeggiator;
 using namespace phu::sequencing;
@@ -47,7 +47,7 @@ int countEventsOfKindForPitch(const OutputEventBuffer& buffer, MidiEventKind kin
     return count;
 }
 
-// Note-On events only, in emission order: same-pitch retriggers (sec. 9.1) interleave Note-Offs
+// Note-On events only, in emission order: same-pitch retriggers (S-SEQ-901) interleave Note-Offs
 // into the raw buffer, so scenarios that only care about each triggered step's Note-On must
 // filter them out first rather than index the raw buffer directly.
 std::vector<MidiEvent> noteOnEventsInOrder(const OutputEventBuffer& buffer) {
@@ -119,7 +119,7 @@ LaneParameters baseTimingParams(int stepCount, int baseTimingIndex, Subdivision 
 }  // namespace
 
 TEST_CASE("LaneEngine: project startup selects the first effective boundary without a partial note",
-          "[M14][D-70][REQ-TRANSPORT-03][REQ-TRANSPORT-04]") {
+          "[M14][D-SEQ-70][REQ-SEQ-900003][REQ-SEQ-900004]") {
     for (const double playhead : {0.25 - 1.0e-8, 0.25, 0.25 + 1.0e-8}) {
         CAPTURE(playhead);
         LaneFixture fixture;
@@ -139,7 +139,7 @@ TEST_CASE("LaneEngine: project startup selects the first effective boundary with
 }
 
 TEST_CASE("LaneEngine: project startup preserves non-bar-dividing and text-grid step identities",
-          "[M14][D-70][REQ-TRANSPORT-02][REQ-TRANSPORT-06]") {
+          "[M14][D-SEQ-70][REQ-SEQ-900002][REQ-SEQ-900006]") {
     LaneFixture fixture;
     auto params = baseTimingParams(3, 1);
     LanePattern pattern;
@@ -170,7 +170,7 @@ TEST_CASE("LaneEngine: project startup preserves non-bar-dividing and text-grid 
 }
 
 TEST_CASE("LaneEngine: startup respects already-passed swing and bypassed project origins",
-          "[M14][D-70][REQ-TRANSPORT-01][REQ-TRANSPORT-03]") {
+          "[M14][D-SEQ-70][REQ-SEQ-900001][REQ-SEQ-900003]") {
     LaneFixture fixture;
     auto params = baseTimingParams(4, 1);
     params.swingPercent = 100;
@@ -194,7 +194,7 @@ TEST_CASE("LaneEngine: startup respects already-passed swing and bypassed projec
 }
 
 TEST_CASE("LaneEngine: input restart before the first projected step is not suppressed",
-          "[M14][D-70][REQ-TRANSPORT-07]") {
+          "[M14][D-SEQ-70][REQ-SEQ-900007]") {
     LaneFixture fixture;
     auto params = baseTimingParams(4, 3);
     params.restartMode = RestartMode::firstNote;
@@ -214,7 +214,7 @@ TEST_CASE("LaneEngine: input restart before the first projected step is not supp
 }
 
 TEST_CASE("LaneEngine: startup rendezvous cannot schedule a gate end before the deferred onset",
-          "[M14][REQ-10-5][startup-input]") {
+          "[M14][REQ-SEQ-100005][startup-input]") {
     LaneFixture fixture;
     fixture.clock.samplesPerBeat = 100.0;
     auto params = baseTimingParams(4, 0);
@@ -235,7 +235,7 @@ TEST_CASE("LaneEngine: startup rendezvous cannot schedule a gate end before the 
 }
 
 TEST_CASE("LaneEngine: gate percent determines the scheduled note-off beat of a triggered step",
-          "[M14][REQ-6-2]") {
+          "[M14][REQ-SEQ-60002]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/1 /* 1/16 */);
     params.gatePercent = 50;
@@ -254,7 +254,7 @@ TEST_CASE("LaneEngine: gate percent determines the scheduled note-off beat of a 
 }
 
 TEST_CASE("LaneEngine: a transposed pitch outside 0..127 is not sent, with no clamping",
-          "[M14][REQ-8-4]") {
+          "[M14][REQ-SEQ-80004]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/1, /*baseTimingIndex=*/3 /* 1/4 */);
     params.transpose = 24;
@@ -270,7 +270,7 @@ TEST_CASE("LaneEngine: a transposed pitch outside 0..127 is not sent, with no cl
     CHECK(fixture.voices.soundingCount() == 0);
 }
 
-TEST_CASE("LaneEngine: a transposed pitch below 0 is not sent either", "[M14][REQ-8-4]") {
+TEST_CASE("LaneEngine: a transposed pitch below 0 is not sent either", "[M14][REQ-SEQ-80004]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/1, /*baseTimingIndex=*/3);
     params.transpose = -24;
@@ -286,7 +286,7 @@ TEST_CASE("LaneEngine: a transposed pitch below 0 is not sent either", "[M14][RE
 }
 
 TEST_CASE("LaneEngine: mute suppresses triggers but the step position keeps advancing",
-          "[M14][REQ-4.5-3][REQ-9.3-6]") {
+          "[M14][REQ-SEQ-40503][REQ-SEQ-90306]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3 /* 1/4 */);
     params.mute = true;
@@ -308,7 +308,7 @@ TEST_CASE("LaneEngine: mute suppresses triggers but the step position keeps adva
 }
 
 TEST_CASE("LaneEngine: mute off->on releases lane voices and clears latch memory",
-          "[M14][REQ-9.3-6][REQ-4.6-4]") {
+          "[M14][REQ-SEQ-90306][REQ-SEQ-40604]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     params.latch = true;
@@ -332,7 +332,7 @@ TEST_CASE("LaneEngine: mute off->on releases lane voices and clears latch memory
 }
 
 TEST_CASE("LaneEngine: latch keeps the lane sounding on the last followed note after release",
-          "[M14][REQ-4.6-2]") {
+          "[M14][REQ-SEQ-40602]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     params.latch = true;
@@ -353,7 +353,7 @@ TEST_CASE("LaneEngine: latch keeps the lane sounding on the last followed note a
 }
 
 TEST_CASE("LaneEngine: latch updates the followed note at the next step start, not mid-step",
-          "[M14][REQ-4.6-3]") {
+          "[M14][REQ-SEQ-40603]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     params.latch = true;
@@ -375,7 +375,7 @@ TEST_CASE("LaneEngine: latch updates the followed note at the next step start, n
 }
 
 TEST_CASE("LaneEngine: switching latch off releases lane voices and clears latch memory",
-          "[M14][REQ-4.6-4]") {
+          "[M14][REQ-SEQ-40604]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     params.latch = true;
@@ -398,7 +398,7 @@ TEST_CASE("LaneEngine: switching latch off releases lane voices and clears latch
 }
 
 TEST_CASE("LaneEngine: after un-mute, latch memory is not restored: only a currently held note plays",
-          "[M14][REQ-4.6-6]") {
+          "[M14][REQ-SEQ-40606]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     params.latch = true;
@@ -422,7 +422,7 @@ TEST_CASE("LaneEngine: after un-mute, latch memory is not restored: only a curre
 }
 
 TEST_CASE("LaneEngine: release of the source stops the lane immediately, not at the next step start",
-          "[M14][REQ-4.2-7][REQ-4.4-2][REQ-9.2-1]") {
+          "[M14][REQ-SEQ-40207][REQ-SEQ-40402][REQ-SEQ-90201]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     params.gatePercent = 400;  // the note would otherwise still be sounding well into step 1
@@ -445,7 +445,7 @@ TEST_CASE("LaneEngine: release of the source stops the lane immediately, not at 
 
 TEST_CASE("LaneEngine: chord re-sorting (pitch change) does not stop the lane and is adopted at the "
           "next step start, leaving the running note untouched",
-          "[M14][REQ-4.2-5][REQ-4.2-6]") {
+          "[M14][REQ-SEQ-40205][REQ-SEQ-40206]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3 /* 1 beat / step */);
     params.followIndex = 1;
@@ -474,7 +474,7 @@ TEST_CASE("LaneEngine: chord re-sorting (pitch change) does not stop the lane an
 
 TEST_CASE("LaneEngine: swing percent is read while scheduling the next step at the preceding step start, "
           "not re-read when that step later triggers",
-          "[M14][REQ-5.1-4][REQ-11-5]") {
+          "[M14][REQ-SEQ-50104][REQ-SEQ-110005]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3 /* 1/4, 1 beat/step */);
     params.swingPercent = 0;
@@ -509,7 +509,7 @@ TEST_CASE("LaneEngine: swing percent is read while scheduling the next step at t
 
 TEST_CASE("LaneEngine: a step count decrease re-anchors the phase so the current step index is kept "
           "modulo the new count, with no step skipped or repeated",
-          "[M14][REQ-5.4-5]") {
+          "[M14][REQ-SEQ-50405]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/16, /*baseTimingIndex=*/1 /* 1/16, 0.25 beat/step */);
     const LanePattern pattern;
@@ -526,7 +526,7 @@ TEST_CASE("LaneEngine: a step count decrease re-anchors the phase so the current
 
     fixture.runUntil(9 * 0.25);  // the old-layout step-9 start is where the re-anchoring happens
     CHECK(fixture.engine.status().activeStepCount == 7);
-    CHECK(fixture.engine.status().currentStepIndex == 9 % 7);  // = 2, per REQ-5.4-5
+    CHECK(fixture.engine.status().currentStepIndex == 9 % 7);  // = 2, per REQ-SEQ-50405
 
     const auto layout7 = makeUniformGridLayout(baseTimingNoteLength(1, Subdivision::straight), 7);
     const Beats stepLengthBeats = ticksToBeats(layout7.stepLengthTicks[0]);
@@ -539,7 +539,7 @@ TEST_CASE("LaneEngine: a step count decrease re-anchors the phase so the current
 }
 
 TEST_CASE("LaneEngine: a step count change guarantees Note-Offs for notes already sounding",
-          "[M14][REQ-5.4-6][REQ-9.3-2]") {
+          "[M14][REQ-SEQ-50406][REQ-SEQ-90302]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/8, /*baseTimingIndex=*/1);
     params.followIndex = 1;
@@ -548,8 +548,8 @@ TEST_CASE("LaneEngine: a step count change guarantees Note-Offs for notes alread
 
     fixture.updateSettings(params, pattern);
     fixture.engine.startTransport(0.0);
-    // Three held notes so a later re-sort (REQ-4.2-5) picks a different pitch at step 1, instead
-    // of retriggering (sec. 9.1) the still-scheduled step-0 voice on the same (channel, pitch).
+    // Three held notes so a later re-sort (REQ-SEQ-40205) picks a different pitch at step 1, instead
+    // of retriggering (S-SEQ-901) the still-scheduled step-0 voice on the same (channel, pitch).
     fixture.setHeldNote(fixture.chordInputChannel, 60, 100);
     fixture.setHeldNote(fixture.chordInputChannel, 64, 100);
     fixture.setHeldNote(fixture.chordInputChannel, 67, 100);
@@ -570,7 +570,7 @@ TEST_CASE("LaneEngine: a step count change guarantees Note-Offs for notes alread
 
 TEST_CASE("LaneEngine: changes to input mode / follow index take effect at the next step start, "
           "leaving the currently sounding note untouched",
-          "[M14][REQ-11-3]") {
+          "[M14][REQ-SEQ-110003]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     params.followIndex = 0;
@@ -593,9 +593,9 @@ TEST_CASE("LaneEngine: changes to input mode / follow index take effect at the n
     CHECK(countEventsOfKindForPitch(fixture.output, MidiEventKind::noteOn, 60) == 0);
 }
 
-TEST_CASE("LaneEngine: discard revision masking (D-32) marks discarded tail slots and is cleared once "
+TEST_CASE("LaneEngine: discard revision masking (D-SEQ-32) marks discarded tail slots and is cleared once "
           "the pattern document acknowledges them",
-          "[M14][REQ-5.4-6]") {
+          "[M14][REQ-SEQ-50406]") {
     LaneFixture fixture;
     LanePattern pattern;
     fixture.engine.onPatternAdopted(pattern, /*documentRevision=*/5);  // sets the held document revision
@@ -631,7 +631,7 @@ TEST_CASE("LaneEngine: discard revision masking (D-32) marks discarded tail slot
     CHECK(fixture.engine.discardRevision() == 1);  // the counter itself is monotonic, never reset
 }
 
-TEST_CASE("LaneEngine: step data is one array shared across timing sources", "[M14][REQ-5.2-1]") {
+TEST_CASE("LaneEngine: step data is one array shared across timing sources", "[M14][REQ-SEQ-50201]") {
     LaneFixture fixture;
     LanePattern pattern;
     pattern.steps.setValue(0, VelocityMode::byStep, 10);
@@ -648,7 +648,7 @@ TEST_CASE("LaneEngine: step data is one array shared across timing sources", "[M
     fixture.runUntil(0.0);
     fixture.runUntil(0.25);
     fixture.runUntil(0.5);
-    // Same pitch triggered every step at gate 100%: consecutive Note-Ons retrigger (sec. 9.1),
+    // Same pitch triggered every step at gate 100%: consecutive Note-Ons retrigger (S-SEQ-901),
     // interleaving Note-Offs, so only the Note-Ons (in order) are relevant here.
     const auto events = noteOnEventsInOrder(fixture.output);
     REQUIRE(events.size() >= 3);
@@ -678,7 +678,7 @@ TEST_CASE("LaneEngine: step data is one array shared across timing sources", "[M
 }
 
 TEST_CASE("LaneEngine: an empty text grid leaves the lane silent with no timeline events",
-          "[M14][REQ-5.2-1]") {
+          "[M14][REQ-SEQ-50201]") {
     LaneFixture fixture;
     LaneParameters params;
     params.timingSource = TimingSource::textGrid;  // appliedTextGrid stays default-empty
@@ -697,7 +697,7 @@ TEST_CASE("LaneEngine: an empty text grid leaves the lane silent with no timelin
 
 TEST_CASE("LaneEngine: stop releases lane voices, clears latch memory, and stops the clock "
           "without re-anchoring",
-          "[M14][REQ-4.6-4][REQ-10-6][REQ-9.3-7]") {
+          "[M14][REQ-SEQ-40604][REQ-SEQ-100006][REQ-SEQ-90307]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/8, /*baseTimingIndex=*/1);
     params.latch = true;
@@ -725,9 +725,9 @@ TEST_CASE("LaneEngine: stop releases lane voices, clears latch memory, and stops
     CHECK(fixture.engine.status().activeStepCount == 4);  // pending change committed immediately
 }
 
-TEST_CASE("LaneEngine: resynchronize derives the next step from the playhead per D-13 "
+TEST_CASE("LaneEngine: resynchronize derives the next step from the playhead per D-SEQ-13 "
           "(first effective start at or after the playhead)",
-          "[M14][REQ-10-6][REQ-21-4]") {
+          "[M14][REQ-SEQ-100006][REQ-SEQ-210004]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3 /* 1 beat/step */);
     const LanePattern pattern;
@@ -744,7 +744,7 @@ TEST_CASE("LaneEngine: resynchronize derives the next step from the playhead per
 }
 
 TEST_CASE("LaneEngine: a bypassed negative startup anchors resumption to beat zero",
-          "[M14][REQ-10-17][REQ-21-4]") {
+          "[M14][REQ-SEQ-100017][REQ-SEQ-210004]") {
     LaneFixture fixture;
     const auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     const LanePattern pattern;
@@ -761,7 +761,7 @@ TEST_CASE("LaneEngine: a bypassed negative startup anchors resumption to beat ze
 }
 
 TEST_CASE("LaneEngine: resynchronize releases lane voices at the given offset when requested",
-          "[M14][REQ-10-6]") {
+          "[M14][REQ-SEQ-100006]") {
     LaneFixture fixture;
     auto params = baseTimingParams(/*stepCount=*/4, /*baseTimingIndex=*/3);
     params.gatePercent = 400;
@@ -785,7 +785,7 @@ TEST_CASE("LaneEngine: resynchronize releases lane voices at the given offset wh
 }
 
 // ---------------------------------------------------------------------------
-// Lane restart (sec. 4.9, D-68). 1/4 timing: one step = 1 beat = 1000 samples.
+// Lane restart (S-SEQ-409, D-SEQ-68). 1/4 timing: one step = 1 beat = 1000 samples.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -800,7 +800,7 @@ LaneParameters restartParams(RestartMode mode, RestartQuantize quantize = Restar
 }  // namespace
 
 TEST_CASE("LaneEngine restart: RestartMode Never keeps the free-running position on chord changes",
-          "[M14][REQ-4.9-1]") {
+          "[M14][REQ-SEQ-40901]") {
     LaneFixture fixture;
     const LanePattern pattern;
     fixture.updateSettings(restartParams(RestartMode::never), pattern);
@@ -813,7 +813,7 @@ TEST_CASE("LaneEngine restart: RestartMode Never keeps the free-running position
 }
 
 TEST_CASE("LaneEngine restart: ChordChange restarts at the next step start, not on a repeated held pitch",
-          "[M14][REQ-4.9-2]") {
+          "[M14][REQ-SEQ-40902]") {
     LaneFixture fixture;
     const LanePattern pattern;
     fixture.updateSettings(restartParams(RestartMode::chordChange), pattern);
@@ -836,7 +836,7 @@ TEST_CASE("LaneEngine restart: ChordChange restarts at the next step start, not 
 }
 
 TEST_CASE("LaneEngine restart: LaneNoteChange ignores changes of other chord notes",
-          "[M14][REQ-4.9-3]") {
+          "[M14][REQ-SEQ-40903]") {
     LaneFixture fixture;
     const LanePattern pattern;
     fixture.updateSettings(restartParams(RestartMode::laneNoteChange), pattern);
@@ -855,7 +855,7 @@ TEST_CASE("LaneEngine restart: LaneNoteChange ignores changes of other chord not
 }
 
 TEST_CASE("LaneEngine restart: FirstNote restarts only when the source was empty",
-          "[M14][REQ-4.9-4]") {
+          "[M14][REQ-SEQ-40904]") {
     LaneFixture fixture;
     const LanePattern pattern;
     fixture.updateSettings(restartParams(RestartMode::firstNote), pattern);
@@ -875,7 +875,7 @@ TEST_CASE("LaneEngine restart: FirstNote restarts only when the source was empty
 }
 
 TEST_CASE("LaneEngine restart: FirstNote counts the live source, not the latch memory",
-          "[M14][REQ-4.9-4][REQ-4.9-6]") {
+          "[M14][REQ-SEQ-40904][REQ-SEQ-40906]") {
     LaneFixture fixture;
     const LanePattern pattern;
     auto params = restartParams(RestartMode::firstNote);
@@ -894,7 +894,7 @@ TEST_CASE("LaneEngine restart: FirstNote counts the live source, not the latch m
 }
 
 TEST_CASE("LaneEngine restart: Immediate restarts on the trigger sample and ends sounding notes",
-          "[M14][REQ-4.9-5][REQ-4.9-6]") {
+          "[M14][REQ-SEQ-40905][REQ-SEQ-40906]") {
     LaneFixture fixture;
     const LanePattern pattern;
     auto params = restartParams(RestartMode::chordChange, RestartQuantize::immediate);
@@ -919,7 +919,7 @@ TEST_CASE("LaneEngine restart: Immediate restarts on the trigger sample and ends
 }
 
 TEST_CASE("LaneEngine restart: several triggers before the boundary give one restart on the newest note",
-          "[M14][REQ-4.9-8][REQ-4.9-9]") {
+          "[M14][REQ-SEQ-40908][REQ-SEQ-40909]") {
     LaneFixture fixture;
     const LanePattern pattern;
     fixture.updateSettings(restartParams(RestartMode::chordChange), pattern);
@@ -940,7 +940,7 @@ TEST_CASE("LaneEngine restart: several triggers before the boundary give one res
 }
 
 TEST_CASE("LaneEngine restart: a release is no trigger and the restart does not retrigger the startup step",
-          "[M14][REQ-4.9-7]") {
+          "[M14][REQ-SEQ-40907]") {
     LaneFixture fixture;
     const LanePattern pattern;
     fixture.updateSettings(restartParams(RestartMode::chordChange, RestartQuantize::immediate), pattern);
@@ -956,7 +956,7 @@ TEST_CASE("LaneEngine restart: a release is no trigger and the restart does not 
 }
 
 TEST_CASE("LaneEngine restart: switching RestartMode to Never drops a pending restart",
-          "[M14][REQ-4.9-1]") {
+          "[M14][REQ-SEQ-40901]") {
     LaneFixture fixture;
     const LanePattern pattern;
     fixture.updateSettings(restartParams(RestartMode::chordChange), pattern);
@@ -970,7 +970,7 @@ TEST_CASE("LaneEngine restart: switching RestartMode to Never drops a pending re
 }
 
 TEST_CASE("LaneEngine restart: input while the transport is stopped sets no restart",
-          "[M14][REQ-4.9-5]") {
+          "[M14][REQ-SEQ-40905]") {
     LaneFixture fixture;
     const LanePattern pattern;
     fixture.updateSettings(restartParams(RestartMode::chordChange, RestartQuantize::immediate), pattern);

@@ -4,7 +4,7 @@
 
 #include <array>
 
-// M18 Triple buffer: wait-free latest-value hand-off (sec. 17, arch. 3.12).
+// M18 Triple buffer: wait-free latest-value hand-off (S-SEQ-17, arch. 3.12).
 
 using phu::sequencing::TripleBuffer;
 

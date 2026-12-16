@@ -4,9 +4,9 @@ Every fact has exactly one owner. Other documents reference the owner by anchor 
 
 | Fact | Owner | Other documents |
 | --- | --- | --- |
-| Behaviour, rules, ranges, defaults, value lists | `spec/` (anchors `§n`, `REQ-n-nn`) | Reference the anchor. Do not copy the rule text. |
-| Module structure, interfaces, algorithms, data flow | `docs/architecture/` | Reference the module (`M14`, `§4.3`). |
-| Why a choice was made, rejected alternatives, consequences | `docs/architecture/10-design-decisions.md` (`D-nn`) | Cite `D-nn`. Do not repeat the rationale. |
+| Behaviour, rules, ranges, defaults, value lists | `spec/` (anchors `S-SEQ-<NN>`, `REQ-SEQ-<NN>`) | Reference the anchor. Do not copy the rule text. |
+| Module structure, interfaces, algorithms, data flow | `docs/architecture/` | Reference the module (`M14`, `S-SEQ-403`). |
+| Why a choice was made, rejected alternatives, consequences | `docs/architecture/10-design-decisions.md` (`D-SEQ-<NN>`) | Cite `D-SEQ-<NN>`. Do not repeat the rationale. |
 | Which test covers which requirement | `docs/test-matrix.md` | One row: ID, anchors, test intent. No requirement text. |
 | File, test and decision lookup per module | `docs/module-map.md` | Rows hold names and links only. |
 | Declarations (struct fields, enumerators, parameter lists) | The header or table in code | Describe the intent, not the list. For lane parameters: `src/LaneParameterTable.h`. |
@@ -18,7 +18,7 @@ Every fact has exactly one owner. Other documents reference the owner by anchor 
 2. A decision record states the decision, the reason and the consequence. It cites the spec section for the rule and does not list modes, values or defaults.
 3. A test-matrix row names the requirement anchor and the test intent. It does not restate the requirement.
 4. A code snippet in an architecture document shows an interface that readers need to implement against. It does not list data that the code already lists in one place (parameter tables, enumerator lists, field lists). Point to the file.
-5. A new lane parameter is added in one place per layer: the spec table (§12, §20), `LaneParameters` and `RawLaneParameterValues`, and one row of `parameter_table::table()`. The layout, reader, state and apply code are loops over that table. Do not add a parallel per-parameter list.
+5. A new lane parameter is added in one place per layer: the spec table (S-SEQ-12, S-SEQ-20), `LaneParameters` and `RawLaneParameterValues`, and one row of `parameter_table::table()`. The layout, reader, state and apply code are loops over that table. Do not add a parallel per-parameter list.
 6. When the same sentence is needed in two places, keep it in the owner and replace the other with a reference.
 
 ## Enforcement

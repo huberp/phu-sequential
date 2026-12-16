@@ -3,7 +3,7 @@
 #include "arpeggiator/TransportTracker.h"
 
 // M15 Transport tracker: start/stop/continuous/discontinuity classification and the
-// derived BlockClock window (sec. 10, arch. 4.4, #11). Numbers below use 120 BPM at
+// derived BlockClock window (S-SEQ-10, arch. 4.4, #11). Numbers below use 120 BPM at
 // 48000 Hz so samplesPerBeat == 24000 and a 24000-sample block spans exactly one beat.
 
 using namespace phu::arpeggiator;
@@ -59,7 +59,7 @@ TEST_CASE("TransportTracker: stop after start reports stopped", "[TransportTrack
     CHECK(result.transition == TransportTransition::stopped);
 }
 
-TEST_CASE("TransportTracker: zero or missing tempo is treated as not playing (D-20)", "[TransportTracker]") {
+TEST_CASE("TransportTracker: zero or missing tempo is treated as not playing (D-SEQ-20)", "[TransportTracker]") {
     TransportTracker tracker;
     (void)tracker.update(playing(0.0), sampleRate, oneBeatBlock);
     TransportInfo info = playing(1.0);
@@ -68,7 +68,7 @@ TEST_CASE("TransportTracker: zero or missing tempo is treated as not playing (D-
     CHECK(result.transition == TransportTransition::stopped);
 }
 
-TEST_CASE("TransportTracker: missing musical position is treated as not playing (D-20)", "[TransportTracker]") {
+TEST_CASE("TransportTracker: missing musical position is treated as not playing (D-SEQ-20)", "[TransportTracker]") {
     TransportTracker tracker;
     (void)tracker.update(playing(0.0), sampleRate, oneBeatBlock);
     TransportInfo info = playing(1.0);
@@ -87,16 +87,16 @@ TEST_CASE("TransportTracker: exact continuation reports continuous with expected
     CHECK(result.clock.windowEndBeat == Approx(2.0));
 }
 
-TEST_CASE("TransportTracker: forward move of at most one buffer is not a discontinuity (REQ-10-12)", "[TransportTracker]") {
+TEST_CASE("TransportTracker: forward move of at most one buffer is not a discontinuity (REQ-SEQ-100012)", "[TransportTracker]") {
     TransportTracker tracker;
     (void)tracker.update(playing(0.0), sampleRate, oneBeatBlock);  // expects next block at beat 1.0
     // Reported playhead is 0.9 beats ahead of the expectation but still within one block's
-    // worth of tolerance (<= 1 block forward, sec. 5.4) -> must not be classified discontinuity.
+    // worth of tolerance (<= 1 block forward, S-SEQ-504) -> must not be classified discontinuity.
     auto result = tracker.update(playing(1.9), sampleRate, oneBeatBlock);
     CHECK(result.transition != TransportTransition::discontinuity);
 }
 
-TEST_CASE("TransportTracker: forward jump beyond one buffer is a discontinuity (REQ-10-7)", "[TransportTracker]") {
+TEST_CASE("TransportTracker: forward jump beyond one buffer is a discontinuity (REQ-SEQ-100007)", "[TransportTracker]") {
     TransportTracker tracker;
     (void)tracker.update(playing(0.0), sampleRate, oneBeatBlock);  // expects next block at beat 1.0
     // 5 beats ahead: far beyond the one-block forward tolerance.
@@ -104,7 +104,7 @@ TEST_CASE("TransportTracker: forward jump beyond one buffer is a discontinuity (
     CHECK(result.transition == TransportTransition::discontinuity);
 }
 
-TEST_CASE("TransportTracker: backward move (loop wrap) is a discontinuity (REQ-10-7)", "[TransportTracker]") {
+TEST_CASE("TransportTracker: backward move (loop wrap) is a discontinuity (REQ-SEQ-100007)", "[TransportTracker]") {
     TransportTracker tracker;
     (void)tracker.update(playing(8.0), sampleRate, oneBeatBlock);  // expects next block at beat 9.0
     auto result = tracker.update(playing(0.0), sampleRate, oneBeatBlock);  // host loop wrap 8 -> 0
@@ -129,7 +129,7 @@ TEST_CASE("TransportTracker: tempo change recomputes samplesPerBeat and keeps sc
     CHECK(result.clock.windowEndBeat == Approx(1.0 + 24000.0 / 16000.0));
 }
 
-TEST_CASE("TransportTracker: same-offset piece does not advance the expectation (D-51)", "[TransportTracker]") {
+TEST_CASE("TransportTracker: same-offset piece does not advance the expectation (D-SEQ-51)", "[TransportTracker]") {
     TransportTracker tracker;
     (void)tracker.update(playing(0.0), sampleRate, oneBeatBlock);  // expects next block at beat 1.0
     // First piece of an oversized same-offset group: advanceExpectation = false.
@@ -157,7 +157,7 @@ TEST_CASE("TransportTracker: idle while never started stays idle across calls", 
     CHECK(result.transition == TransportTransition::idle);
 }
 
-TEST_CASE("TransportTracker: start after stop reports started again (REQ-10-1)", "[TransportTracker][REQ-10-1]") {
+TEST_CASE("TransportTracker: start after stop reports started again (REQ-SEQ-100001)", "[TransportTracker][REQ-SEQ-100001]") {
     TransportTracker tracker;
     (void)tracker.update(playing(0.3), sampleRate, oneBeatBlock);
     (void)tracker.update(playing(1.3), sampleRate, oneBeatBlock);

@@ -15,13 +15,13 @@ namespace {
 constexpr Beats infiniteBeat = std::numeric_limits<Beats>::infinity();
 
 // A timeline item at `beat` belongs to this block iff its sample offset, computed with the exact
-// arithmetic BlockClock::toSampleOffset uses (D-15) but before the final clamp, is < numSamples.
+// arithmetic BlockClock::toSampleOffset uses (D-SEQ-15) but before the final clamp, is < numSamples.
 // This mirrors "tItem < clock.windowEndBeat" (arch. 5.2) but stays consistent with the actual
 // sample mapping even under the sub-ulp floating-point drift that TransportTracker's windowEndBeat
-// accumulates across many continuous blocks (D-16): comparing beats directly against windowEndBeat
+// accumulates across many continuous blocks (D-SEQ-16): comparing beats directly against windowEndBeat
 // can disagree, by a single sample, with what toSampleOffset(beat) would later compute relative to
 // blockStartBeat, which would otherwise clamp such an item onto the wrong (last) sample of this
-// block instead of correctly deferring it to sample 0 of the next one (REQ-10-13 block-size
+// block instead of correctly deferring it to sample 0 of the next one (REQ-SEQ-100013 block-size
 // invariance).
 [[nodiscard]] bool dueWithinBlock(Beats beat, const BlockClock& clock) noexcept {
     if (clock.numSamples <= 0) {
@@ -40,11 +40,11 @@ SequencerCore::SequencerCore() noexcept
     for (int i = 0; i < sequencing::constants::lanes::laneCount; ++i) {
         voices_.setVoiceLimit(static_cast<OwnerId>(i), sequencing::constants::lanes::maximumVoicesPerLane);
     }
-    voices_.setVoiceLimit(passThroughOwner, 0);  // 0 = unlimited (sec. 9.4 limits lanes only)
+    voices_.setVoiceLimit(passThroughOwner, 0);  // 0 = unlimited (S-SEQ-904 limits lanes only)
 }
 
 void SequencerCore::reset() noexcept {
-    // [prepare, audio stopped]: only marks a pending flush; emits nothing here (D-44). The next
+    // [prepare, audio stopped]: only marks a pending flush; emits nothing here (D-SEQ-44). The next
     // processBlock releases all sounding voices at offset 0, then resets all state to stopped.
     flushPending_ = true;
 }
@@ -65,7 +65,7 @@ BlockResult SequencerCore::processBlock(const BlockInput& input, const Sequencer
     BlockResult result{};
 
     if (input.numSamples == 0) {
-        // D-53: nothing emitted, no state change; everything pending stays pending.
+        // D-SEQ-53: nothing emitted, no state change; everything pending stays pending.
         return result;
     }
 
@@ -89,7 +89,7 @@ BlockResult SequencerCore::processBlock(const BlockInput& input, const Sequencer
         flushPending_ = false;
     }
 
-    // 1. Transport and clock (always first, D-14).
+    // 1. Transport and clock (always first, D-SEQ-14).
     const TransportUpdate update = transport_.update(input.transport, input.sampleRate, input.numSamples,
                                                       !input.moreInputAtSameOffset);
     const BlockClock& clock = update.clock;
@@ -102,7 +102,7 @@ BlockResult SequencerCore::processBlock(const BlockInput& input, const Sequencer
         discardRevisionBefore[static_cast<std::size_t>(i)] = lanes_[static_cast<std::size_t>(i)].discardRevision();
     }
 
-    // 2. Bypass (sec. 21, D-27).
+    // 2. Bypass (S-SEQ-21, D-SEQ-27).
     const bool enteringBypass = input.bypassed && !wasBypassed_;
     if (enteringBypass) {
         voices_.releaseAll(0, output);
@@ -124,8 +124,8 @@ BlockResult SequencerCore::processBlock(const BlockInput& input, const Sequencer
             heldNotes_.apply(normalized);
             passThrough_.trackRawNote(normalized);
             if (event.kind == MidiEventKind::noteOn || event.kind == MidiEventKind::noteOff) {
-                // Forward raw, unchanged (sec. 21); CC64 and other non-note events are copied by
-                // the adapter, not the core (D-31).
+                // Forward raw, unchanged (S-SEQ-21); CC64 and other non-note events are copied by
+                // the adapter, not the core (D-SEQ-31).
                 if (event.isNoteRelease()) {
                     output.pushNoteOff(event);
                 } else {
@@ -140,8 +140,8 @@ BlockResult SequencerCore::processBlock(const BlockInput& input, const Sequencer
     }
 
     if (wasBypassed_) {
-        // Exiting bypass (D-27): adopt raw-held keys as pass-through voices (no output), then
-        // resync lanes from the current playhead without resetting to step 1 (REQ-21-4).
+        // Exiting bypass (D-SEQ-27): adopt raw-held keys as pass-through voices (no output), then
+        // resync lanes from the current playhead without resetting to step 1 (REQ-SEQ-210004).
         passThrough_.adoptRawNotes(voices_);
         wasBypassed_ = false;
         resyncAfterBypass = true;
@@ -213,7 +213,7 @@ BlockResult SequencerCore::processBlock(const BlockInput& input, const Sequencer
         SampleOffset sItem = 0;
 
         if (input.moreInputAtSameOffset) {
-            // D-51: non-final piece of an oversized same-offset group; lane step starts are
+            // D-SEQ-51: non-final piece of an oversized same-offset group; lane step starts are
             // suppressed, and only a voice end that is due exactly at offset 0 may be processed.
             if (voiceEnd.has_value() && dueWithinBlock(tv, clock)) {
                 const SampleOffset candidateOffset = clock.toSampleOffset(tv);
@@ -246,7 +246,7 @@ BlockResult SequencerCore::processBlock(const BlockInput& input, const Sequencer
             } else if (eventOffset < sItem) {
                 processInputFirst = true;
             } else if (eventOffset == sItem && !timelineIsVoiceEnd) {
-                // D-14.4: input event first when the timeline item is a lane event.
+                // D-SEQ-14.4: input event first when the timeline item is a lane event.
                 processInputFirst = true;
             }
         }

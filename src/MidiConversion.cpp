@@ -13,7 +13,7 @@ using sequencing::MidiEvent;
 using sequencing::MidiEventKind;
 namespace capacity = sequencing::constants::capacity;
 
-// Release-class classification shared by DeferredInputStore (D-53) and OutputMidiWriter (D-45):
+// Release-class classification shared by DeferredInputStore (D-SEQ-53) and OutputMidiWriter (D-SEQ-45):
 // Note-Off, Note-On v=0, CC64 < 64, CC120, CC123.
 [[nodiscard]] bool isReleaseMessageBytes(const std::uint8_t* data, int size) noexcept {
     if (data == nullptr || size < 2) {
@@ -262,7 +262,7 @@ bool ChunkedInputReader::next(std::span<sequencing::MidiEvent, capacity::inputEv
     const int startSample = position_;
     int hardEnd = std::min(startSample + static_cast<int>(capacity::samplesPerChunk), numSamples_);
     if (forcedCutSample_ > startSample && forcedCutSample_ < hardEnd) {
-        hardEnd = forcedCutSample_;  // D-59: host loop wrap starts a new chunk
+        hardEnd = forcedCutSample_;  // D-SEQ-59: host loop wrap starts a new chunk
     }
     int eventCount = 0;
     int groupOffset = -1;
@@ -325,7 +325,7 @@ bool ChunkedInputReader::next(std::span<sequencing::MidiEvent, capacity::inputEv
 
 // --- OutputMidiWriter --------------------------------------------------------------------------
 //
-// D-45 defines the byte budget via `C = target.data.getNumAllocated()`, i.e. the real allocated
+// D-SEQ-45 defines the byte budget via `C = target.data.getNumAllocated()`, i.e. the real allocated
 // capacity of the scratch juce::MidiBuffer. juce::Array<uint8> (the storage behind MidiBuffer, in
 // the JUCE version vendored here) does not expose its allocated capacity through any public API,
 // so there is no way for this class to read that value directly. Since BlockEngine is the only

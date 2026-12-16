@@ -1,13 +1,13 @@
-# 13. Installer Design
+# S-SEQ-1000013: Installer Design
 
-**Status:** local Windows packaging uses Inno Setup (D-69), macOS packaging uses
+**Status:** local Windows packaging uses Inno Setup (D-SEQ-69), macOS packaging uses
 CPack productbuild, and Linux packaging uses CPack DEB, RPM and ZIP generators.
 Installer behavior has not been tested. Release integration is planned. Implements
-[spec §25](../../spec/23-installers.md).
+[spec S-SEQ-25](../../spec/23-installers.md).
 The spec governs behavior. Keep the packaging small and reusable for other PHU
 plugins without introducing a separate framework.
 
-## 13.1 Scope and Build Locations
+## S-SEQ-1001301: Scope and Build Locations
 
 - Use a separate CMake packaging project and platform-specific packaging files;
   do not add installer logic to the existing application build. Pass it the
@@ -17,7 +17,7 @@ plugins without introducing a separate framework.
 - Use the existing [release workflow](../../.github/workflows/release.yml) and
   its reusable platform workflows. Build Windows, macOS and Linux packages on
   their respective GitHub-hosted runners; use compatible Linux distribution
-  environments on those runners. The Windows toolkit must satisfy `REQ-25-3`
+  environments on those runners. The Windows toolkit must satisfy `REQ-SEQ-250003`
   (free use, no fee-based license acceptance in CI).
 - Local packaging is supported only for the host OS and architecture. Do not
   add cross-build tooling for local installer builds.
@@ -26,7 +26,7 @@ plugins without introducing a separate framework.
   validation in the build workflows remain in place. Building a package is not
   proof of successful installation or host discovery.
 
-## 13.2 Packaging
+## S-SEQ-1001302: Packaging
 
 The separate packaging project consumes complete, already-built JUCE bundles.
 The caller supplies the application build directory and builds the required
@@ -64,7 +64,7 @@ Presets must not imply support for local cross-building.
 | macOS x64, arm64 | CPack productbuild `.pkg` | `/Library/Audio/Plug-Ins/VST3/PHU/` and `/Library/Audio/Plug-Ins/Components/` |
 | Linux x64, arm64 | CPack DEB and RPM, plus portable ZIP | DEB: `/usr/lib/vst3/PHU/`; RPM: `/usr/lib64/vst3/PHU/` |
 
-**Windows.** Build one installer executable with Inno Setup 6.6 (D-69); keep
+**Windows.** Build one installer executable with Inno Setup 6.6 (D-SEQ-69); keep
 custom UI and logic minimal. Resolve 64-bit Common Files through
 Windows. The flat single-file VST3 format is deprecated by Steinberg and may not
 be recognized by all hosts; bundle resources are not installed. Bundle the
@@ -76,8 +76,8 @@ too old, ask permission before installing it; declining cancels the plugin
 installation. Report runtime failures and reboot requirements, and include the
 dependency outcome in the final summary. Do not uninstall a shared runtime.
 The introductory page identifies the plugin and destination, shows the
-runtime status and the `ProductImage` (REQ-25-2), and provides Install and
-Cancel controls. The final page shows the donation link (REQ-25-1) and the
+runtime status and the `ProductImage` (REQ-SEQ-250002), and provides Install and
+Cancel controls. The final page shows the donation link (REQ-SEQ-250001) and the
 `ProductImage`.
 Use a stable `AppId` so reinstall and upgrade replace the product's installer-
 owned files, and let the toolkit manage product files and uninstall registration.
@@ -111,9 +111,9 @@ Package managers handle installation, removal, dependencies and their own UI.
 All installers are initially unsigned, and macOS packages are not notarized.
 Document SmartScreen and Gatekeeper limitations and safe user instructions.
 
-**Donation link (spec REQ-25-1, D-67).** `packaging/CMakeLists.txt` extracts the URL from `constants::donation::url` in `lib/sequencing/Constants.h` (file(STRINGS) + regex) and passes it to the packaging scripts. Windows Inno Setup uses a link on the final page. macOS productbuild uses a link in the custom conclusion HTML. Linux DEB/RPM packages print the URL to stdout after installation; failures of this print never fail the installation. The Linux portable ZIP includes the URL in its installation instructions.
+**Donation link (spec REQ-SEQ-250001, D-SEQ-67).** `packaging/CMakeLists.txt` extracts the URL from `constants::donation::url` in `lib/sequencing/Constants.h` (file(STRINGS) + regex) and passes it to the packaging scripts. Windows Inno Setup uses a link on the final page. macOS productbuild uses a link in the custom conclusion HTML. Linux DEB/RPM packages print the URL to stdout after installation; failures of this print never fail the installation. The Linux portable ZIP includes the URL in its installation instructions.
 
-## 13.3 Lifecycle and Existing Copies
+## S-SEQ-1001303: Lifecycle and Existing Copies
 
 Reinstall and upgrade replace the product's installer-owned files without
 duplicates or obsolete files. Removal must preserve presets, other products and
@@ -122,7 +122,7 @@ shared dependencies. Fail clearly on conflicts and errors.
 Do not detect or remove legacy manual copies automatically. Document how to
 identify and remove them manually and warn about duplicate discovery.
 
-## 13.4 Versioning and Release Workflow
+## S-SEQ-1001304: Versioning and Release Workflow
 
 Use the release tag for plugin and package identity. Accept `vM.m.p` and
 `vM.m.p-rcN`, with no leading zeroes except `0`, `M` and `m` in 0..255,
@@ -154,9 +154,9 @@ the required build jobs succeed and all expected assets exist. Publish the PDF
 guide as a separate release asset or otherwise make it readily accessible.
 Pass release inputs as data and grant write permissions only where needed.
 
-## 13.5 Windows Installer Toolkit
+## S-SEQ-1001305: Windows Installer Toolkit
 
-The Windows toolkit is Inno Setup 6.6 (D-69, `REQ-25-3`). Its source and official
+The Windows toolkit is Inno Setup 6.6 (D-SEQ-69, `REQ-SEQ-250003`). Its source and official
 binaries are free under the [Inno Setup License](https://jrsoftware.org/isinfo.php)
 for commercial and non-commercial products. Building an installer requires no
 EULA acceptance, in CI or elsewhere.
@@ -174,14 +174,14 @@ EULA acceptance, in CI or elsewhere.
 The previous design used WiX 7.0.1 (MS-RL source, OSMF binary EULA). It was
 replaced because official WiX v6 and later binaries require EULA acceptance in
 CI and a maintenance fee at or above US$10,000 annual revenue, which
-`REQ-25-3` rules out. The WiX packaging sources under `packaging/windows/`
+`REQ-SEQ-250003` rules out. The WiX packaging sources under `packaging/windows/`
 were removed by the toolkit switch. Inno Setup
 was chosen over NSIS 3.13 (zlib license, also obligation-free) for lower
 scripting maintenance: registry version checks, redist chaining with reboot
 handling, custom first and final pages and the donation link map to compact,
 readable Pascal Script. The MSI layer is dropped with the toolkit; the stable
 `AppId` replaces the WiX bundle and MSI upgrade identities, and Windows version
-metadata and downgrade handling use the scheme in §13.4.
+metadata and downgrade handling use the scheme in S-SEQ-1001304.
 
 References: [Inno Setup](https://jrsoftware.org/),
 [Inno Setup license](https://jrsoftware.org/isinfo.php),

@@ -51,6 +51,10 @@ jobs:
         shell: pwsh
         run: cmake -P scripts/check_doc_single_source.cmake
 
+      - name: Check spec anchors
+        shell: pwsh
+        run: python scripts/check_anchors.py
+
       - name: Resolve preset
         shell: pwsh
         run: |

@@ -25,7 +25,7 @@ struct TimingSourceDefinition {
 inline constexpr std::array<TimingSourceDefinition, timingSourceCount> timingSourceRegistry{{
     {"Base Timing", "baseTiming"}, {"Text Grid", "textGrid"}}};
 
-// Lane restart (spec 4.9, D-68). Enumerator values are persisted choice indices: never renumber or
+// Lane restart (spec 4.9, D-SEQ-68). Enumerator values are persisted choice indices: never renumber or
 // reuse one. Reserved and not valid: RestartMode 4 (EveryNoteOn), RestartQuantize 2 (NextBeat) and 3 (NextBar).
 enum class RestartMode : std::uint8_t { never = 0, chordChange = 1, laneNoteChange = 2, firstNote = 3 };
 inline constexpr int restartModeCount = 4;
@@ -43,8 +43,8 @@ inline constexpr std::array<RestartDefinition, restartModeCount> restartModeRegi
 inline constexpr std::array<RestartDefinition, restartQuantizeCount> restartQuantizeRegistry{{
     {"Immediate", "immediate"}, {"Next Step", "nextStep"}}};
 
-// Host parameters of one lane (sec. 12), already validated (see clampLaneParameters).
-// Defaults = sec. 20.
+// Host parameters of one lane (S-SEQ-12), already validated (see clampLaneParameters).
+// Defaults = S-SEQ-20.
 struct LaneParameters {
     bool mute = false;
     bool latch = false;
@@ -74,7 +74,7 @@ struct GlobalParameters {
     friend constexpr bool operator==(const GlobalParameters&, const GlobalParameters&) noexcept = default;
 };
 
-// Non-parameter lane data the audio thread needs (sec. 12, 13).
+// Non-parameter lane data the audio thread needs (S-SEQ-12, 13).
 struct LanePattern {
     sequencing::StepPattern steps;
     sequencing::TextGrid appliedTextGrid;

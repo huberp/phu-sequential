@@ -15,7 +15,7 @@ namespace phu::arpeggiator::test {
 // One output event as captured by ScenarioRunner, with its sample offset rewritten to be
 // absolute (relative to the first chunk ever fed to the runner) instead of chunk-relative.
 // This lets scenarios that split a host block into several core calls, or that compare runs
-// using different chunk sizes, compare positions on one timeline (REQ-10-11, REQ-10-13).
+// using different chunk sizes, compare positions on one timeline (REQ-SEQ-100011, REQ-SEQ-100013).
 struct CapturedEvent {
     std::int64_t absoluteSample = 0;
     sequencing::MidiEventKind kind = sequencing::MidiEventKind::noteOn;
@@ -25,7 +25,7 @@ struct CapturedEvent {
 };
 
 // Drives a SequencerCore across one or more chunks and keeps a cumulative, absolute-sample log
-// of every output event, plus simple Note-On/Note-Off balance bookkeeping (REQ-9.3-9).
+// of every output event, plus simple Note-On/Note-Off balance bookkeeping (REQ-SEQ-90309).
 class ScenarioRunner {
 public:
     explicit ScenarioRunner(SequencerConfiguration config) noexcept;
@@ -44,7 +44,7 @@ public:
 
     // Every captured Note-On for a (channel, pitch) must be matched by a later-or-same-sample
     // Note-Off before another Note-On for the same key, and none may remain open at the end
-    // (the guaranteed Note-Off property, sec. 9.3). Returns false on any unmatched Note-Off or
+    // (the guaranteed Note-Off property, S-SEQ-903). Returns false on any unmatched Note-Off or
     // any key still open.
     [[nodiscard]] bool allNotesClosed() const noexcept;
 

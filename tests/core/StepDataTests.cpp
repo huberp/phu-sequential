@@ -6,7 +6,7 @@
 using namespace phu::sequencing;
 using namespace phu::sequencing::constants;
 
-// M10 Step data (§3.10, §5.2, §5.4, §7, #8)
+// M10 Step data (S-SEQ-1000310, S-SEQ-502, S-SEQ-504, S-SEQ-7, #8)
 
 TEST_CASE("StepData: defaultStepData returns enabled with mode defaults", "[M10]") {
     const auto defaultStep = defaultStepData();
@@ -158,7 +158,7 @@ TEST_CASE("StepData: StepPattern::setValue on different modes don't interfere", 
 }
 
 TEST_CASE("StepData: StepPattern::applyStepCountChange keeps steps below newCount",
-          "[M10][REQ-5.4-1]") {
+          "[M10][REQ-SEQ-50401]") {
     StepPattern pattern;
 
     pattern.setEnabled(0, false);
@@ -175,7 +175,7 @@ TEST_CASE("StepData: StepPattern::applyStepCountChange keeps steps below newCoun
 }
 
 TEST_CASE("StepData: StepPattern::applyStepCountChange resets steps >= newCount to defaults",
-          "[M10][REQ-5.4-1]") {
+          "[M10][REQ-SEQ-50401]") {
     StepPattern pattern;
 
     // Set some values in steps
@@ -194,7 +194,7 @@ TEST_CASE("StepData: StepPattern::applyStepCountChange resets steps >= newCount 
 }
 
 TEST_CASE("StepData: StepPattern::applyStepCountChange handles increase (no-op)",
-          "[M10][REQ-5.4-2]") {
+          "[M10][REQ-SEQ-50402]") {
     StepPattern pattern;
 
     // Set some values
@@ -245,7 +245,7 @@ TEST_CASE("StepData: StepPattern::applyStepCountChange from 1 to 64", "[M10]") {
 }
 
 TEST_CASE("StepData: StepPattern mode-per-step persistence: set byStep, switch to delta, switch back",
-          "[M10][REQ-7-2]") {
+          "[M10][REQ-SEQ-70002]") {
     StepPattern pattern;
 
     // Set byStep value on step 5
@@ -264,7 +264,7 @@ TEST_CASE("StepData: StepPattern mode-per-step persistence: set byStep, switch t
 }
 
 TEST_CASE("StepData: StepPattern mode-per-step: switching modes leaves other modes unchanged",
-          "[M10][REQ-7-3]") {
+          "[M10][REQ-SEQ-70003]") {
     StepPattern pattern;
 
     pattern.setValue(0, VelocityMode::byStep, 100);

@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <string>
 
-// M22 adapter: state serialization, migration, presets (sec. 13, #14).
+// M22 adapter: state serialization, migration, presets (S-SEQ-13, #14).
 
 using namespace phu::plugin;
 using namespace phu::arpeggiator;
@@ -102,7 +102,7 @@ juce::File makeTempFolder() {
 
 }  // namespace
 
-TEST_CASE("State: round trip is lossless", "[M22][REQ-13-1][REQ-8-2][REQ-4-3]") {
+TEST_CASE("State: round trip is lossless", "[M22][REQ-SEQ-130001][REQ-SEQ-80002][REQ-SEQ-40003]") {
     const auto state = makeFilledState();
 
     const auto viaTree = fromValueTree(toValueTree(state, StateKind::state));
@@ -123,7 +123,7 @@ TEST_CASE("State: round trip is lossless", "[M22][REQ-13-1][REQ-8-2][REQ-4-3]") 
     CHECK(viaBlock.data.document == state.document);
 }
 
-TEST_CASE("State: format version is present and lane color is not a host parameter", "[M22][REQ-13-5][REQ-4-4]") {
+TEST_CASE("State: format version is present and lane color is not a host parameter", "[M22][REQ-SEQ-130005][REQ-SEQ-40004]") {
     const auto tree = toValueTree(PluginStateData{}, StateKind::preset, "Name");
     CHECK(static_cast<int>(tree.getProperty("formatVersion")) == state::currentFormatVersion);
     CHECK(tree.getProperty("kind").toString() == "preset");
@@ -139,7 +139,7 @@ TEST_CASE("State: format version is present and lane color is not a host paramet
     CHECK(laneTree(root, 1).hasProperty("color"));
 }
 
-TEST_CASE("State: unknown fields are ignored", "[M22][REQ-13-7]") {
+TEST_CASE("State: unknown fields are ignored", "[M22][REQ-SEQ-130007]") {
     auto root = currentTree();
     root.setProperty("futureRootField", "x", nullptr);
     root.appendChild(juce::ValueTree("FutureChild"), nullptr);
@@ -150,7 +150,7 @@ TEST_CASE("State: unknown fields are ignored", "[M22][REQ-13-7]") {
     CHECK(result.data.parameters == defaultSequencerConfiguration());
 }
 
-TEST_CASE("State: reserved or unknown restart keys load as defaults", "[M22][REQ-4.9-10]") {
+TEST_CASE("State: reserved or unknown restart keys load as defaults", "[M22][REQ-SEQ-40910]") {
     auto root = currentTree();
     laneTree(root, 1).setProperty("restartMode", "everyNoteOn", nullptr);
     laneTree(root, 1).setProperty("restartQuantize", "nextBar", nullptr);
@@ -164,7 +164,7 @@ TEST_CASE("State: reserved or unknown restart keys load as defaults", "[M22][REQ
     CHECK(result.data.parameters.lanes[1].restartQuantize == RestartQuantize::nextStep);
 }
 
-TEST_CASE("State: invalid values are clamped", "[M22][REQ-13-8][REQ-4-7]") {
+TEST_CASE("State: invalid values are clamped", "[M22][REQ-SEQ-130008][REQ-SEQ-40007]") {
     auto root = currentTree();
     laneTree(root, 1).setProperty("gate", 999, nullptr);
     laneTree(root, 1).setProperty("outputChannel", 0, nullptr);
@@ -186,7 +186,7 @@ TEST_CASE("State: invalid values are clamped", "[M22][REQ-13-8][REQ-4-7]") {
     CHECK(steps.step(2).valueByMode[static_cast<std::size_t>(VelocityMode::byStep)] == 0);
 }
 
-TEST_CASE("State: missing fields and old state without colors fall back to defaults", "[M22][REQ-4-7]") {
+TEST_CASE("State: missing fields and old state without colors fall back to defaults", "[M22][REQ-SEQ-40007]") {
     auto root = currentTree();
     for (int i = 1; i <= lanes::laneCount; ++i) {
         laneTree(root, i).removeProperty("color", nullptr);
@@ -198,7 +198,7 @@ TEST_CASE("State: missing fields and old state without colors fall back to defau
     CHECK(result.data.parameters == defaultSequencerConfiguration());
 }
 
-TEST_CASE("State: older version is migrated with a synthetic chain", "[M22][REQ-13-6]") {
+TEST_CASE("State: older version is migrated with a synthetic chain", "[M22][REQ-SEQ-130006]") {
     constexpr MigrationFunction chain[] = {
         [](juce::ValueTree tree) {
             // Synthetic v1 -> v2: "legacyGate" became "gate".
@@ -224,7 +224,7 @@ TEST_CASE("State: older version is migrated with a synthetic chain", "[M22][REQ-
     CHECK(fromValueTree(root, {}, 2).outcome == LoadOutcome::rejectedCorrupt);
 }
 
-TEST_CASE("State: newer version falls back to the default state", "[M22][REQ-13-9]") {
+TEST_CASE("State: newer version falls back to the default state", "[M22][REQ-SEQ-130009]") {
     auto root = toValueTree(makeFilledState(), StateKind::state);
     root.setProperty("formatVersion", state::currentFormatVersion + 1, nullptr);
     const auto result = fromValueTree(root);
@@ -233,7 +233,7 @@ TEST_CASE("State: newer version falls back to the default state", "[M22][REQ-13-
     CHECK(result.data.document == PatternDocument{});
 }
 
-TEST_CASE("State: corrupt or empty data falls back to the default state", "[M22][REQ-13-10]") {
+TEST_CASE("State: corrupt or empty data falls back to the default state", "[M22][REQ-SEQ-130010]") {
     const char garbage[] = "\x01\x02garbage";
     CHECK(readStateBlock(garbage, sizeof(garbage)).outcome == LoadOutcome::rejectedCorrupt);
     CHECK(readStateBlock(nullptr, 0).outcome == LoadOutcome::rejectedCorrupt);
@@ -244,7 +244,7 @@ TEST_CASE("State: corrupt or empty data falls back to the default state", "[M22]
     CHECK(fromXmlText("<PhuSequential formatVersion=\"0\"/>").outcome == LoadOutcome::rejectedCorrupt);
 }
 
-TEST_CASE("State: step data beyond the effective step count is reset on load", "[M22][REQ-5.4-1]") {
+TEST_CASE("State: step data beyond the effective step count is reset on load", "[M22][REQ-SEQ-50401]") {
     auto root = currentTree();
     auto steps = laneTree(root, 1).getChildWithName("Steps");
     juce::StringArray on;
@@ -259,7 +259,7 @@ TEST_CASE("State: step data beyond the effective step count is reset on load", "
     CHECK(pattern.step(lanes::defaultStepCount).enabled);
 }
 
-TEST_CASE("State: capture and apply round trip through the parameter tree", "[M22][REQ-13-1]") {
+TEST_CASE("State: capture and apply round trip through the parameter tree", "[M22][REQ-SEQ-130001]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     PatternStore store;
@@ -274,7 +274,7 @@ TEST_CASE("State: capture and apply round trip through the parameter tree", "[M2
     CHECK(captureState(apvts, store).parameters == defaultSequencerConfiguration());
 }
 
-TEST_CASE("Presets: user folder list, save, load and navigate", "[M22][REQ-13-2][REQ-13-4]") {
+TEST_CASE("Presets: user folder list, save, load and navigate", "[M22][REQ-SEQ-130002][REQ-SEQ-130004]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     PatternStore store;
@@ -316,7 +316,7 @@ TEST_CASE("Presets: user folder list, save, load and navigate", "[M22][REQ-13-2]
     folder.deleteRecursively();
 }
 
-TEST_CASE("Presets: a newer-version preset file applies the default state", "[M22][REQ-13-9]") {
+TEST_CASE("Presets: a newer-version preset file applies the default state", "[M22][REQ-SEQ-130009]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     PatternStore store;
@@ -336,7 +336,7 @@ TEST_CASE("Presets: a newer-version preset file applies the default state", "[M2
     folder.deleteRecursively();
 }
 
-TEST_CASE("LaneState: per-lane ValueTree round trip incl. all 8 lanes", "[M26][M22][REQ-22-2]") {
+TEST_CASE("LaneState: per-lane ValueTree round trip incl. all 8 lanes", "[M26][M22][REQ-SEQ-220002]") {
     const auto state = makeFilledState();
     auto root = toValueTree(state, StateKind::state);
 
@@ -357,7 +357,7 @@ TEST_CASE("LaneState: per-lane ValueTree round trip incl. all 8 lanes", "[M26][M
     CHECK(laneFromValueTree(juce::ValueTree{}, 3).state == defaultLaneState(3));
 }
 
-TEST_CASE("LaneState: lane tree loading ignores unknown and clamps invalid fields", "[M26][M22][REQ-22-3]") {
+TEST_CASE("LaneState: lane tree loading ignores unknown and clamps invalid fields", "[M26][M22][REQ-SEQ-220003]") {
     auto tree = laneToValueTree(defaultLaneState(1), 1);
     tree.setProperty("futureField", 1, nullptr);
     tree.appendChild(juce::ValueTree("FutureChild"), nullptr);
@@ -370,7 +370,7 @@ TEST_CASE("LaneState: lane tree loading ignores unknown and clamps invalid field
     CHECK(loaded.state.configuration.gatePercent == lanes::maximumGatePercent);
 }
 
-TEST_CASE("LaneState: older lane is migrated, newer version falls back to default", "[M26][M22][REQ-22-3]") {
+TEST_CASE("LaneState: older lane is migrated, newer version falls back to default", "[M26][M22][REQ-SEQ-220003]") {
     constexpr MigrationFunction chain[] = {[](juce::ValueTree tree) {
         for (auto child : tree) {
             if (child.hasType("Lane") && child.hasProperty("legacyGate")) {
@@ -399,7 +399,7 @@ TEST_CASE("LaneState: older lane is migrated, newer version falls back to defaul
     CHECK(newer.data.parameters == defaultSequencerConfiguration());
 }
 
-TEST_CASE("LaneState: apply writes parameters through the parameter tree and the document", "[M26][REQ-22-2]") {
+TEST_CASE("LaneState: apply writes parameters through the parameter tree and the document", "[M26][REQ-SEQ-220002]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     PatternStore store;
@@ -415,7 +415,7 @@ TEST_CASE("LaneState: apply writes parameters through the parameter tree and the
     CHECK(captureLaneState(apvts, store, 0) == defaultLaneState(0));
 }
 
-TEST_CASE("LaneEditHistory: commands run through APVTS and store, undo/redo and clear", "[M27][REQ-24-3][REQ-24-4]") {
+TEST_CASE("LaneEditHistory: commands run through APVTS and store, undo/redo and clear", "[M27][REQ-SEQ-240003][REQ-SEQ-240004]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     PatternStore store;
@@ -438,7 +438,7 @@ TEST_CASE("LaneEditHistory: commands run through APVTS and store, undo/redo and 
     CHECK_FALSE(history.canRedo());
 }
 
-TEST_CASE("LaneEditHistory: copy/paste lane uses the session clipboard and keeps the target colour", "[M27][REQ-24-5][REQ-24-6]") {
+TEST_CASE("LaneEditHistory: copy/paste lane uses the session clipboard and keeps the target colour", "[M27][REQ-SEQ-240005][REQ-SEQ-240006]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     PatternStore store;
@@ -466,7 +466,7 @@ TEST_CASE("LaneEditHistory: copy/paste lane uses the session clipboard and keeps
     CHECK(history.clipboard().hasContent());  // clipboard survives history/state reset
 }
 
-TEST_CASE("State: lane names and display order round-trip; missing or invalid fields use defaults", "[M22][REQ-13-11]") {
+TEST_CASE("State: lane names and display order round-trip; missing or invalid fields use defaults", "[M22][REQ-SEQ-130011]") {
     PluginStateData state;
     state.document.setLaneName(2, "Bass");
     state.document.setLaneOrder(phu::arpeggiator::LaneOrder{}.moved(2, 0));
@@ -501,7 +501,7 @@ TEST_CASE("State: lane names and display order round-trip; missing or invalid fi
     CHECK(longName.size() == 24);
 }
 
-TEST_CASE("LaneEditHistory: moveLane is undoable, writes no parameter and keeps lane content", "[M27][REQ-24-7]") {
+TEST_CASE("LaneEditHistory: moveLane is undoable, writes no parameter and keeps lane content", "[M27][REQ-SEQ-240007]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     PatternStore store;
@@ -526,7 +526,7 @@ TEST_CASE("LaneEditHistory: moveLane is undoable, writes no parameter and keeps 
     CHECK(store.copyDocument().laneOrder().laneAt(0) == 2);  // the order is state, not history
 }
 
-TEST_CASE("LaneEditHistory: coalesced edits collapse into one undo step", "[M27][REQ-24-3]") {
+TEST_CASE("LaneEditHistory: coalesced edits collapse into one undo step", "[M27][REQ-SEQ-240003]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     PatternStore store;
@@ -545,7 +545,7 @@ TEST_CASE("LaneEditHistory: coalesced edits collapse into one undo step", "[M27]
     CHECK_FALSE(history.canUndo());
 }
 
-TEST_CASE("Lane command selector executes repeatable lane edits with undo", "[M23][M27][REQ-24-3]") {
+TEST_CASE("Lane command selector executes repeatable lane edits with undo", "[M23][M27][REQ-SEQ-240003]") {
     juce::ScopedJuceInitialiser_GUI gui;
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
@@ -633,7 +633,7 @@ TEST_CASE("Lane command selector executes repeatable lane edits with undo", "[M2
     CHECK(history.get(1) == before);
 }
 
-TEST_CASE("Random grid panel: defaults, live feasibility and Apply", "[M23][REQ-24-13][REQ-24-17]") {
+TEST_CASE("Random grid panel: defaults, live feasibility and Apply", "[M23][REQ-SEQ-240013][REQ-SEQ-240017]") {
     juce::ScopedJuceInitialiser_GUI gui;
     phu::sequencing::RandomGridParameters applied;
     int applyCount = 0;
@@ -692,7 +692,7 @@ TEST_CASE("Random grid panel: defaults, live feasibility and Apply", "[M23][REQ-
     CHECK(applied.targetTicks == whole * 2);
 }
 
-TEST_CASE("Random grid command through the history: text grid, Timing Source and undo", "[M19][M27][REQ-24-16]") {
+TEST_CASE("Random grid command through the history: text grid, Timing Source and undo", "[M19][M27][REQ-SEQ-240016]") {
     juce::ScopedJuceInitialiser_GUI gui;
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
@@ -712,7 +712,7 @@ TEST_CASE("Random grid command through the history: text grid, Timing Source and
     CHECK_FALSE(history.canUndo());
 }
 
-TEST_CASE("Solo button matches mute button dimensions and color", "[M23][REQ-14-20]") {
+TEST_CASE("Solo button matches mute button dimensions and color", "[M23][REQ-SEQ-140020]") {
     juce::ScopedJuceInitialiser_GUI gui;
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
@@ -744,7 +744,7 @@ TEST_CASE("Solo button matches mute button dimensions and color", "[M23][REQ-14-
 }
 
 TEST_CASE("PatternStore: every edit and load is published to the audio side with a rising revision",
-          "[M21][REQ-12]") {
+          "[M21][S-SEQ-12]") {
     PatternStore store;
     auto& audio = store.audioSide();
     REQUIRE(audio.update());  // initial document published on construction

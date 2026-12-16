@@ -156,7 +156,7 @@ std::optional<HeldNote> HeldNoteTracker::mostRecentNote(int channel) const noexc
         return std::nullopt;
     }
 
-    // Still held: key down or sustained by the pedal (§3.1)
+    // Still held: key down or sustained by the pedal (S-SEQ-301)
     if (state.keyDown[state.mostRecentPitch] || state.sustained[state.mostRecentPitch]) {
         return HeldNote{static_cast<std::uint8_t>(state.mostRecentPitch), state.velocity[state.mostRecentPitch]};
     }

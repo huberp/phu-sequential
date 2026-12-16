@@ -15,7 +15,7 @@
 
 namespace phu::plugin {
 
-// Extracts the arch processInternal steps 0, 2-5 (D-30/D-31/D-45/D-51/D-53/D-54) out of
+// Extracts the arch processInternal steps 0, 2-5 (D-SEQ-30/D-SEQ-31/D-SEQ-45/D-SEQ-51/D-SEQ-53/D-SEQ-54) out of
 // PluginProcessor so they are testable without the plugin wrapper; state/parameters (step 1) are
 // replaced by the `config` argument passed into process().
 class BlockEngine {
@@ -50,7 +50,7 @@ class ParameterReader;
 // [RT] One plugin block exactly as PluginProcessor::processInternal runs it (arch step 1 + process()):
 // parameters -> configuration, newly published patterns -> core, then BlockEngine::process. Shared by
 // the processor and the host-trace replay (M28) so both stay identical. soloMask applies the transient
-// solo overlay without changing stored parameters (spec sec. 4.7).
+// solo overlay without changing stored parameters (spec S-SEQ-407).
 void processPluginBlock(BlockEngine& engine, const ParameterReader& parameters,
                         sequencing::TripleBuffer<arpeggiator::PatternSnapshot>& patterns, juce::MidiBuffer& midi,
                         int numSamples, const arpeggiator::TransportInfo& transport, double sampleRate,

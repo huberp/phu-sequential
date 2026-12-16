@@ -18,13 +18,13 @@ enum class StateKind : std::uint8_t { state, preset };
 
 enum class LoadOutcome : std::uint8_t { loaded, migrated, loadedWithClamping, rejectedNewerVersion, rejectedCorrupt };
 
-// JUCE-free payload of the complete plugin state (sec. 13).
+// JUCE-free payload of the complete plugin state (S-SEQ-13).
 struct PluginStateData {
     arpeggiator::SequencerConfiguration parameters = arpeggiator::defaultSequencerConfiguration();
     arpeggiator::PatternDocument document;
 };
 
-// data holds the sec. 20 default state when the load was rejected.
+// data holds the S-SEQ-20 default state when the load was rejected.
 struct LoadResult {
     LoadOutcome outcome = LoadOutcome::rejectedCorrupt;
     PluginStateData data;
@@ -47,7 +47,7 @@ void writeStateBlock(const PluginStateData&, juce::MemoryBlock&);
 [[nodiscard]] PluginStateData captureState(juce::AudioProcessorValueTreeState&, const PatternStore&);
 void applyState(const PluginStateData&, juce::AudioProcessorValueTreeState&, PatternStore&);
 
-// Single-lane counterparts (D-55): parameters are written through APVTS with host notification.
+// Single-lane counterparts (D-SEQ-55): parameters are written through APVTS with host notification.
 [[nodiscard]] arpeggiator::LaneState captureLaneState(juce::AudioProcessorValueTreeState&, const PatternStore&,
                                                       int laneIndex);
 void applyLaneState(const arpeggiator::LaneState&, int laneIndex, juce::AudioProcessorValueTreeState&, PatternStore&);

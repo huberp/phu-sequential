@@ -5,7 +5,7 @@
 using phu::plugin::LaneSoloState;
 
 TEST_CASE("Lane solo: regular clicks toggle membership and allow multiple lanes",
-          "[M19][REQ-4.7-1]") {
+          "[M19][REQ-SEQ-40701]") {
     LaneSoloState state;
 
     CHECK(state.mask() == 0);
@@ -23,7 +23,7 @@ TEST_CASE("Lane solo: regular clicks toggle membership and allow multiple lanes"
 }
 
 TEST_CASE("Lane solo: Shift-click isolates a lane and keeps it soloed",
-          "[M19][REQ-4.7-2]") {
+          "[M19][REQ-SEQ-40702]") {
     LaneSoloState state;
     state.click(0, false);
     state.click(5, false);
@@ -37,7 +37,7 @@ TEST_CASE("Lane solo: Shift-click isolates a lane and keeps it soloed",
 }
 
 TEST_CASE("Lane solo: invalid lane clicks do not alter the solo set",
-          "[M19][REQ-4.7-1]") {
+          "[M19][REQ-SEQ-40701]") {
     LaneSoloState state;
     state.click(2, false);
 

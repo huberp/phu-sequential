@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-// M25: generic command / undo infrastructure (sec. 23).
+// M25: generic command / undo infrastructure (S-SEQ-23).
 
 using namespace phu::sequencing;
 
@@ -44,7 +44,7 @@ std::unique_ptr<Command> add(Recorder& r, const std::string& name, int delta) {
 
 }  // namespace
 
-TEST_CASE("UndoManager: execute, undo and redo restore exact state; new execute clears redo", "[M25][REQ-23-1]") {
+TEST_CASE("UndoManager: execute, undo and redo restore exact state; new execute clears redo", "[M25][REQ-SEQ-230001]") {
     Recorder r;
     UndoManager manager;
     manager.execute(add(r, "A", 1));
@@ -63,7 +63,7 @@ TEST_CASE("UndoManager: execute, undo and redo restore exact state; new execute 
     CHECK(r.value == 101);
 }
 
-TEST_CASE("UndoManager: macro is one undo step undone in reverse order", "[M25][REQ-23-1]") {
+TEST_CASE("UndoManager: macro is one undo step undone in reverse order", "[M25][REQ-SEQ-230001]") {
     Recorder r;
     UndoManager manager;
     std::vector<std::unique_ptr<Command>> macro;
@@ -79,7 +79,7 @@ TEST_CASE("UndoManager: macro is one undo step undone in reverse order", "[M25][
     CHECK(r.value == 3);
 }
 
-TEST_CASE("UndoManager: names and availability follow the stacks", "[M25][REQ-23-2]") {
+TEST_CASE("UndoManager: names and availability follow the stacks", "[M25][REQ-SEQ-230002]") {
     Recorder r;
     UndoManager manager;
     CHECK_FALSE(manager.canUndo());
@@ -97,7 +97,7 @@ TEST_CASE("UndoManager: names and availability follow the stacks", "[M25][REQ-23
     CHECK_FALSE(manager.canRedo());
 }
 
-TEST_CASE("UndoManager: depth is bounded and the oldest command is dropped", "[M25][REQ-23-3]") {
+TEST_CASE("UndoManager: depth is bounded and the oldest command is dropped", "[M25][REQ-SEQ-230003]") {
     Recorder r;
     UndoManager manager;
     for (std::size_t i = 0; i <= constants::defaultUndoDepth; ++i) {

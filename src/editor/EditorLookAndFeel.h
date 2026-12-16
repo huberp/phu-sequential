@@ -4,7 +4,7 @@
 
 namespace phu::plugin::editor {
 
-// UI-only colours (not spec constants, sec. 14) and the shared dark theme.
+// UI-only colours (not spec constants, S-SEQ-14) and the shared dark theme.
 class EditorLookAndFeel final : public juce::LookAndFeel_V4 {
 public:
     EditorLookAndFeel()

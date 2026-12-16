@@ -57,7 +57,7 @@ public:
     phu::plugin::PatternStore& patternStore() noexcept { return patternStore_; }
     phu::plugin::PresetManager& presetManager() noexcept { return presetManager_; }
     phu::plugin::LaneEditHistory& laneEditHistory() noexcept { return laneEditHistory_; }
-    // Applies a lane's solo-button click to the transient solo set (spec sec. 4.7).
+    // Applies a lane's solo-button click to the transient solo set (spec S-SEQ-407).
     void soloButtonClicked(int laneIndex, bool soloOnly) noexcept { laneSoloState_.click(laneIndex, soloOnly); }
     // Returns the current transient solo set for the editor.
     [[nodiscard]] phu::plugin::LaneSoloState::Mask soloMask() const noexcept { return laneSoloState_.mask(); }
@@ -82,7 +82,7 @@ private:
     void processInternal(juce::AudioBuffer<float>&, juce::MidiBuffer&, bool bypassed);
 
 #if PHU_HOST_TRACE
-    // M28 (D-61): debug host trace, only in builds with PHU_ENABLE_HOST_TRACE=ON. Recorder before writer
+    // M28 (D-SEQ-61): debug host trace, only in builds with PHU_ENABLE_HOST_TRACE=ON. Recorder before writer
     // (the writer drains the recorder in its destructor).
     static constexpr std::size_t hostTraceCapacityRecords = 1u << 16;
     static constexpr int hostTraceFlushIntervalMilliseconds = 250;

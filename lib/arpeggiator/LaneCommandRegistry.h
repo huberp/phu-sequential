@@ -18,7 +18,7 @@ struct CommandArguments {
     [[nodiscard]] int number(std::size_t index) const noexcept { return index < numbers.size() ? numbers[index] : 0; }
 };
 
-// Name -> factory map for dynamic UI generation (sec. 24.8). Instance owned by the adapter, no singleton (D-56). [MT]
+// Name -> factory map for dynamic UI generation (S-SEQ-2408). Instance owned by the adapter, no singleton (D-SEQ-56). [MT]
 class LaneCommandRegistry {
 public:
     using Factory =
@@ -33,7 +33,7 @@ public:
 
     [[nodiscard]] std::vector<std::string> getCommandNames() const;  // registration order
 
-    // Registers every command of sec. 24.2 under its class name without the "Command" suffix.
+    // Registers every command of S-SEQ-2402 under its class name without the "Command" suffix.
     void registerDefaultCommands();
 
 private:

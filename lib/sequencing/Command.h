@@ -4,7 +4,7 @@
 
 namespace phu::sequencing {
 
-// Undoable operation (sec. 23.2). JUCE-free; message thread only. [MT]
+// Undoable operation (S-SEQ-2302). JUCE-free; message thread only. [MT]
 class Command {
 public:
     virtual ~Command() = default;

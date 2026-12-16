@@ -12,7 +12,7 @@
 
 namespace phu::plugin {
 
-// Caches raw value pointers once; read() is lock-free (sec. 17, D-21).
+// Caches raw value pointers once; read() is lock-free (S-SEQ-17, D-SEQ-21).
 class ParameterReader {
 public:
     explicit ParameterReader(juce::AudioProcessorValueTreeState&);  // [MT]

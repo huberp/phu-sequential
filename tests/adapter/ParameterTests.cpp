@@ -13,7 +13,7 @@
 #include <set>
 #include <vector>
 
-// M20 adapter: parameter layout (IDs, ranges, defaults) and ParameterReader (sec. 12, 20, #13).
+// M20 adapter: parameter layout (IDs, ranges, defaults) and ParameterReader (S-SEQ-12, 20, #13).
 
 using namespace phu::plugin;
 using namespace phu::sequencing::constants;
@@ -47,7 +47,7 @@ juce::String laneId(int lane, LaneParameter p) { return parameter_ids::laneParam
 }  // namespace
 
 TEST_CASE("Parameters: layout contains exactly the spec parameter set plus bypass",
-          "[M20][REQ-12-1][REQ-12-2][REQ-12-4][REQ-12-6]") {
+          "[M20][REQ-SEQ-120001][REQ-SEQ-120002][REQ-SEQ-120004][REQ-SEQ-120006]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
 
@@ -69,8 +69,8 @@ TEST_CASE("Parameters: layout contains exactly the spec parameter set plus bypas
     CHECK(parameter_ids::laneParameterName(2, LaneParameter::swing) == "Lane 3 Swing");
 }
 
-TEST_CASE("Parameters: default parameter values map to sec. 20 defaults",
-          "[M20][REQ-12-3][REQ-20-3]") {
+TEST_CASE("Parameters: default parameter values map to S-SEQ-20 defaults",
+          "[M20][REQ-SEQ-120003][REQ-SEQ-200003]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     ParameterReader reader(apvts);
@@ -79,7 +79,7 @@ TEST_CASE("Parameters: default parameter values map to sec. 20 defaults",
     CHECK(apvts.getParameter("bypass")->getValue() == 0.0f);
 }
 
-TEST_CASE("Parameters: ranges equal the constants", "[M20][REQ-12-3]") {
+TEST_CASE("Parameters: ranges equal the constants", "[M20][REQ-SEQ-120003]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
 
@@ -103,11 +103,11 @@ TEST_CASE("Parameters: ranges equal the constants", "[M20][REQ-12-3]") {
     CHECK(swing.end == 100.0f);
     CHECK(range(laneId(0, LaneParameter::baseTiming)).end == 5.0f);
     CHECK(range(laneId(0, LaneParameter::velocityMode)).end == 3.0f);
-    CHECK(range(laneId(0, LaneParameter::restartMode)).end == 3.0f);       // REQ-4.9-10: no reserved indices
+    CHECK(range(laneId(0, LaneParameter::restartMode)).end == 3.0f);       // REQ-SEQ-40910: no reserved indices
     CHECK(range(laneId(0, LaneParameter::restartQuantize)).end == 1.0f);
 }
 
-TEST_CASE("Parameters: descriptor table is consistent", "[M20][REQ-12-1]") {
+TEST_CASE("Parameters: descriptor table is consistent", "[M20][REQ-SEQ-120001]") {
     const auto& table = parameter_table::table();
     std::set<std::string_view> suffixes;
     std::vector<int RawLaneParameterValues::*> slots;
@@ -124,7 +124,7 @@ TEST_CASE("Parameters: descriptor table is consistent", "[M20][REQ-12-1]") {
     CHECK(suffixes.size() == table.size());
 }
 
-TEST_CASE("Parameters: reader reflects host automation", "[M20][REQ-12-5]") {
+TEST_CASE("Parameters: reader reflects host automation", "[M20][REQ-SEQ-120005]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     ParameterReader reader(apvts);
@@ -146,7 +146,7 @@ TEST_CASE("Parameters: reader reflects host automation", "[M20][REQ-12-5]") {
     CHECK_FALSE(config.lanes[1].mute);
 }
 
-TEST_CASE("Parameters: solo overlay preserves manual mute values", "[M20][REQ-4.7-3]") {
+TEST_CASE("Parameters: solo overlay preserves manual mute values", "[M20][REQ-SEQ-40703]") {
     DummyProcessor processor;
     juce::AudioProcessorValueTreeState apvts(processor, nullptr, "Parameters", createParameterLayout());
     ParameterReader reader(apvts);

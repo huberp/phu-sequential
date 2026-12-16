@@ -171,7 +171,7 @@ TEST_CASE("HostTransport: fractional PPQ values", "[HostTransport]") {
 }
 
 
-TEST_CASE("HostTransport: loop points are read only while the host loops (D-59)", "[HostTransport][D-59]") {
+TEST_CASE("HostTransport: loop points are read only while the host loops (D-SEQ-59)", "[HostTransport][D-SEQ-59]") {
     FakePlayHead playhead;
     auto& pos = playhead.currentPosition;
     pos.setIsPlaying(true);

@@ -17,7 +17,7 @@
 
 class PluginProcessor;
 
-// Message thread only (sec. 14, 17). Parameters via attachments; pattern data only via PatternStore.
+// Message thread only (S-SEQ-14, 17). Parameters via attachments; pattern data only via PatternStore.
 class PluginEditor : public juce::AudioProcessorEditor,
                      private juce::Timer,
                      private juce::ChangeListener,
@@ -37,7 +37,7 @@ private:
     void scrollBarMoved(juce::ScrollBar*, double newRangeStart) override;
 
     void refresh();
-    void moveLaneTo(int fromPosition, int toPosition);  // clamps toPosition; one undo step (sec. 24.2.6)
+    void moveLaneTo(int fromPosition, int toPosition);  // clamps toPosition; one undo step (S-SEQ-240206)
     void updateScrollBar(int stepAreaWidth);
 
     PluginProcessor& processorRef;

@@ -7,7 +7,7 @@
 
 #include <string>
 
-// M21 LaneOrder / M27 MoveLaneCommand, SetLaneNameCommand (sec. 4.8, 24.2.4, 24.2.6, D-65).
+// M21 LaneOrder / M27 MoveLaneCommand, SetLaneNameCommand (S-SEQ-408, 24.2.4, 24.2.6, D-SEQ-65).
 
 using namespace phu::arpeggiator;
 using namespace phu::sequencing;
@@ -43,7 +43,7 @@ std::string nameOf(const LaneDocument& document) { return std::string(document.n
 
 }  // namespace
 
-TEST_CASE("LaneOrder: identity, lookup and validity", "[M21][REQ-24-7]") {
+TEST_CASE("LaneOrder: identity, lookup and validity", "[M21][REQ-SEQ-240007]") {
     const LaneOrder order;
     for (int i = 0; i < lanes::laneCount; ++i) {
         CHECK(order.laneAt(i) == i);
@@ -59,7 +59,7 @@ TEST_CASE("LaneOrder: identity, lookup and validity", "[M21][REQ-24-7]") {
     CHECK_FALSE(broken.isValid());
 }
 
-TEST_CASE("LaneOrder: moved shifts the lanes in between", "[M21][REQ-24-7]") {
+TEST_CASE("LaneOrder: moved shifts the lanes in between", "[M21][REQ-SEQ-240007]") {
     const LaneOrder order;
     const auto up = order.moved(2, 0);  // lane 3 to the top
     CHECK(up.laneAt(0) == 2);
@@ -78,7 +78,7 @@ TEST_CASE("LaneOrder: moved shifts the lanes in between", "[M21][REQ-24-7]") {
     CHECK(order.moved(2, lanes::laneCount) == order);
 }
 
-TEST_CASE("MoveLaneCommand: undo/redo restore the order and touch no lane", "[M27][REQ-24-7]") {
+TEST_CASE("MoveLaneCommand: undo/redo restore the order and touch no lane", "[M27][REQ-SEQ-240007]") {
     FakeOrderAccess access;
     UndoManager manager;
     manager.execute(std::make_unique<MoveLaneCommand>(access, 2, 1));
@@ -90,7 +90,7 @@ TEST_CASE("MoveLaneCommand: undo/redo restore the order and touch no lane", "[M2
     CHECK(access.get().laneAt(1) == 2);
 }
 
-TEST_CASE("PatternDocument: order is document state, names are stored per lane", "[M21][REQ-24-7][REQ-24-8]") {
+TEST_CASE("PatternDocument: order is document state, names are stored per lane", "[M21][REQ-SEQ-240007][REQ-SEQ-240008]") {
     PatternDocument document;
     CHECK(document.laneOrder() == LaneOrder{});
     CHECK(nameOf(document.lane(0)).empty());
@@ -107,7 +107,7 @@ TEST_CASE("PatternDocument: order is document state, names are stored per lane",
     CHECK(document.revision() > before);
 }
 
-TEST_CASE("SetLaneNameCommand: truncates to 24 characters, undoable, pasted with the lane", "[M27][REQ-24-8]") {
+TEST_CASE("SetLaneNameCommand: truncates to 24 characters, undoable, pasted with the lane", "[M27][REQ-SEQ-240008]") {
     FakeLaneAccess access;
     UndoManager manager;
     manager.execute(std::make_unique<SetLaneNameCommand>(access, 1, std::string(40, 'x')));

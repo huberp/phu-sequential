@@ -16,7 +16,7 @@
 #include <memory>
 #include <string>
 
-// M27 base class: LaneCommand over an in-memory LaneStateAccess fake (sec. 23.3, 23.6).
+// M27 base class: LaneCommand over an in-memory LaneStateAccess fake (S-SEQ-2303, 23.6).
 
 using namespace phu::arpeggiator;
 using namespace phu::sequencing;
@@ -56,7 +56,7 @@ private:
 
 }  // namespace
 
-TEST_CASE("LaneCommand: undo yields a state equal to the saved LaneState", "[M27][M26][REQ-23-4]") {
+TEST_CASE("LaneCommand: undo yields a state equal to the saved LaneState", "[M27][M26][REQ-SEQ-230004]") {
     FakeAccess access;
     const auto before = access.get(3);
     const auto otherBefore = access.get(2);
@@ -76,7 +76,7 @@ TEST_CASE("LaneCommand: undo yields a state equal to the saved LaneState", "[M27
     CHECK(access.get(3) == before);
 }
 
-TEST_CASE("LaneCommand: memento is captured at execute time", "[M27][REQ-23-4]") {
+TEST_CASE("LaneCommand: memento is captured at execute time", "[M27][REQ-SEQ-230004]") {
     FakeAccess access;
     UndoManager manager;
     manager.execute(std::make_unique<TestTransposeCommand>(access, 0, 1));
@@ -103,7 +103,7 @@ void run(UndoManager& manager, std::unique_ptr<Command> command) {
 
 }  // namespace
 
-TEST_CASE("Lane commands: step manipulation acts on the active step count", "[M27][REQ-24-1]") {
+TEST_CASE("Lane commands: step manipulation acts on the active step count", "[M27][REQ-SEQ-240001]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<SetStepCountCommand>(access, 0, 4));
@@ -132,7 +132,7 @@ TEST_CASE("Lane commands: step manipulation acts on the active step count", "[M2
     CHECK(access.get(0) == defaultLaneState(0));
 }
 
-TEST_CASE("Lane commands: step values use the active velocity mode and are clamped", "[M27][REQ-24-1]") {
+TEST_CASE("Lane commands: step values use the active velocity mode and are clamped", "[M27][REQ-SEQ-240001]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<SetVelocityModeCommand>(access, 1, VelocityMode::byStep));
@@ -149,7 +149,7 @@ TEST_CASE("Lane commands: step values use the active velocity mode and are clamp
 }
 
 TEST_CASE("Lane commands: arithmetic sequence switches steps on, clamps to the mode range, ignores Incoming",
-          "[M27][REQ-24-10]") {
+          "[M27][REQ-SEQ-240010]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<ArithmeticSequenceCommand>(access, 0, 10, 20, 4));  // Incoming: no step values
@@ -167,7 +167,7 @@ TEST_CASE("Lane commands: arithmetic sequence switches steps on, clamps to the m
     CHECK(enabledBits(access.get(0), 4) == "0000");
 }
 
-TEST_CASE("PasteLaneCommand: pastes the whole LaneState except the target colour", "[M27][REQ-24-5]") {
+TEST_CASE("PasteLaneCommand: pastes the whole LaneState except the target colour", "[M27][REQ-SEQ-240005]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<SetStepCountCommand>(access, 0, 8));
@@ -192,7 +192,7 @@ TEST_CASE("PasteLaneCommand: pastes the whole LaneState except the target colour
     CHECK(access.get(3) == expected);
 }
 
-TEST_CASE("PasteLaneCommand: pasting onto the copied lane changes nothing", "[M27][REQ-24-5]") {
+TEST_CASE("PasteLaneCommand: pasting onto the copied lane changes nothing", "[M27][REQ-SEQ-240005]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<EuclideanPatternCommand>(access, 1, 5, 16, 0));
@@ -201,7 +201,7 @@ TEST_CASE("PasteLaneCommand: pasting onto the copied lane changes nothing", "[M2
     CHECK(access.get(1) == before);
 }
 
-TEST_CASE("PasteLaneCommand: out-of-range clipboard values are clamped, I-1 holds", "[M27][REQ-24-5]") {
+TEST_CASE("PasteLaneCommand: out-of-range clipboard values are clamped, I-1 holds", "[M27][REQ-SEQ-240005]") {
     FakeAccess access;
     UndoManager manager;
     auto bad = defaultLaneState(0);
@@ -214,7 +214,7 @@ TEST_CASE("PasteLaneCommand: out-of-range clipboard values are clamped, I-1 hold
     CHECK(lane.document.pattern.steps.step(10) == defaultStepData());
 }
 
-TEST_CASE("Lane commands: euclidean pattern", "[M27][REQ-24-1]") {
+TEST_CASE("Lane commands: euclidean pattern", "[M27][REQ-SEQ-240001]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<EuclideanPatternCommand>(access, 0, 4, 8, 0));
@@ -233,7 +233,7 @@ TEST_CASE("Lane commands: euclidean pattern", "[M27][REQ-24-1]") {
     CHECK(enabledBits(access.get(0), lanes::defaultStepCount) == std::string(lanes::defaultStepCount, '1'));
 }
 
-TEST_CASE("Lane commands: configuration commands clamp to the spec ranges", "[M27][REQ-24-1]") {
+TEST_CASE("Lane commands: configuration commands clamp to the spec ranges", "[M27][REQ-SEQ-240001]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<SetGateCommand>(access, 2, 999));
@@ -271,7 +271,7 @@ TEST_CASE("Lane commands: configuration commands clamp to the spec ranges", "[M2
     CHECK(access.get(2) == defaultLaneState(2));
 }
 
-TEST_CASE("Lane commands: shrinking the step count resets steps beyond it and undo restores them", "[M27][REQ-24-1]") {
+TEST_CASE("Lane commands: shrinking the step count resets steps beyond it and undo restores them", "[M27][REQ-SEQ-240001]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<SetStepOnCommand>(access, 0, 10, false));
@@ -283,7 +283,7 @@ TEST_CASE("Lane commands: shrinking the step count resets steps beyond it and un
     CHECK_FALSE(access.get(0).document.pattern.steps.step(10).enabled);
 }
 
-TEST_CASE("Lane commands: text grid is always stored but applied only when valid", "[M27][REQ-24-1]") {
+TEST_CASE("Lane commands: text grid is always stored but applied only when valid", "[M27][REQ-SEQ-240001]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<SetTextGridCommand>(access, 0, "1/8, 1/8t, 1/4"));
@@ -297,7 +297,7 @@ TEST_CASE("Lane commands: text grid is always stored but applied only when valid
     CHECK(access.get(0) == defaultLaneState(0));
 }
 
-TEST_CASE("RotateStepsCommand: rotates a valid text grid with its steps, else changes nothing", "[M27][REQ-24-19][REQ-24-20]") {
+TEST_CASE("RotateStepsCommand: rotates a valid text grid with its steps, else changes nothing", "[M27][REQ-SEQ-240019][REQ-SEQ-240020]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<SetTextGridCommand>(access, 0, "1/4, 1/8, 1/16"));
@@ -319,7 +319,7 @@ TEST_CASE("RotateStepsCommand: rotates a valid text grid with its steps, else ch
     CHECK(access.get(0) == before);
 }
 
-TEST_CASE("RandomGridCommand: applies the grid, switches to Text Grid and is one undo step", "[M27][REQ-24-16]") {
+TEST_CASE("RandomGridCommand: applies the grid, switches to Text Grid and is one undo step", "[M27][REQ-SEQ-240016]") {
     FakeAccess access;
     UndoManager manager;
     run(manager, std::make_unique<ClearLaneCommand>(access, 0));
@@ -342,7 +342,7 @@ TEST_CASE("RandomGridCommand: applies the grid, switches to Text Grid and is one
         total += noteLengthTicks(length);
     }
     CHECK(total == constants::timing::ticksPerWholeNote);
-    // §5.2: step data is transferred by position; steps cleared before stay off, new steps default to on
+    // S-SEQ-502: step data is transferred by position; steps cleared before stay off, new steps default to on
     CHECK(enabledBits(lane, 12) == "000000000000");
 
     manager.undo();
@@ -351,7 +351,7 @@ TEST_CASE("RandomGridCommand: applies the grid, switches to Text Grid and is one
     CHECK(access.get(0) == lane);
 }
 
-TEST_CASE("RandomGridCommand: an unsolvable request leaves the lane unchanged", "[M27][REQ-24-17]") {
+TEST_CASE("RandomGridCommand: an unsolvable request leaves the lane unchanged", "[M27][REQ-SEQ-240017]") {
     FakeAccess access;
     UndoManager manager;
     RandomGridParameters parameters;
@@ -361,7 +361,7 @@ TEST_CASE("RandomGridCommand: an unsolvable request leaves the lane unchanged", 
     CHECK(access.get(0) == defaultLaneState(0));
 }
 
-TEST_CASE("Lane commands: FillRandom is deterministic for equal seed and redo", "[M27][REQ-24-2]") {
+TEST_CASE("Lane commands: FillRandom is deterministic for equal seed and redo", "[M27][REQ-SEQ-240002]") {
     FakeAccess a;
     FakeAccess b;
     UndoManager manager;
@@ -387,7 +387,7 @@ TEST_CASE("Lane commands: FillRandom is deterministic for equal seed and redo", 
     CHECK(enabledBits(b.get(2), 8) == "11111111");
 }
 
-TEST_CASE("Lane commands: macro is one undo step and reverts in reverse order", "[M27][M25][REQ-24-3]") {
+TEST_CASE("Lane commands: macro is one undo step and reverts in reverse order", "[M27][M25][REQ-SEQ-240003]") {
     FakeAccess access;
     const auto original = access.get(0);
     UndoManager manager;
@@ -405,7 +405,7 @@ TEST_CASE("Lane commands: macro is one undo step and reverts in reverse order", 
     CHECK(access.get(0) == after);
 }
 
-TEST_CASE("LaneCommandRegistry: create by name, unknown name yields null, names are listed", "[M27][REQ-24-4]") {
+TEST_CASE("LaneCommandRegistry: create by name, unknown name yields null, names are listed", "[M27][REQ-SEQ-240004]") {
     FakeAccess access;
     LaneCommandRegistry registry;
     CHECK(registry.getCommandNames().empty());

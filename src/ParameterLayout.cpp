@@ -30,7 +30,7 @@ juce::StringArray choiceNames(const parameter_table::ChoiceSource& source)
     return names;
 }
 
-// One host parameter per descriptor row; ranges and defaults come from the table (sec. 12, 20).
+// One host parameter per descriptor row; ranges and defaults come from the table (S-SEQ-12, 20).
 void addLaneParameters(juce::AudioProcessorValueTreeState::ParameterLayout& layout, int lane)
 {
     for (const auto& row : parameter_table::table()) {

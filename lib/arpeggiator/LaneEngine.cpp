@@ -52,7 +52,7 @@ void LaneEngine::clearPendingRestart() noexcept {
 
 SourceSelector LaneEngine::effectiveCommittedSelector(const LaneContext& context) const noexcept {
     SourceSelector selector = committedSelector_;
-    selector.chordInputChannel = context.chordInputChannel;  // global, immediate (D-24)
+    selector.chordInputChannel = context.chordInputChannel;  // global, immediate (D-SEQ-24)
     return selector;
 }
 
@@ -103,7 +103,7 @@ void LaneEngine::updateSettings(
     const bool latchTurnedOn = !oldLatch && params.latch;
 
     if (muteTurnedOn || latchTurnedOff) {
-        // Immediate (D-21): release lane voices and clear latch memory (sec. 4.6).
+        // Immediate (D-SEQ-21): release lane voices and clear latch memory (S-SEQ-406).
         context.voices.releaseOwner(owner_, 0, context.output);
         latchMemory_.reset();
     } else if (latchTurnedOn) {
@@ -114,8 +114,8 @@ void LaneEngine::updateSettings(
         }
     }
 
-    // Selector (inputMode/followIndex/followChannel): next step start, unless not running (D-18).
-    // chordInputChannel itself is global/immediate (D-24): folded in via effectiveCommittedSelector.
+    // Selector (inputMode/followIndex/followChannel): next step start, unless not running (D-SEQ-18).
+    // chordInputChannel itself is global/immediate (D-SEQ-24): folded in via effectiveCommittedSelector.
     const SourceSelector requestedSelector = makeSourceSelector(requested_, context.chordInputChannel);
     const bool selectorChanged =
         requestedSelector.inputMode != committedSelector_.inputMode ||
@@ -128,9 +128,9 @@ void LaneEngine::updateSettings(
         }
     }
 
-    // Grid layout (timingSource/baseTimingIndex/subdivision/stepCount/appliedTextGrid, D-10):
-    // next step start with re-anchoring (sec. 5.4), unless not running, or running with an
-    // empty committed layout (D-9: commit now and ask the core to resynchronize).
+    // Grid layout (timingSource/baseTimingIndex/subdivision/stepCount/appliedTextGrid, D-SEQ-10):
+    // next step start with re-anchoring (S-SEQ-504), unless not running, or running with an
+    // empty committed layout (D-SEQ-9: commit now and ask the core to resynchronize).
     requestedLayout_ = makeActiveGridLayout(requested_, pattern_->appliedTextGrid);
     const bool layoutChanged = !(requestedLayout_ == committedLayout_);
     if (layoutChanged) {
@@ -149,7 +149,7 @@ bool LaneEngine::resynchronizeRequested() const noexcept {
 }
 
 void LaneEngine::anchorTransportStart(Beats /*playheadBeat*/) noexcept {
-    // The host callback's PPQ locates playback; it does not define the musical origin (D-70).
+    // The host callback's PPQ locates playback; it does not define the musical origin (D-SEQ-70).
     phaseOffsetBeat_ = 0;
     running_ = false;
     rendezvous_.clear();
@@ -167,7 +167,7 @@ void LaneEngine::startTransport(Beats playheadBeat) noexcept {
 }
 
 void LaneEngine::stop(LaneContext& context) noexcept {
-    // Commit pending changes WITHOUT re-anchoring (D-18); phase offset kept.
+    // Commit pending changes WITHOUT re-anchoring (D-SEQ-18); phase offset kept.
     if (layoutPending_) {
         commitPendingLayoutWithoutReanchor();
     }
@@ -191,7 +191,7 @@ void LaneEngine::resynchronize(
         context.voices.releaseOwner(owner_, offset, context.output);
     }
 
-    // Commit pending changes WITHOUT re-anchoring (D-19); phase offset kept.
+    // Commit pending changes WITHOUT re-anchoring (D-SEQ-19); phase offset kept.
     if (layoutPending_) {
         commitPendingLayoutWithoutReanchor();
     }
@@ -252,7 +252,7 @@ void LaneEngine::onHeldNotesChanged(SampleOffset offset, LaneContext& context) n
     }
 
     if (requested_.latch && !requested_.mute && current.has_value()) {
-        latchMemory_ = current;  // D-22
+        latchMemory_ = current;  // D-SEQ-22
     }
 
     if (change == SourceChange::released && !requested_.latch) {
@@ -328,7 +328,7 @@ void LaneEngine::triggerStep(int stepIndex, Beats triggerBeat, SampleOffset offs
         if (requested_.latch && latchMemory_.has_value()) {
             note = latchMemory_;
         } else {
-            return;  // nothing to trigger; position still advances (sec. 4.5).
+            return;  // nothing to trigger; position still advances (S-SEQ-405).
         }
     }
 
@@ -372,7 +372,7 @@ void LaneEngine::scheduleNextStepStart(int stepIndex, std::int64_t loopIndex) no
         ++nextLoop;
     }
     const Beats gridStart = stepStartBeat(phaseOffsetBeat_, nextLoop, nextStep, committedLayout_);
-    const int swing = requested_.swingPercent;  // read now, D-50
+    const int swing = requested_.swingPercent;  // read now, D-SEQ-50
     const Beats advance = swingAdvanceBeats(
         committedLayout_.stepLengthTicks[static_cast<std::size_t>(nextStep)],
         nextStep, swing, committedLayout_.swingApplies);
@@ -380,7 +380,7 @@ void LaneEngine::scheduleNextStepStart(int stepIndex, std::int64_t loopIndex) no
 }
 
 void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
-    // Restart (spec 4.9, D-68): step 0 replaces the due step start; the grid is re-anchored below.
+    // Restart (spec 4.9, D-SEQ-68): step 0 replaces the due step start; the grid is re-anchored below.
     bool restart = restartAtNextStep_;
     if (restartImmediateBeat_.has_value() && *restartImmediateBeat_ <= nextStepStart_.effectiveBeat) {
         nextStepStart_.effectiveBeat = *restartImmediateBeat_;
@@ -418,7 +418,7 @@ void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
         layoutPending_ = false;
 
         if (committedLayout_.isEmpty()) {
-            // No grid: release lane voices at T, no further step starts (D-9).
+            // No grid: release lane voices at T, no further step starts (D-SEQ-9).
             context.voices.releaseOwner(owner_, offset, context.output);
             currentStepIndex_ = -1;
             rendezvous_.clear();
@@ -442,7 +442,7 @@ void LaneEngine::processNextTimelineEvent(LaneContext& context) noexcept {
         rendezvous_.clear();
         const auto source = selectSource(context.heldNotes, effectiveCommittedSelector(context));
         if (!requested_.mute && !source.has_value()) {
-            // D-62: one sample of rendezvous, not a retrigger or a phase shift. Latch memory is
+            // D-SEQ-62: one sample of rendezvous, not a retrigger or a phase shift. Latch memory is
             // only the fallback after the rendezvous, so a wrap does not replay the previous chord.
             nextStepStart_ = NextStepStart{
                 context.clock.toBeat(offset + 1), loopIndex, stepIndex};

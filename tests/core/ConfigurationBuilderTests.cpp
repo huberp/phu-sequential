@@ -1,19 +1,19 @@
 #include <catch2/catch_test_macros.hpp>
 #include "arpeggiator/ConfigurationBuilder.h"
 
-// M20 core: raw parameter snapshot -> validated SequencerConfiguration (sec. 12, 17, 20, #13).
+// M20 core: raw parameter snapshot -> validated SequencerConfiguration (S-SEQ-12, 17, 20, #13).
 
 using namespace phu::arpeggiator;
 using namespace phu::sequencing;
 using namespace phu::sequencing::constants;
 
-TEST_CASE("ConfigurationBuilder: default snapshot equals sec. 20 defaults",
-          "[M20][REQ-12-5][REQ-20-3]") {
+TEST_CASE("ConfigurationBuilder: default snapshot equals S-SEQ-20 defaults",
+          "[M20][REQ-SEQ-120005][REQ-SEQ-200003]") {
     CHECK(buildConfiguration(ParameterSnapshot{}) == defaultSequencerConfiguration());
 }
 
 TEST_CASE("ConfigurationBuilder: raw values map to configuration fields",
-          "[M20][REQ-12-5]") {
+          "[M20][REQ-SEQ-120005]") {
     ParameterSnapshot snapshot;
     snapshot.thru = 1;
     snapshot.consume = 0;
@@ -45,7 +45,7 @@ TEST_CASE("ConfigurationBuilder: raw values map to configuration fields",
 }
 
 TEST_CASE("ConfigurationBuilder: out-of-range values are clamped",
-          "[M20][REQ-12-5][REQ-4.2-9]") {
+          "[M20][REQ-SEQ-120005][REQ-SEQ-40209]") {
     ParameterSnapshot snapshot;
     snapshot.chordInputChannel = 99;
     snapshot.lanes[0] = {5, -2, 99, 16, 0, 17, 30, 0, 7, 99, -1, 101, 0, -4};
@@ -84,7 +84,7 @@ TEST_CASE("ConfigurationBuilder: out-of-range values are clamped",
 }
 
 TEST_CASE("ConfigurationBuilder: restart parameters map and invalid indices fall back to the defaults",
-          "[M20][REQ-4.9-10]") {
+          "[M20][REQ-SEQ-40910]") {
     ParameterSnapshot snapshot;
     snapshot.lanes[0].restartMode = 3;
     snapshot.lanes[0].restartQuantize = 0;

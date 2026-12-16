@@ -8,8 +8,8 @@
 
 namespace phu::plugin::editor {
 
-// Opens the DonationUrl in the default web browser (sec. 14.1, REQ-14-24, REQ-14-28). [MT] only, never called from
-// the audio thread (REQ-14-31).
+// Opens the DonationUrl in the default web browser (S-SEQ-1401, REQ-SEQ-140024, REQ-SEQ-140028). [MT] only, never called from
+// the audio thread (REQ-SEQ-140031).
 inline void openDonationPage()
 {
     juce::URL(juce::String(std::string(sequencing::constants::donation::url))).launchInDefaultBrowser();

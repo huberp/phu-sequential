@@ -11,7 +11,7 @@
 
 namespace phu::plugin::editor {
 
-// Thru, Consume, Chord Input Channel, undo/redo and the preset browser (sec. 13, 14). [MT]
+// Thru, Consume, Chord Input Channel, undo/redo and the preset browser (S-SEQ-13, 14). [MT]
 class GlobalBar final : public juce::Component {
 public:
     GlobalBar(juce::AudioProcessorValueTreeState&, PresetManager&, LaneEditHistory&);
@@ -20,7 +20,7 @@ public:
     void refreshUndoState();  // enables the buttons from canUndo()/canRedo()
     void resized() override;
 
-    std::function<void()> onAboutClicked;  // About button (sec. 14.1, REQ-14-25)
+    std::function<void()> onAboutClicked;  // About button (S-SEQ-1401, REQ-SEQ-140025)
 
 private:
     void showLoadMenu();

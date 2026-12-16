@@ -2,7 +2,7 @@
 #include "sequencing/MusicalTime.h"
 #include "sequencing/Constants.h"
 
-// M02 Musical time (§16.2).
+// M02 Musical time (S-SEQ-1602).
 using namespace phu::sequencing;
 
 TEST_CASE("MusicalTime: ticksToBeats converts using ticksPerBeat", "[M02][musical-time]") {

@@ -14,7 +14,7 @@ The `spec/` set stays the source of truth ([spec/README.md](../spec/README.md)).
 | G2.3 | **Adopted** as a guideline (about 200 lines per file; split longer concerns). |
 | G3.1, G3.2 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
 | G5.1, G5.2 | Mapped to `spec/README.md` (index with status and dependencies) and the glossary, if one exists. |
-| G6.3 anchor format | Adapted: `REQ-<SPEC-NAME>-<NN>` for requirements; sections keep the existing `§n` numbering as their stable anchor. Never renumber or reuse an anchor. |
+| G6.3 anchor format | **Adopted**: all anchors use `<KIND>-SEQ-<NN>`. Never renumber or reuse an anchor. |
 
 Everything below is the rule text. Where a rule conflicts with the table above, the table wins.
 
@@ -40,7 +40,7 @@ This document uses RFC 2119 keywords. MUST, MUST NOT, SHOULD, and MAY are normat
 
 ## Module G1: Identity
 
-G1.1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Project identifiers (`§n`, `D-nn`, `A-nn`, `Mnn`) are allowed.
+G1.1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Project identifiers (`S-SEQ-NN`, `REQ-SEQ-NN`, `D-SEQ-NN`, `A-nn`, `Mnn`) are allowed.
 G1.2: A named thing MUST be defined exactly once. The definition is the single source of truth.
 G1.3: A spec MUST NOT use a synonym for a named thing. A spec MUST NOT use a pronoun that refers to a named thing across a sentence boundary.
 G1.4: A named thing MUST be defined before or at first use. A use of an undefined name is a spec error.
@@ -93,8 +93,8 @@ G5.6: A requirement or value stated in the spec MUST NOT be restated in another 
 
 G6.1: An anchor is a stable identifier created with the element. An anchor MUST NOT be renamed or reused. A rename of a named thing changes the speaking name, not the anchor.
 G6.2: Sections, requirements, definitions and open questions carry anchors. A reference to an unanchored sentence is a spec error; promote the fact to a requirement or a definition.
-G6.3: A requirement anchor uses the format `REQ-<SPEC-NAME>-<NN>`. A section anchor is its `§n` number.
-G6.4: A reference states an anchor and a spec name, for example "see `REQ-LANES-03` in `SequencerLanes`". A reference MUST NOT use a paragraph, line, or page number.
+G6.3: All anchors share the grammar `<KIND>-<SPEC-NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D`: a section anchor uses `S-<SPEC-NAME>-<NN>`, a requirement anchor `REQ-<SPEC-NAME>-<NN>`, a decision anchor `D-<SPEC-NAME>-<NN>`. In this repository `<SPEC-NAME>` is `SEQ`.
+G6.4: A reference states an anchor and a spec name, for example "see `REQ-SEQ-900003` in `Transport`". A reference MUST NOT use a paragraph, line, or page number.
 G6.5: A reference MUST resolve to an existing anchor. A dangling reference is a spec error.
 G6.6: A superseded spec MUST forward its anchors to the successor.
 
@@ -119,4 +119,4 @@ G6.6: A superseded spec MUST forward its anchors to the successor.
 
 Human review only: G1.1, G1.2, G1.5, G2.4, G2.5, G2.7, G3.4, G3.5, G3.10, G4.1, G4.3, G6.1, G6.2, G6.6, and all of G5.
 
-No linter exists yet; add one under `scripts/` (CMake-native or cross-platform) before enforcing the lintable rules in CI.
+The anchor check `scripts/check_anchors.py` enforces G6.3 (anchor format), G1.6/G6.1 (uniqueness) and G6.5 (reference resolution) for the `S-SEQ-NN`, `REQ-SEQ-NN` and `D-SEQ-NN` anchors. The remaining lintable rules have no linter yet.

@@ -6,7 +6,7 @@
 using namespace phu::sequencing;
 using namespace phu::sequencing::constants;
 
-// M06 Output event buffer (§3.3, §6, §9.1, §9.3, D-30, #9)
+// M06 Output event buffer (S-SEQ-303, S-SEQ-6, S-SEQ-901, S-SEQ-903, D-SEQ-30, #9)
 
 TEST_CASE("OutputEventBuffer::constructor creates buffer with given capacity", "[M06]") {
     // Use a small capacity for testing; reserve partition = 2048 (maximumSoundingVoices)
@@ -67,7 +67,7 @@ TEST_CASE("OutputEventBuffer::tryPushNoteOn respects reserve partition for Note-
 
 TEST_CASE("OutputEventBuffer::tryPushNoteOn returns false if full", "[M06]") {
     // The reserve partition is a fixed noteOffReserveEvents (2048) slots regardless of total
-    // capacity (D-30, §3.6 architecture.md), so only noteOffReserveEvents + 1 leaves exactly
+    // capacity (D-SEQ-30, S-SEQ-1000306 architecture.md), so only noteOffReserveEvents + 1 leaves exactly
     // 1 general slot for Note-Ons.
     const int testCapacity = capacity::noteOffReserveEvents + 1;
     OutputEventBuffer buffer(testCapacity);

@@ -6,7 +6,7 @@
 
 namespace phu::plugin {
 
-// Session-local lane clipboard (sec. 24.2.5, D-64): at most one LaneState, never serialized, not cleared by
+// Session-local lane clipboard (S-SEQ-240205, D-SEQ-64): at most one LaneState, never serialized, not cleared by
 // state/preset load. Message thread only. [MT]
 class LaneClipboard final {
 public:

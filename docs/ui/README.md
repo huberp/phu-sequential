@@ -1,6 +1,6 @@
 # UI sketches
 
-SVG sketches for the editor described in `spec/arp-spec.md` §14. They are layout and behavior sketches, not final visual design.
+SVG sketches for the editor described in `spec/arp-spec.md` S-SEQ-14. They are layout and behavior sketches, not final visual design.
 
 | File | Shows |
 |---|---|

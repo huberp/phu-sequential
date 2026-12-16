@@ -16,7 +16,7 @@ struct PresetInfo {
     juce::File file;        // user presets
 };
 
-// Preset browser backend (sec. 13): factory presets first, then user presets from the user folder. [MT]
+// Preset browser backend (S-SEQ-13): factory presets first, then user presets from the user folder. [MT]
 class PresetManager {
 public:
     inline static const juce::String presetExtension{".phuseq"};

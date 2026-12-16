@@ -15,7 +15,7 @@
 
 namespace phu::plugin::editor {
 
-// Swatch button; click opens a CallOutBox with a ColourSelector (no alpha). Affects only this lane (sec. 14). [MT]
+// Swatch button; click opens a CallOutBox with a ColourSelector (no alpha). Affects only this lane (S-SEQ-14). [MT]
 class LaneColorPicker final : public juce::Component {
 public:
     LaneColorPicker(LaneEditHistory&, int laneIndex);
@@ -30,24 +30,24 @@ private:
     juce::Colour colour_;
 };
 
-// All lane parameters via APVTS attachments (sec. 12, 14). Lays itself out into the regions of a lane row. [MT]
+// All lane parameters via APVTS attachments (S-SEQ-12, 14). Lays itself out into the regions of a lane row. [MT]
 class LaneControlStrip final {
 public:
     using SoloClickHandler = std::function<void(bool soloOnly)>;
 
-    // Creates the strip and routes solo clicks to the owning processor (spec sec. 4.7).
+    // Creates the strip and routes solo clicks to the owning processor (spec S-SEQ-407).
     LaneControlStrip(juce::AudioProcessorValueTreeState&, LaneEditHistory&, int laneIndex,
                      SoloClickHandler, juce::Component& parent);
 
-    // Requests moving this lane one display position up (-1) or down (+1) (sec. 4.8).
+    // Requests moving this lane one display position up (-1) or down (+1) (S-SEQ-408).
     using MoveHandler = std::function<void(int delta)>;
     void setMoveHandler(MoveHandler handler) { moveHandler_ = std::move(handler); }
-    // Name field text (empty shows "Lane N") and Up/Down availability (sec. 14).
+    // Name field text (empty shows "Lane N") and Up/Down availability (S-SEQ-14).
     void setHeader(const std::string& name, bool canMoveUp, bool canMoveDown);
 
     void layOut(const layout::LaneRowRegions&);
-    // Enabled/visible states derived from the lane parameters (sec. 14, D-46).
-    // isSoloed is supplied by the owning processor's transient solo state (spec sec. 4.7).
+    // Enabled/visible states derived from the lane parameters (S-SEQ-14, D-SEQ-46).
+    // isSoloed is supplied by the owning processor's transient solo state (spec S-SEQ-407).
     void update(const arpeggiator::LaneParameters&, juce::Colour laneColour, bool isSoloed);
 
 private:
@@ -78,7 +78,7 @@ private:
     juce::Slider swing_;
     juce::Slider stepCount_;
     juce::ComboBox velocityMode_;
-    juce::ComboBox restartMode_;      // spec 4.9, D-68
+    juce::ComboBox restartMode_;      // spec 4.9, D-SEQ-68
     juce::ComboBox restartQuantize_;
     LaneColorPicker colorPicker_;
 

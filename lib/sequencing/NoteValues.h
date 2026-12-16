@@ -7,7 +7,7 @@
 #include <span>
 #include <string_view>
 
-// Data-driven musical note values (§5.1, §16.2). This is the only place
+// Data-driven musical note values (S-SEQ-501, S-SEQ-1602). This is the only place
 // mapping subdivision names <-> rational factors, and base-timing index <->
 // denominator.
 namespace phu::sequencing {

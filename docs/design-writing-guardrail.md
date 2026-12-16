@@ -32,7 +32,7 @@ DWG1.6: A design uses a code-level blueprint only when its detail removes a name
 DWG2.1: A design uses the specification's name for each concept that affects the architecture.
 DWG2.2: Each named spec concept maps to a design section or module by name or explicit reference.
 DWG2.3: A design names each component that realizes a concept when the implementation uses multiple components.
-DWG2.4: A reference to a spec states its name and `§n` or `REQ-...` anchor.
+DWG2.4: A reference to a spec states its name and its `S-SEQ-<NN>` or `REQ-SEQ-<NN>` anchor.
 DWG2.5: A design does not restate specification-owned requirements or code-owned declarations; see [doc-ownership.md](doc-ownership.md).
 DWG2.6: Each cited anchor resolves to an existing section or requirement.
 

@@ -8,7 +8,7 @@
 #include "sequencing/Constants.h"
 
 // M12 Lane configuration: parameter clamping, active grid derivation, effective step
-// count, and source selector construction (sec. 4.1-4.6, 5.1-5.4, 12, 20, #10).
+// count, and source selector construction (S-SEQ-401-4.6, 5.1-5.4, 12, 20, #10).
 
 using namespace phu::arpeggiator;
 using namespace phu::sequencing;
@@ -25,7 +25,7 @@ TextGrid makeValidTextGrid(std::string_view text) {
 }  // namespace
 
 TEST_CASE("LaneConfiguration: clampLaneParameters clamps followIndex to 0..15",
-          "[M12][REQ-4.2-9]") {
+          "[M12][REQ-SEQ-40209]") {
     LaneParameters params;
     params.followIndex = -1;
     CHECK(clampLaneParameters(params).followIndex == 0);
@@ -45,7 +45,7 @@ TEST_CASE("LaneConfiguration: clampLaneParameters clamps followChannel and outpu
 }
 
 TEST_CASE("LaneConfiguration: clampLaneParameters clamps transpose to -24..24",
-          "[M12][REQ-8-3]") {
+          "[M12][REQ-SEQ-80003]") {
     LaneParameters params;
     params.transpose = 30;
     CHECK(clampLaneParameters(params).transpose == lanes::maximumTranspose);
@@ -55,7 +55,7 @@ TEST_CASE("LaneConfiguration: clampLaneParameters clamps transpose to -24..24",
 }
 
 TEST_CASE("LaneConfiguration: clampLaneParameters clamps gatePercent to 1..200",
-          "[M12][REQ-6-3]") {
+          "[M12][REQ-SEQ-60003]") {
     LaneParameters params;
     params.gatePercent = 0;
     CHECK(clampLaneParameters(params).gatePercent == lanes::minimumGatePercent);
@@ -65,7 +65,7 @@ TEST_CASE("LaneConfiguration: clampLaneParameters clamps gatePercent to 1..200",
 }
 
 TEST_CASE("LaneConfiguration: clampLaneParameters clamps swingPercent to 0..100",
-          "[M12][REQ-5.1-3]") {
+          "[M12][REQ-SEQ-50103]") {
     LaneParameters params;
     params.swingPercent = 150;
     CHECK(clampLaneParameters(params).swingPercent == lanes::maximumSwingPercent);
@@ -75,7 +75,7 @@ TEST_CASE("LaneConfiguration: clampLaneParameters clamps swingPercent to 0..100"
 }
 
 TEST_CASE("LaneConfiguration: clampLaneParameters clamps stepCount to 1..64",
-          "[M12][REQ-5.4-1]") {
+          "[M12][REQ-SEQ-50401]") {
     LaneParameters params;
     params.stepCount = 0;
     CHECK(clampLaneParameters(params).stepCount == lanes::minimumStepCount);
@@ -117,7 +117,7 @@ TEST_CASE("LaneConfiguration: clampLaneParameters leaves already-valid parameter
 }
 
 TEST_CASE("LaneConfiguration: makeActiveGridLayout uses base timing when timingSource is baseTiming",
-          "[M12][REQ-5.1-1]") {
+          "[M12][REQ-SEQ-50101]") {
     LaneParameters params;
     params.timingSource = TimingSource::baseTiming;
     params.baseTimingIndex = 1;  // "1/16"
@@ -135,7 +135,7 @@ TEST_CASE("LaneConfiguration: makeActiveGridLayout uses base timing when timingS
 }
 
 TEST_CASE("LaneConfiguration: makeActiveGridLayout uses the applied text grid when timingSource is textGrid",
-          "[M12][REQ-5.2-1]") {
+          "[M12][REQ-SEQ-50201]") {
     LaneParameters params;
     params.timingSource = TimingSource::textGrid;
     params.stepCount = 16;  // irrelevant while textGrid is active
@@ -150,7 +150,7 @@ TEST_CASE("LaneConfiguration: makeActiveGridLayout uses the applied text grid wh
 }
 
 TEST_CASE("LaneConfiguration: makeActiveGridLayout is empty (silent) when the applied text grid is empty",
-          "[M12][REQ-5.2-1]") {
+          "[M12][REQ-SEQ-50201]") {
     LaneParameters params;
     params.timingSource = TimingSource::textGrid;
 
@@ -160,7 +160,7 @@ TEST_CASE("LaneConfiguration: makeActiveGridLayout is empty (silent) when the ap
 }
 
 TEST_CASE("LaneConfiguration: makeActiveGridLayout ignores the applied text grid in base-timing mode",
-          "[M12][REQ-5.2-1]") {
+          "[M12][REQ-SEQ-50201]") {
     LaneParameters params;
     params.timingSource = TimingSource::baseTiming;
     params.baseTimingIndex = 3;  // "1/4"
@@ -192,7 +192,7 @@ TEST_CASE("LaneConfiguration: effectiveStepCount matches the text grid entry cou
 }
 
 TEST_CASE("LaneConfiguration: effectiveStepCount is 0 for an empty text grid",
-          "[M12][REQ-5.2-1]") {
+          "[M12][REQ-SEQ-50201]") {
     LaneParameters params;
     params.timingSource = TimingSource::textGrid;
 
@@ -201,7 +201,7 @@ TEST_CASE("LaneConfiguration: effectiveStepCount is 0 for an empty text grid",
 }
 
 TEST_CASE("LaneConfiguration: makeSourceSelector copies chord-follow fields and the global chord channel",
-          "[M12][REQ-4.2-1]") {
+          "[M12][REQ-SEQ-40201]") {
     LaneParameters params;
     params.inputMode = InputMode::chordFollow;
     params.followIndex = 2;
@@ -215,7 +215,7 @@ TEST_CASE("LaneConfiguration: makeSourceSelector copies chord-follow fields and 
 }
 
 TEST_CASE("LaneConfiguration: makeSourceSelector copies channel-mode fields",
-          "[M12][REQ-4.3-1]") {
+          "[M12][REQ-SEQ-40301]") {
     LaneParameters params;
     params.inputMode = InputMode::channel;
     params.followChannel = 6;
@@ -234,8 +234,8 @@ TEST_CASE("LaneConfiguration: timingSourceRegistry has one entry per TimingSourc
           "textGrid");
 }
 
-TEST_CASE("LaneConfiguration: LaneParameters defaults match sec. 20 (initial state)",
-          "[M12][REQ-20-1][REQ-20-2]") {
+TEST_CASE("LaneConfiguration: LaneParameters defaults match S-SEQ-20 (initial state)",
+          "[M12][REQ-SEQ-200001][REQ-SEQ-200002]") {
     const LaneParameters params;
     CHECK(params.mute == false);
     CHECK(params.latch == false);
@@ -251,7 +251,7 @@ TEST_CASE("LaneConfiguration: LaneParameters defaults match sec. 20 (initial sta
     CHECK(params.velocityMode == VelocityMode::incoming);
 }
 
-TEST_CASE("LaneConfiguration: GlobalParameters defaults match sec. 20", "[M12][REQ-20-2]") {
+TEST_CASE("LaneConfiguration: GlobalParameters defaults match S-SEQ-20", "[M12][REQ-SEQ-200002]") {
     const GlobalParameters params;
     CHECK(params.thru == false);
     CHECK(params.consume == true);

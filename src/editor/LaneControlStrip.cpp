@@ -431,7 +431,7 @@ void LaneControlStrip::layOut(const layout::LaneRowRegions& regions)
     restartMode_.setBounds(row1[5]);
     restartQuantize_.setBounds(row1[6]);
 
-    // Base / Grid sit left of their controls, same width, one below the other (sec. 14).
+    // Base / Grid sit left of their controls, same width, one below the other (S-SEQ-14).
     auto row2Rest = regions.controlRow2;
     timingBase_.setBounds(row2Rest.removeFromLeft(layout::timingSourceButtonWidth));
     row2Rest.removeFromLeft(layout::gap);
@@ -454,7 +454,7 @@ void LaneControlStrip::update(const arpeggiator::LaneParameters& parameters, juc
     followIndex_.setVisible(chordFollow);
     followChannel_.setVisible(!chordFollow);
 
-    // Base-timing controls are disabled while the Timing Source is Text Grid (sec. 14).
+    // Base-timing controls are disabled while the Timing Source is Text Grid (S-SEQ-14).
     const bool baseTimingActive = parameters.timingSource == arpeggiator::TimingSource::baseTiming;
     for (auto* component : std::initializer_list<juce::Component*>{&baseTiming_, &subdivision_, &swing_, &stepCount_}) {
         component->setEnabled(baseTimingActive);

@@ -7,7 +7,7 @@
 #include <numeric>
 #include <vector>
 
-// Central place for all editor geometry (sec. 14). Sizes that are shared with the architecture live in
+// Central place for all editor geometry (S-SEQ-14). Sizes that are shared with the architecture live in
 // sequencing::constants::editor; everything else derives from them, so changing the lane count or the lane row
 // height never needs a change anywhere else.
 namespace phu::plugin::editor::layout {
@@ -22,7 +22,7 @@ inline constexpr int timingSourceButtonWidth = 44;
 inline constexpr int scrollBarThickness = 14;
 inline constexpr int padHeight = 18;
 inline constexpr int minimumBarHeight = 12;
-inline constexpr int footerHeight = 24;       // SupportLink strip below the lane viewport (sec. 14.1)
+inline constexpr int footerHeight = 24;       // SupportLink strip below the lane viewport (S-SEQ-1401)
 inline constexpr int aboutButtonWidth = 60;
 inline constexpr int aboutPanelWidth = 380;
 inline constexpr int aboutPanelHeight = 220;

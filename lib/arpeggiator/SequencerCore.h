@@ -42,7 +42,7 @@ private:
     bool flushPending_ = false;
     std::uint32_t droppedTotal_ = 0;
     // Not part of the architecture.md sketch: playbackStatus() has no other way to report the
-    // transport's playing state once the call that observed it has returned (D-20).
+    // transport's playing state once the call that observed it has returned (D-SEQ-20).
     bool transportPlaying_ = false;
 };
 

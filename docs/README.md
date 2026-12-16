@@ -17,29 +17,29 @@ End-user documentation lives in [USER_GUIDE.md](USER_GUIDE.md) (rendered to `USE
 
 | Section | Document | Description | Size |
 |---------|----------|-------------|------|
-| §1 | [Layers & Dependencies](architecture/01-layers-and-dependencies.md) | Layers, directories, namespaces, targets, dependency graph | ~7.5 KB |
-| §2 | [Units & Data Types](architecture/02-units-and-types.md) | Units, numeric types, core data types | ~2.8 KB |
-| §3 | [Sequencing Modules](architecture/03-sequencing-modules.md) | M01-M11, M18, M25 (lib/sequencing) | ~36 KB |
-| §4 | [Arpeggiator Modules](architecture/04-arpeggiator-modules.md) | M12-M17, M26-M27 (lib/arpeggiator); project-referenced startup (D-70) | |
-| §5 | [Per-Block Flow](architecture/05-per-block-flow.md) | SequencerCore::processBlock flow | ~10.6 KB |
-| §6 | [JUCE Adapter](architecture/06-juce-adapter.md) | M19-M24, adapter part of M26-M27, M28 (src/) | ~39 KB |
+| S-SEQ-1 | [Layers & Dependencies](architecture/01-layers-and-dependencies.md) | Layers, directories, namespaces, targets, dependency graph | ~7.5 KB |
+| S-SEQ-2 | [Units & Data Types](architecture/02-units-and-types.md) | Units, numeric types, core data types | ~2.8 KB |
+| S-SEQ-3 | [Sequencing Modules](architecture/03-sequencing-modules.md) | M01-M11, M18, M25 (lib/sequencing) | ~36 KB |
+| S-SEQ-4 | [Arpeggiator Modules](architecture/04-arpeggiator-modules.md) | M12-M17, M26-M27 (lib/arpeggiator); project-referenced startup (D-SEQ-70) | |
+| S-SEQ-5 | [Per-Block Flow](architecture/05-per-block-flow.md) | SequencerCore::processBlock flow | ~10.6 KB |
+| S-SEQ-6 | [JUCE Adapter](architecture/06-juce-adapter.md) | M19-M24, adapter part of M26-M27, M28 (src/) | ~39 KB |
 
 ### Cross-Cutting Concerns
 
 | Section | Document | Description | Size |
 |---------|----------|-------------|------|
-| §7 | [Threading Model](architecture/07-threading.md) | Threading model (§17) | ~5.3 KB |
-| §8 | [Build Decisions](architecture/08-build-decisions.md) | Build/CMake/CI (§15) — D-38 | ~6.4 KB |
-| §9 | [Issue → Module Map](architecture/09-issue-to-module-map.md) | Issue to module mapping | ~2.7 KB |
+| S-SEQ-7 | [Threading Model](architecture/07-threading.md) | Threading model (S-SEQ-17) | ~5.3 KB |
+| S-SEQ-8 | [Build Decisions](architecture/08-build-decisions.md) | Build/CMake/CI (S-SEQ-15) — D-SEQ-38 | ~6.4 KB |
+| S-SEQ-9 | [Issue → Module Map](architecture/09-issue-to-module-map.md) | Issue to module mapping | ~2.7 KB |
 
 ### Reference
 
 | Section | Document | Description | Size |
 |---------|----------|-------------|------|
-| §10 | [Design Decisions](architecture/10-design-decisions.md) | D-1 through D-70 index | |
-| §11 | [Testing Architecture](architecture/11-testing-architecture.md) | Testing architecture (§18) | ~3.4 KB |
-| §12 | [Spec Ambiguities](architecture/12-spec-ambiguities.md) | A-n ambiguities | ~9.7 KB |
-| §13 | [Installer Design](architecture/13-installers.md) | Planned reusable packaging and release design (spec §25) | |
+| S-SEQ-10 | [Design Decisions](architecture/10-design-decisions.md) | D-SEQ-1 through D-SEQ-70 index | |
+| S-SEQ-11 | [Testing Architecture](architecture/11-testing-architecture.md) | Testing architecture (S-SEQ-18) | ~3.4 KB |
+| S-SEQ-12 | [Spec Ambiguities](architecture/12-spec-ambiguities.md) | A-n ambiguities | ~9.7 KB |
+| S-SEQ-13 | [Installer Design](architecture/13-installers.md) | Planned reusable packaging and release design (spec S-SEQ-25) | |
 | — | [Spec Writing Guardrails](spec-writing-guardrails.md) | Writing-style rules for new/edited spec text | ~8 KB |
 | — | [Design Writing Guardrail](design-writing-guardrail.md) | Risk-based detail, spec-to-design traceability, and implementation alignment | |
 | — | [Guardrails Overview](guardrails.md) | Configured checks, agent guidance, and proposed additions | |
@@ -63,7 +63,7 @@ cat docs/architecture/08-build-decisions.md
 
 ## Backward Compatibility
 
-All section citations (e.g., "§3.1", "§4.3") in other documents remain valid. They refer to the same content, now located in the appropriate sub-document.
+All section citations (e.g., "S-SEQ-301", "S-SEQ-403") in other documents remain valid. They refer to the same content, now located in the appropriate sub-document.
 
 The original `docs/architecture.md` file is maintained as a redirect for backward compatibility.
 

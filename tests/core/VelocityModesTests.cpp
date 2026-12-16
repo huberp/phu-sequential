@@ -5,10 +5,10 @@
 using namespace phu::sequencing;
 using namespace phu::sequencing::constants;
 
-// M09 Velocity modes and strategies (§3.9, §7, #8)
+// M09 Velocity modes and strategies (S-SEQ-1000309, S-SEQ-7, #8)
 
 TEST_CASE("VelocityModes: velocityModeRegistry has exactly velocityModeCount entries",
-          "[M09][REQ-16.4-1]") {
+          "[M09][REQ-SEQ-160401]") {
     CHECK(velocityModeRegistry.size() == velocityModeCount);
 }
 
@@ -22,7 +22,7 @@ TEST_CASE("VelocityModes: registry entries have names, persistence keys, and com
 }
 
 TEST_CASE("VelocityModes: incoming mode at index 0 with correct properties",
-          "[M09][REQ-7.1-1]") {
+          "[M09][REQ-SEQ-70101]") {
     const auto& def = velocityModeRegistry[static_cast<int>(VelocityMode::incoming)];
     CHECK(static_cast<std::string>(def.name) == "Incoming");
     CHECK(static_cast<std::string>(def.persistenceKey) == "incoming");
@@ -32,7 +32,7 @@ TEST_CASE("VelocityModes: incoming mode at index 0 with correct properties",
     CHECK(def.stepValueRange.defaultValue == 0);
 }
 
-TEST_CASE("VelocityModes: byStep mode at index 1 with correct properties", "[M09][REQ-7.1-2]") {
+TEST_CASE("VelocityModes: byStep mode at index 1 with correct properties", "[M09][REQ-SEQ-70102]") {
     const auto& def = velocityModeRegistry[static_cast<int>(VelocityMode::byStep)];
     CHECK(static_cast<std::string>(def.name) == "By Step");
     CHECK(static_cast<std::string>(def.persistenceKey) == "byStep");
@@ -43,7 +43,7 @@ TEST_CASE("VelocityModes: byStep mode at index 1 with correct properties", "[M09
 }
 
 TEST_CASE("VelocityModes: deltaByStep mode at index 2 with correct properties",
-          "[M09][REQ-7.1-3]") {
+          "[M09][REQ-SEQ-70103]") {
     const auto& def = velocityModeRegistry[static_cast<int>(VelocityMode::deltaByStep)];
     CHECK(static_cast<std::string>(def.name) == "Delta by Step");
     CHECK(static_cast<std::string>(def.persistenceKey) == "deltaByStep");
@@ -53,7 +53,7 @@ TEST_CASE("VelocityModes: deltaByStep mode at index 2 with correct properties",
     CHECK(def.stepValueRange.defaultValue == velocity::defaultDeltaValue);
 }
 
-TEST_CASE("VelocityModes: relative mode at index 3 with correct properties", "[M09][REQ-7.1-4]") {
+TEST_CASE("VelocityModes: relative mode at index 3 with correct properties", "[M09][REQ-SEQ-70104]") {
     const auto& def = velocityModeRegistry[static_cast<int>(VelocityMode::relative)];
     CHECK(static_cast<std::string>(def.name) == "Relative");
     CHECK(static_cast<std::string>(def.persistenceKey) == "relative");
@@ -82,12 +82,12 @@ TEST_CASE("VelocityModes: velocityModeDefinition returns correct definition for 
 }
 
 TEST_CASE("VelocityModes: velocityModeDefinition for out-of-range mode returns incoming",
-          "[M09][REQ-17]") {
+          "[M09][S-SEQ-17]") {
     const auto& def = velocityModeDefinition(static_cast<VelocityMode>(255));
     CHECK(static_cast<std::string>(def.name) == "Incoming");
 }
 
-TEST_CASE("VelocityModes: incoming mode ignores step value", "[M09][REQ-7.1-1]") {
+TEST_CASE("VelocityModes: incoming mode ignores step value", "[M09][REQ-SEQ-70101]") {
     const auto& def = velocityModeRegistry[static_cast<int>(VelocityMode::incoming)];
     const int result = def.compute(0, 90);
     CHECK(result == 90);
@@ -96,20 +96,20 @@ TEST_CASE("VelocityModes: incoming mode ignores step value", "[M09][REQ-7.1-1]")
     CHECK(result2 == 90);
 }
 
-TEST_CASE("VelocityModes: byStep mode returns step value as is", "[M09][REQ-7.1-2]") {
+TEST_CASE("VelocityModes: byStep mode returns step value as is", "[M09][REQ-SEQ-70102]") {
     const auto& def = velocityModeRegistry[static_cast<int>(VelocityMode::byStep)];
     const int result = def.compute(100, 20);
     CHECK(result == 100);
 }
 
-TEST_CASE("VelocityModes: delta mode adds step value to input velocity", "[M09][REQ-7.1-3]") {
+TEST_CASE("VelocityModes: delta mode adds step value to input velocity", "[M09][REQ-SEQ-70103]") {
     const auto& def = velocityModeRegistry[static_cast<int>(VelocityMode::deltaByStep)];
     const int result = def.compute(-30, 100);
     CHECK(result == 70);
 }
 
 TEST_CASE("VelocityModes: relative mode multiplies input by percentage with rounding",
-          "[M09][REQ-7.1-4]") {
+          "[M09][REQ-SEQ-70104]") {
     const auto& def = velocityModeRegistry[static_cast<int>(VelocityMode::relative)];
     // (100 * 150 + 50) / 100 = 150.5 -> 150
     const int result150 = def.compute(150, 100);
@@ -160,27 +160,27 @@ TEST_CASE("VelocityModes: clampStepValue for out-of-range mode uses incoming ran
 }
 
 TEST_CASE("VelocityModes: computeOutputVelocity for incoming mode returns input clamped",
-          "[M09][REQ-7.1-1]") {
+          "[M09][REQ-SEQ-70101]") {
     const auto result = computeOutputVelocity(VelocityMode::incoming, 0, 90);
     REQUIRE(result.has_value());
     CHECK(result.value() == 90);
 }
 
 TEST_CASE("VelocityModes: computeOutputVelocity for byStep returns step value clamped",
-          "[M09][REQ-7.1-2]") {
+          "[M09][REQ-SEQ-70102]") {
     const auto result = computeOutputVelocity(VelocityMode::byStep, 100, 20);
     REQUIRE(result.has_value());
     CHECK(result.value() == 100);
 }
 
-TEST_CASE("VelocityModes: computeOutputVelocity for delta adds and clamps", "[M09][REQ-7.1-3]") {
+TEST_CASE("VelocityModes: computeOutputVelocity for delta adds and clamps", "[M09][REQ-SEQ-70103]") {
     const auto result = computeOutputVelocity(VelocityMode::deltaByStep, -30, 100);
     REQUIRE(result.has_value());
     CHECK(result.value() == 70);
 }
 
 TEST_CASE("VelocityModes: computeOutputVelocity for relative multiplies and clamps",
-          "[M09][REQ-7.1-4]") {
+          "[M09][REQ-SEQ-70104]") {
     const auto result150 = computeOutputVelocity(VelocityMode::relative, 150, 100);
     REQUIRE(result150.has_value());
     CHECK(result150.value() == 127);  // Clamp to 127
@@ -190,19 +190,19 @@ TEST_CASE("VelocityModes: computeOutputVelocity for relative multiplies and clam
     CHECK(result50.value() == 50);
 }
 
-TEST_CASE("VelocityModes: computeOutputVelocity clamps high to 127", "[M09][REQ-7.2-1]") {
+TEST_CASE("VelocityModes: computeOutputVelocity clamps high to 127", "[M09][REQ-SEQ-70201]") {
     const auto result = computeOutputVelocity(VelocityMode::deltaByStep, 50, 120);
     REQUIRE(result.has_value());
     CHECK(result.value() == 127);
 }
 
-TEST_CASE("VelocityModes: computeOutputVelocity clamps low to 0 and is not sent", "[M09][REQ-7.2-2]") {
+TEST_CASE("VelocityModes: computeOutputVelocity clamps low to 0 and is not sent", "[M09][REQ-SEQ-70202]") {
     const auto result = computeOutputVelocity(VelocityMode::deltaByStep, -50, 20);
     CHECK_FALSE(result.has_value());
 }
 
 TEST_CASE("VelocityModes: computeOutputVelocity returns nullopt for zero velocity",
-          "[M09][REQ-7.2-3]") {
+          "[M09][REQ-SEQ-70203]") {
     // byStep 0
     const auto result1 = computeOutputVelocity(VelocityMode::byStep, 0, 100);
     CHECK(result1.has_value() == false);
@@ -216,32 +216,32 @@ TEST_CASE("VelocityModes: computeOutputVelocity returns nullopt for zero velocit
     CHECK(result3.has_value() == false);
 }
 
-TEST_CASE("VelocityModes: byStep with input 20 and step 100 gives 100", "[M09][REQ-7.1-2]") {
+TEST_CASE("VelocityModes: byStep with input 20 and step 100 gives 100", "[M09][REQ-SEQ-70102]") {
     const auto result = computeOutputVelocity(VelocityMode::byStep, 100, 20);
     REQUIRE(result.has_value());
     CHECK(result.value() == 100);
 }
 
-TEST_CASE("VelocityModes: delta with input 100 and delta -30 gives 70", "[M09][REQ-7.1-3]") {
+TEST_CASE("VelocityModes: delta with input 100 and delta -30 gives 70", "[M09][REQ-SEQ-70103]") {
     const auto result = computeOutputVelocity(VelocityMode::deltaByStep, -30, 100);
     REQUIRE(result.has_value());
     CHECK(result.value() == 70);
 }
 
-TEST_CASE("VelocityModes: relative with input 100 and 150% clamped to 127", "[M09][REQ-7.1-4]") {
+TEST_CASE("VelocityModes: relative with input 100 and 150% clamped to 127", "[M09][REQ-SEQ-70104]") {
     const auto result = computeOutputVelocity(VelocityMode::relative, 150, 100);
     REQUIRE(result.has_value());
     CHECK(result.value() == 127);
 }
 
-TEST_CASE("VelocityModes: relative with input 100 and 50% gives 50", "[M09][REQ-7.1-4]") {
+TEST_CASE("VelocityModes: relative with input 100 and 50% gives 50", "[M09][REQ-SEQ-70104]") {
     const auto result = computeOutputVelocity(VelocityMode::relative, 50, 100);
     REQUIRE(result.has_value());
     CHECK(result.value() == 50);
 }
 
 TEST_CASE("VelocityModes: custom strategy via function pointer in locally built definition",
-          "[M09][REQ-16.4-1]") {
+          "[M09][REQ-SEQ-160401]") {
     // Demonstrate that a strategy can be composed at runtime without modifying registry
     static constexpr auto customCompute = [](int stepValue, int inputVelocity) noexcept -> int {
         // Custom formula: always return 99
@@ -323,7 +323,7 @@ TEST_CASE("VelocityModes: relative rounding with various inputs", "[M09]") {
 }
 
 TEST_CASE("VelocityModes: computeOutputVelocity edge case: 1 as minimum non-zero",
-          "[M09][REQ-7.2-3]") {
+          "[M09][REQ-SEQ-70203]") {
     // Incoming with velocity 1
     const auto result = computeOutputVelocity(VelocityMode::incoming, 0, 1);
     REQUIRE(result.has_value());

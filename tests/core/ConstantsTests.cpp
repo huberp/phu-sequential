@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "sequencing/Constants.h"
 
-// M01 Constants (§3.1, §16.3, §20).
+// M01 Constants (S-SEQ-301, S-SEQ-1603, S-SEQ-20).
 using namespace phu::sequencing::constants;
 
 TEST_CASE("Constants: MIDI values are the spec-mandated limits", "[M01][constants][midi]") {
@@ -24,7 +24,7 @@ TEST_CASE("Constants: velocity limits are defined in exactly one place", "[M01][
     CHECK(velocity::percentDivisor == 100);
 }
 
-TEST_CASE("Constants: lane and step limits match sec. 4, sec. 5.4, sec. 9.4", "[M01][constants][lanes]") {
+TEST_CASE("Constants: lane and step limits match S-SEQ-4, S-SEQ-504, S-SEQ-904", "[M01][constants][lanes]") {
     CHECK(lanes::laneCount == 8);
     CHECK(lanes::minimumStepCount == 1);
     CHECK(lanes::maximumStepCount == 64);
@@ -41,7 +41,7 @@ TEST_CASE("Constants: lane and step limits match sec. 4, sec. 5.4, sec. 9.4", "[
     CHECK(lanes::maximumVoicesPerLane == 32);
 }
 
-TEST_CASE("Constants: timing list and modifier factors (sec. 5.1, sec. 16.2)", "[M01][constants][timing]") {
+TEST_CASE("Constants: timing list and modifier factors (S-SEQ-501, S-SEQ-1602)", "[M01][constants][timing]") {
     CHECK(timing::baseTimingDenominators == std::array<int, 6>{32, 16, 8, 4, 2, 1});
     CHECK(timing::tripletFactor.numerator == 2);
     CHECK(timing::tripletFactor.denominator == 3);
@@ -54,7 +54,7 @@ TEST_CASE("Constants: timing list and modifier factors (sec. 5.1, sec. 16.2)", "
     CHECK(timing::textGridMaximumEntries == 64);
 }
 
-TEST_CASE("Constants: lane color palette has 8 distinct colors in lane order (sec. 14, sec. 16.3, sec. 20)",
+TEST_CASE("Constants: lane color palette has 8 distinct colors in lane order (S-SEQ-14, S-SEQ-1603, S-SEQ-20)",
           "[M01][constants][colors]") {
     CHECK(colors::defaultLanePalette.size() == lanes::laneCount);
     for (std::size_t i = 0; i < colors::defaultLanePalette.size(); ++i) {
@@ -64,7 +64,7 @@ TEST_CASE("Constants: lane color palette has 8 distinct colors in lane order (se
     }
 }
 
-TEST_CASE("Constants: minimum step display width is a named constant (sec. 14, sec. 16.3)",
+TEST_CASE("Constants: minimum step display width is a named constant (S-SEQ-14, S-SEQ-1603)",
           "[M01][constants][editor]") {
     CHECK(editor::minimumStepDisplayWidth > 0);
 }

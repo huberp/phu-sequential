@@ -6,7 +6,7 @@
 #include <array>
 #include <span>
 
-// Pure geometry for §14 (common time scale), testable without JUCE.
+// Pure geometry for S-SEQ-14 (common time scale), testable without JUCE.
 namespace phu::arpeggiator {
 
 struct LaneDisplayGeometry {
@@ -24,7 +24,7 @@ struct DisplayScale {
 };
 
 // pixelsPerBeat = availableWidth / longestLoopBeats, then raised to minimumStepDisplayWidth / shortestStepBeats
-// if any step would be narrower than constants::editor::minimumStepDisplayWidth (§14). Swing ignored (§14).
+// if any step would be narrower than constants::editor::minimumStepDisplayWidth (S-SEQ-14). Swing ignored (S-SEQ-14).
 // All lanes empty -> pixelsPerBeat 0, all widths 0.
 [[nodiscard]] DisplayScale computeDisplayScale(
     std::span<const sequencing::GridLayout, sequencing::constants::lanes::laneCount> layouts,

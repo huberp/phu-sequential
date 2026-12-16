@@ -1,8 +1,8 @@
 # phu-sequential — Architecture — 08-build-decisions.md
 
-## 8. Build decisions (§15) — D-38
+## S-SEQ-1000008: Build decisions (S-SEQ-15) — D-SEQ-38
 
-### 8.1 Versions (verified against upstream tags)
+### S-SEQ-1000801: Versions (verified against upstream tags)
 
 | Item | Decision |
 |---|---|
@@ -11,10 +11,10 @@
 | Catch2 | `v3.16.1` (latest release tag at writing; requires CMake ≥ 3.16), `Catch2::Catch2WithMain`, `catch_discover_tests` |
 | C++ | C++20 (`CMAKE_CXX_STANDARD 20`, `CMAKE_CXX_STANDARD_REQUIRED ON`, `CMAKE_CXX_EXTENSIONS OFF`); uses `std::span`, defaulted `operator==` |
 | Compilers / CI | MSVC (VS 2026, `windows-latest`), GCC (`ubuntu-latest`, x64) + `ubuntu-24.04-arm`, AppleClang (`macos-latest` arm64, `macos-15-intel` x64); macOS deployment target 11.0 |
-| Formats | VST3 everywhere (§2); AU (`AU_MAIN_TYPE kAudioUnitType_MIDIProcessor`) additionally on macOS as an optional extra (D-39); Standalone not built |
+| Formats | VST3 everywhere (S-SEQ-2); AU (`AU_MAIN_TYPE kAudioUnitType_MIDIProcessor`) additionally on macOS as an optional extra (D-SEQ-39); Standalone not built |
 | phu-audio-lib | not used (no audio processing path) |
 
-### 8.2 CMake structure (mirrors huberp/phu-bark-fft-compressor)
+### S-SEQ-1000802: CMake structure (mirrors huberp/phu-bark-fft-compressor)
 
 ```cmake
 # CMakeLists.txt (root)
@@ -40,7 +40,7 @@ endif()
 
 ```cmake
 # lib/CMakeLists.txt
-add_library(SequentialCoreLib STATIC)            # D-2
+add_library(SequentialCoreLib STATIC)            # D-SEQ-2
 target_sources(SequentialCoreLib PRIVATE sequencing/StepTiming.cpp …)   # each issue adds its units
 target_include_directories(SequentialCoreLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(SequentialCoreLib PUBLIC cxx_std_20)
@@ -55,7 +55,7 @@ juce_add_plugin(phu-sequential
   PLUGIN_MANUFACTURER_CODE Phub  PLUGIN_CODE Pseq
   IS_SYNTH FALSE  IS_MIDI_EFFECT TRUE  NEEDS_MIDI_INPUT TRUE  NEEDS_MIDI_OUTPUT TRUE
   EDITOR_WANTS_KEYBOARD_FOCUS TRUE                # text-grid field
-  VST3_CATEGORIES "Fx" "Tools"                    # D-39: VST3 has no MIDI-effect category
+  VST3_CATEGORIES "Fx" "Tools"                    # D-SEQ-39: VST3 has no MIDI-effect category
   AU_MAIN_TYPE kAudioUnitType_MIDIProcessor
   COPY_PLUGIN_AFTER_BUILD FALSE
   FORMATS ${PHU_PLUGIN_FORMATS})
@@ -78,7 +78,7 @@ endif()
 ```cmake
 # tests/CMakeLists.txt
 add_executable(SequentialCoreTests support/AllocationGuard.cpp support/ScenarioRunner.cpp core/…Tests.cpp)
-target_link_libraries(SequentialCoreTests PRIVATE SequentialCoreLib Catch2::Catch2WithMain)   # no JUCE (§18)
+target_link_libraries(SequentialCoreTests PRIVATE SequentialCoreLib Catch2::Catch2WithMain)   # no JUCE (S-SEQ-18)
 catch_discover_tests(SequentialCoreTests)
 # Adapter tests: compile the JUCE-dependent units under test directly (no plugin wrapper)
 juce_add_console_app(SequentialAdapterTests)
@@ -98,12 +98,12 @@ catch_discover_tests(SequentialAdapterTests)
 
 `cmake/PhuDependencies.cmake` keeps the template's `_phu_fetch_dependency(NAME GIT_REPOSITORY GIT_TAG)` macro (FetchContent, `GIT_SHALLOW TRUE`, `SOURCE_DIR ${PROJECT_SOURCE_DIR}/<name>` git-ignored) and adds `phu_fetch_catch2(TAG …)` (`https://github.com/catchorg/Catch2.git`, then `list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)` + `include(Catch)`).
 
-### 8.3 Presets and CI
+### S-SEQ-1000803: Presets and CI
 
 - `CMakePresets.json` v5, hidden mixins `os-<platform>-<arch>`, `build-<debug|release>`, `formats-<vst3|vst3-au>`; visible configure presets `<os>-<arch>-<formats>-<config>` (e.g. `linux-x64-vst3-release`, `macos-arm64-release`, `windows-x64-vst3-debug`) and matching `-build` presets (no test presets; CI runs `ctest --test-dir build/<preset>`). Generators: Windows "Visual Studio 18 2026", macOS Xcode, Linux Unix Makefiles.
 - PCHs are generated from templates by `cmake/PhuPrecompiledHeaders.cmake` and applied privately: JUCE to the plugin, optional screenshot tool, and adapter tests; Catch2 to core tests. Adapter tests use JUCE only, targeting the larger shared header set; JUCE module implementation sources are excluded from PCH.
 - Windows and macOS build presets select the named Xcode configuration explicitly; CI runs Release tests and validates and packages only Release bundles.
-- Workflows: `build.yml` → reusable `build-windows-vst3.yml`, `build-linux.yml`, `build-macos.yml`; each resolves a `PRESET` name, then configures (`cmake --preset`), builds (`cmake --build --preset <preset>-build`) and runs `ctest --output-on-failure`; pluginval (latest release zip, `--strictness-level 10`) on Windows and macOS (§15 test in CI); Linux runs unit tests only (plus pluginval optional). Artifacts: VST3 bundles (and AU on macOS).
+- Workflows: `build.yml` → reusable `build-windows-vst3.yml`, `build-linux.yml`, `build-macos.yml`; each resolves a `PRESET` name, then configures (`cmake --preset`), builds (`cmake --build --preset <preset>-build`) and runs `ctest --output-on-failure`; pluginval (latest release zip, `--strictness-level 10`) on Windows and macOS (S-SEQ-15 test in CI); Linux runs unit tests only (plus pluginval optional). Artifacts: VST3 bundles (and AU on macOS).
 - Release: `release.yml` (tag `v*` or manual dispatch) calls the same reusable workflows with `ref-name` set (zips `phu-sequential-<os>-<arch>-<version>.zip`), renders the end-user guide `docs/USER_GUIDE.md` (not the developer `README.md`) to `USER_GUIDE.pdf` via `generate-pdf.yml`, adds the PDF to every zip and publishes the GitHub Release.
 
 ---

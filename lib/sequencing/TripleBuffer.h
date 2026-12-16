@@ -7,7 +7,7 @@
 
 namespace phu::sequencing {
 
-// Wait-free single-producer/single-consumer "latest value" hand-off (sec. 17, arch. 3.12).
+// Wait-free single-producer/single-consumer "latest value" hand-off (S-SEQ-17, arch. 3.12).
 // The producer fills the back slot and publishes it as the middle slot; the consumer swaps the
 // middle slot into the front slot when it is fresh. All operations are [RT].
 template <typename T>

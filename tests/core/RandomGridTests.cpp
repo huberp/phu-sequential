@@ -9,7 +9,7 @@
 #include "sequencing/NoteValues.h"
 #include "sequencing/RandomGrid.h"
 
-// M05 random grid generator (§24.2.2, REQ-24-12..15, REQ-24-17; D-66).
+// M05 random grid generator (S-SEQ-240202, REQ-SEQ-240012..REQ-SEQ-240015, REQ-SEQ-240017; D-SEQ-66).
 using namespace phu::sequencing;
 
 namespace {
@@ -49,7 +49,7 @@ constexpr TickCount whole = constants::timing::ticksPerWholeNote;
 
 }  // namespace
 
-TEST_CASE("RandomGrid: exact entry count and exact total length for all targets and counts", "[M05][REQ-24-12]") {
+TEST_CASE("RandomGrid: exact entry count and exact total length for all targets and counts", "[M05][REQ-SEQ-240012]") {
     const std::array<TickCount, 5> targets{whole * 4, whole * 2, whole, whole / 2 * 3, whole / 64 * 2 / 3};
     for (const auto target : targets) {
         for (const int count : {1, 2, 5, 12, 33, 64}) {
@@ -68,14 +68,14 @@ TEST_CASE("RandomGrid: exact entry count and exact total length for all targets 
     }
 }
 
-TEST_CASE("RandomGrid: twelve entries fill 1/1 with mixed straight, triplet and dotted values", "[M05][REQ-24-12]") {
+TEST_CASE("RandomGrid: twelve entries fill 1/1 with mixed straight, triplet and dotted values", "[M05][REQ-SEQ-240012]") {
     const auto grid = generateRandomGrid(allValues(whole, 12, 42));
     REQUIRE(grid.has_value());
     CHECK(grid->entryCount == 12);
     CHECK(sumTicks(*grid) == whole);
 }
 
-TEST_CASE("RandomGrid: only allowed values appear and repeats are allowed", "[M05][REQ-24-14]") {
+TEST_CASE("RandomGrid: only allowed values appear and repeats are allowed", "[M05][REQ-SEQ-240014]") {
     const auto single = withAllowed(whole, 4, 1, {{4, Subdivision::straight}});
     const auto grid = generateRandomGrid(single);
     REQUIRE(grid.has_value());
@@ -97,7 +97,7 @@ TEST_CASE("RandomGrid: only allowed values appear and repeats are allowed", "[M0
     }
 }
 
-TEST_CASE("RandomGrid: same parameters and seed give the same grid, different seeds differ", "[M05][REQ-24-15]") {
+TEST_CASE("RandomGrid: same parameters and seed give the same grid, different seeds differ", "[M05][REQ-SEQ-240015]") {
     const auto a = generateRandomGrid(allValues(whole, 12, 5));
     const auto b = generateRandomGrid(allValues(whole, 12, 5));
     REQUIRE(a.has_value());
@@ -110,7 +110,7 @@ TEST_CASE("RandomGrid: same parameters and seed give the same grid, different se
     CHECK(anyDifferent);
 }
 
-TEST_CASE("RandomGrid: every valid grid is equally likely", "[M05][REQ-24-15]") {
+TEST_CASE("RandomGrid: every valid grid is equally likely", "[M05][REQ-SEQ-240015]") {
     // 3 entries of 1/4, 1/8 and 1/16 summing to 1/2: exactly the three orders of (1/4, 1/8, 1/8).
     auto parameters = withAllowed(whole / 2, 3, 0, {{4, Subdivision::straight}, {8, Subdivision::straight}, {16, Subdivision::straight}});
     std::map<std::string, int> frequency;
@@ -127,7 +127,7 @@ TEST_CASE("RandomGrid: every valid grid is equally likely", "[M05][REQ-24-15]") 
     }
 }
 
-TEST_CASE("RandomGrid: unsolvable requests report the reason and generate nothing", "[M05][REQ-24-17]") {
+TEST_CASE("RandomGrid: unsolvable requests report the reason and generate nothing", "[M05][REQ-SEQ-240017]") {
     CHECK(checkRandomGrid(allValues(whole, 0, 1)) == RandomGridFailure::entryCountOutOfRange);
     CHECK(checkRandomGrid(allValues(whole, 65, 1)) == RandomGridFailure::entryCountOutOfRange);
 
@@ -146,7 +146,7 @@ TEST_CASE("RandomGrid: unsolvable requests report the reason and generate nothin
     CHECK(checkRandomGrid(withAllowed(0, 3, 1, {{4, Subdivision::straight}})) == RandomGridFailure::lengthNotReachable);
 }
 
-TEST_CASE("RandomGrid: largest request (4/1, 64 entries, all values) is generated", "[M05][REQ-24-12]") {
+TEST_CASE("RandomGrid: largest request (4/1, 64 entries, all values) is generated", "[M05][REQ-SEQ-240012]") {
     const auto grid = generateRandomGrid(allValues(whole * 4, 64, 99));
     REQUIRE(grid.has_value());
     CHECK(grid->entryCount == 64);

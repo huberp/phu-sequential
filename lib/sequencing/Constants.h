@@ -36,7 +36,7 @@ namespace lanes {
 inline constexpr int laneCount               = 8;
 inline constexpr int minimumStepCount        = 1;
 inline constexpr int maximumStepCount        = 64;
-inline constexpr int maximumNameLength       = 24;  // sec. 4.8
+inline constexpr int maximumNameLength       = 24;  // S-SEQ-408
 inline constexpr int defaultStepCount        = 16;
 inline constexpr int minimumFollowIndex      = 0;
 inline constexpr int maximumFollowIndex      = 15;
@@ -117,7 +117,7 @@ inline constexpr int statusRefreshHz         = 30;
 } // namespace editor
 
 namespace donation {
-// DonationUrl (sec. 14.1, REQ-14-22). Also read by packaging/CMakeLists.txt for the installer (REQ-25-1).
+// DonationUrl (S-SEQ-1401, REQ-SEQ-140022). Also read by packaging/CMakeLists.txt for the installer (REQ-SEQ-250001).
 inline constexpr std::string_view url = "https://ko-fi.com/phuplugins";
 } // namespace donation
 
@@ -125,7 +125,7 @@ namespace state {
 inline constexpr int currentFormatVersion = 1;
 } // namespace state
 
-inline constexpr std::size_t defaultUndoDepth = 100;  // sec. 23.7
+inline constexpr std::size_t defaultUndoDepth = 100;  // S-SEQ-2307
 
 } // namespace phu::sequencing::constants
 

@@ -6,7 +6,7 @@
 
 namespace phu::plugin::editor {
 
-// Passive "Support development" link shown in the editor footer (sec. 14.1, REQ-14-23, REQ-14-24). [MT]
+// Passive "Support development" link shown in the editor footer (S-SEQ-1401, REQ-SEQ-140023, REQ-SEQ-140024). [MT]
 class SupportLink final : public juce::HyperlinkButton {
 public:
     explicit SupportLink(std::function<void()> openDonation)

@@ -10,8 +10,8 @@
 
 namespace phu::plugin {
 
-// Owner of all non-parameter state on the non-audio side (sec. 12) and the single producer of
-// PatternSnapshot for the audio thread (D-32). Every mutation is serialized by an internal mutex
+// Owner of all non-parameter state on the non-audio side (S-SEQ-12) and the single producer of
+// PatternSnapshot for the audio thread (D-SEQ-32). Every mutation is serialized by an internal mutex
 // that the audio thread never touches and publishes a new snapshot. [MT]
 class PatternStore : public juce::ChangeBroadcaster {
 public:
@@ -21,7 +21,7 @@ public:
     void setStepValue(int lane, int step, sequencing::VelocityMode, int value);
     sequencing::TextGridParseResult setTextGridText(int lane, std::string text);
     void setLaneColor(int lane, arpeggiator::LaneColor);
-    // Display order (sec. 4.8): editor-only state, no snapshot is published.
+    // Display order (S-SEQ-408): editor-only state, no snapshot is published.
     void setLaneOrder(const arpeggiator::LaneOrder&);
 
     // State/preset load: replaces all lane content at once. The published revision stays monotonic

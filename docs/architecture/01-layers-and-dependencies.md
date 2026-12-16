@@ -1,8 +1,8 @@
 # phu-sequential — Architecture — 01-layers-and-dependencies.md
 
-## 1. Layers, directories, namespaces, targets
+## S-SEQ-1000001: Layers, directories, namespaces, targets
 
-### 1.1 Layers (§16.1, §16.5, §19) — D-1
+### S-SEQ-1000101: Layers (S-SEQ-1601, S-SEQ-1605, S-SEQ-19) — D-SEQ-1
 
 | Layer | Directory | Namespace | JUCE? | Content |
 |---|---|---|---|---|
@@ -16,11 +16,11 @@ Dependency rules (enforced by review, and by CMake: `SequentialCoreLib` does not
 - `sequencing` depends on nothing but the C++20 standard library.
 - `arpeggiator` depends on `sequencing` only.
 - `plugin` depends on `arpeggiator`, `sequencing`, JUCE.
-- Nothing in `lib/` includes a JUCE header, throws on an [RT] path, uses globals/singletons with mutable state, reads clocks, or uses randomness (§18). The spec contains no random behavior; if any is ever added, it takes an injected, seeded generator.
+- Nothing in `lib/` includes a JUCE header, throws on an [RT] path, uses globals/singletons with mutable state, reads clocks, or uses randomness (S-SEQ-18). The spec contains no random behavior; if any is ever added, it takes an injected, seeded generator.
 
-D-2: `SequentialCoreLib` is a **STATIC** library with `.h/.cpp` pairs (one unit per file, §19), deviating from the template's header-only INTERFACE library because the core is larger and compile times matter. Pure data/constexpr units may be header-only.
+D-SEQ-2: `SequentialCoreLib` is a **STATIC** library with `.h/.cpp` pairs (one unit per file, S-SEQ-19), deviating from the template's header-only INTERFACE library because the core is larger and compile times matter. Pure data/constexpr units may be header-only.
 
-### 1.2 Directory layout
+### S-SEQ-1000102: Directory layout
 
 ```
 CMakeLists.txt                      # root (#4)
@@ -100,7 +100,7 @@ docs/architecture.md, docs/test-matrix.md (#3), docs/ui/*
 
 Include style (template convention): include directory is `lib/`, so `#include "sequencing/StepTiming.h"`, `#include "arpeggiator/LaneEngine.h"`. `src/` files include `"PluginProcessor.h"` relative to `src/`.
 
-### 1.3 Module dependency graph
+### S-SEQ-1000103: Module dependency graph
 
 ```mermaid
 graph TD

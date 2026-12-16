@@ -140,7 +140,7 @@ int laneValue(const arpeggiator::LaneParameters& lane, LaneParameter p) {
     return parameter_table::descriptor(p).get(lane);
 }
 
-// Toggles and integers are written as numbers, choices as their stable persistence key (sec. 20).
+// Toggles and integers are written as numbers, choices as their stable persistence key (S-SEQ-20).
 juce::String laneAttribute(const arpeggiator::LaneParameters& lane, LaneParameter p) {
     const auto& row = parameter_table::descriptor(p);
     const int value = row.get(lane);
@@ -171,7 +171,7 @@ void setParameter(juce::AudioProcessorValueTreeState& apvts, const juce::String&
     }
 }
 
-// A missing, malformed or unknown (including reserved) value reads as the default (sec. 20, D-68).
+// A missing, malformed or unknown (including reserved) value reads as the default (S-SEQ-20, D-SEQ-68).
 arpeggiator::LaneParameters readLaneParameters(const juce::ValueTree& tree, Reader& reader) {
     const arpeggiator::LaneParameters defaults{};
     arpeggiator::LaneParameters lane;
@@ -230,7 +230,7 @@ void readSteps(const juce::ValueTree& stepsTree, sequencing::StepPattern& steps,
     }
 }
 
-// Reads one Lane tree; missing or invalid fields fall back to the lane's sec. 20 defaults.
+// Reads one Lane tree; missing or invalid fields fall back to the lane's S-SEQ-20 defaults.
 arpeggiator::LaneState readLane(const juce::ValueTree& lane, int laneIndex, Reader& reader) {
     auto state = arpeggiator::defaultLaneState(laneIndex);
     state.configuration = readLaneParameters(lane, reader);
@@ -403,7 +403,7 @@ LoadResult fromValueTree(const juce::ValueTree& input, std::span<const Migration
         if (valid && parsedOrder.isValid()) {
             data.document.setLaneOrder(parsedOrder);
         } else {
-            reader.clamped = true;  // invalid permutation: ascending order (sec. 13)
+            reader.clamped = true;  // invalid permutation: ascending order (S-SEQ-13)
         }
     }
 

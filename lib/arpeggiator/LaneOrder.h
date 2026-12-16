@@ -7,7 +7,7 @@
 
 namespace phu::arpeggiator {
 
-// Lane display order (sec. 4.8, D-65): lane indices (0-based) by display position. Global plugin state, not part
+// Lane display order (S-SEQ-408, D-SEQ-65): lane indices (0-based) by display position. Global plugin state, not part
 // of any LaneState; the audio thread never reads it. Pure value type.
 struct LaneOrder {
     std::array<int, sequencing::constants::lanes::laneCount> positions = identityPositions();
@@ -22,7 +22,7 @@ struct LaneOrder {
 
     // True when positions is a permutation of 0..laneCount-1.
     [[nodiscard]] bool isValid() const noexcept;
-    // This order when valid, otherwise the ascending order (sec. 13).
+    // This order when valid, otherwise the ascending order (S-SEQ-13).
     [[nodiscard]] LaneOrder sanitized() const noexcept;
     [[nodiscard]] int laneAt(int position) const noexcept { return positions[static_cast<std::size_t>(position)]; }
     // Display position of a lane; laneCount when the lane is not present.
@@ -33,7 +33,7 @@ struct LaneOrder {
     friend bool operator==(const LaneOrder&, const LaneOrder&) noexcept = default;
 };
 
-// Implemented by the adapter (D-65); keeps MoveLaneCommand JUCE-free. [MT]
+// Implemented by the adapter (D-SEQ-65); keeps MoveLaneCommand JUCE-free. [MT]
 class LaneOrderAccess {
 public:
     virtual ~LaneOrderAccess() = default;
@@ -41,7 +41,7 @@ public:
     virtual void set(const LaneOrder&) = 0;
 };
 
-// Undoable move of a lane to another display position (sec. 24.2.6). Not a LaneCommand: no LaneState changes.
+// Undoable move of a lane to another display position (S-SEQ-240206). Not a LaneCommand: no LaneState changes.
 class MoveLaneCommand final : public sequencing::Command {
 public:
     MoveLaneCommand(LaneOrderAccess& access, int fromPosition, int toPosition) noexcept

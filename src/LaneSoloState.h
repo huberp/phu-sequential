@@ -7,7 +7,7 @@
 
 namespace phu::plugin {
 
-// Holds the transient, per-instance solo set described in spec sec. 4.7.
+// Holds the transient, per-instance solo set described in spec S-SEQ-407.
 class LaneSoloState final {
 public:
     using Mask = std::uint32_t;

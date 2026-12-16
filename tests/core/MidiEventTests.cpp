@@ -3,10 +3,10 @@
 
 using namespace phu::sequencing;
 
-// M06 MIDI events (§3.6, #7)
+// M06 MIDI events (S-SEQ-1000306, #7)
 
 TEST_CASE("MidiEvent::makeNoteOn creates a Note-On event with given pitch and velocity",
-          "[M06][REQ-3.1-1][REQ-3.1-3]") {
+          "[M06][REQ-SEQ-30101][REQ-SEQ-30103]") {
     const auto noteOn = makeNoteOn(100, 3, 60, 64);
     CHECK(noteOn.sampleOffset == 100);
     CHECK(noteOn.kind == MidiEventKind::noteOn);
@@ -15,7 +15,7 @@ TEST_CASE("MidiEvent::makeNoteOn creates a Note-On event with given pitch and ve
     CHECK(noteOn.data2 == 64);
 }
 
-TEST_CASE("MidiEvent::makeNoteOff creates a Note-Off event with velocity 0", "[M06][REQ-3.1-1]") {
+TEST_CASE("MidiEvent::makeNoteOff creates a Note-Off event with velocity 0", "[M06][REQ-SEQ-30101]") {
     const auto noteOff = makeNoteOff(200, 5, 67);
     CHECK(noteOff.sampleOffset == 200);
     CHECK(noteOff.kind == MidiEventKind::noteOff);
@@ -24,7 +24,7 @@ TEST_CASE("MidiEvent::makeNoteOff creates a Note-Off event with velocity 0", "[M
     CHECK(noteOff.data2 == 0);
 }
 
-TEST_CASE("MidiEvent::normalizeNoteEvent converts Note-On velocity 0 to Note-Off", "[M06][REQ-3.1-2]") {
+TEST_CASE("MidiEvent::normalizeNoteEvent converts Note-On velocity 0 to Note-Off", "[M06][REQ-SEQ-30102]") {
     const auto noteOnVel0 = makeNoteOn(50, 1, 60, 0);
     const auto normalized = normalizeNoteEvent(noteOnVel0);
     CHECK(normalized.kind == MidiEventKind::noteOff);
@@ -48,17 +48,17 @@ TEST_CASE("MidiEvent::normalizeNoteEvent leaves other events unchanged", "[M06]"
     CHECK(normalizedVel == noteOnVel);
 }
 
-TEST_CASE("MidiEvent::isNoteRelease returns true for Note-Off", "[M06][REQ-3.1-2]") {
+TEST_CASE("MidiEvent::isNoteRelease returns true for Note-Off", "[M06][REQ-SEQ-30102]") {
     const auto noteOff = makeNoteOff(100, 1, 60);
     CHECK(noteOff.isNoteRelease() == true);
 }
 
-TEST_CASE("MidiEvent::isNoteRelease returns true for Note-On with velocity 0", "[M06][REQ-3.1-2]") {
+TEST_CASE("MidiEvent::isNoteRelease returns true for Note-On with velocity 0", "[M06][REQ-SEQ-30102]") {
     const auto noteOnVel0 = makeNoteOn(100, 1, 60, 0);
     CHECK(noteOnVel0.isNoteRelease() == true);
 }
 
-TEST_CASE("MidiEvent::isNoteRelease returns false for Note-On with velocity > 0", "[M06][REQ-3.1-1]") {
+TEST_CASE("MidiEvent::isNoteRelease returns false for Note-On with velocity > 0", "[M06][REQ-SEQ-30101]") {
     const auto noteOn = makeNoteOn(100, 1, 60, 64);
     CHECK(noteOn.isNoteRelease() == false);
 
@@ -68,7 +68,7 @@ TEST_CASE("MidiEvent::isNoteRelease returns false for Note-On with velocity > 0"
 }
 
 TEST_CASE("MidiEvent::isNoteOnWithVelocity returns true for Note-On with velocity > 0",
-          "[M06][REQ-3.1-1]") {
+          "[M06][REQ-SEQ-30101]") {
     const auto noteOn = makeNoteOn(100, 2, 64, 100);
     CHECK(noteOn.isNoteOnWithVelocity() == true);
 
@@ -82,7 +82,7 @@ TEST_CASE("MidiEvent::isNoteOnWithVelocity returns false for Note-Off", "[M06]")
     CHECK(noteOff.isNoteOnWithVelocity() == false);
 }
 
-TEST_CASE("MidiEvent::isNoteOnWithVelocity returns false for Note-On velocity 0", "[M06][REQ-3.1-2]") {
+TEST_CASE("MidiEvent::isNoteOnWithVelocity returns false for Note-On velocity 0", "[M06][REQ-SEQ-30102]") {
     const auto noteOnVel0 = makeNoteOn(100, 1, 60, 0);
     CHECK(noteOnVel0.isNoteOnWithVelocity() == false);
 }

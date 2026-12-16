@@ -19,7 +19,7 @@
 #include <vector>
 
 // M17 Sequencer core: end-to-end integration of transport, pass-through, and the lane engines
-// (sec. 9.3, 10, 20, 21, arch. 4.6, 5, #11). 120 BPM @ 48000 Hz -> samplesPerBeat = 24000;
+// (S-SEQ-903, 10, 20, 21, arch. 4.6, 5, #11). 120 BPM @ 48000 Hz -> samplesPerBeat = 24000;
 // the default lane (1/16 straight, 16 steps) has a 6000-sample step and a 96000-sample loop.
 
 using namespace phu::arpeggiator;
@@ -90,9 +90,9 @@ BlockInput makeInput(std::span<const MidiEvent> events, TransportInfo transport,
 
 }  // namespace
 
-// --- REQ-20-5: fresh plugin end-to-end -------------------------------------------------
+// --- REQ-SEQ-200005: fresh plugin end-to-end -------------------------------------------------
 
-TEST_CASE("SequencerCore: REQ-20-5 fresh plugin, chord held, transport start -> 16th notes", "[SequencerCore]") {
+TEST_CASE("SequencerCore: REQ-SEQ-200005 fresh plugin, chord held, transport start -> 16th notes", "[SequencerCore]") {
     ScenarioRunner runner(makeSingleLaneConfig());
 
     std::vector<MidiEvent> firstEvents{makeNoteOn(0, 1, 60, 100)};
@@ -112,7 +112,7 @@ TEST_CASE("SequencerCore: REQ-20-5 fresh plugin, chord held, transport start -> 
 
     auto at6000 = eventsAt(runner, stepSamples);
     REQUIRE(at6000.size() == 2);
-    CHECK(at6000[0].kind == MidiEventKind::noteOff);  // Note-Off before Note-On at equal sample (D-14)
+    CHECK(at6000[0].kind == MidiEventKind::noteOff);  // Note-Off before Note-On at equal sample (D-SEQ-14)
     CHECK(at6000[1].kind == MidiEventKind::noteOn);
     CHECK(at6000[1].pitch == 60);
     CHECK(at6000[1].velocity == 100);
@@ -123,9 +123,9 @@ TEST_CASE("SequencerCore: REQ-20-5 fresh plugin, chord held, transport start -> 
     CHECK(at12000[1].kind == MidiEventKind::noteOn);
 }
 
-// --- REQ-10-1/2/3/4/5/6: transport start/stop -------------------------------------------
+// --- REQ-SEQ-100001/REQ-SEQ-100002/REQ-SEQ-100003/REQ-SEQ-100004/REQ-SEQ-100005/REQ-SEQ-100006: transport start/stop -------------------------------------------
 
-TEST_CASE("SequencerCore: transport stop sends Note-Offs for all sounding notes (REQ-10-3)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: transport stop sends Note-Offs for all sounding notes (REQ-SEQ-100003)", "[SequencerCore]") {
     ScenarioRunner runner(makeSingleLaneConfig());
     std::vector<MidiEvent> events{makeNoteOn(0, 1, 60, 100)};
     runner.runChunk(makeInput(events, transportAt(0.0), 4096));  // step 0 Note-On at abs 0
@@ -141,7 +141,7 @@ TEST_CASE("SequencerCore: transport stop sends Note-Offs for all sounding notes 
     CHECK(runner.core().playbackStatus().transportPlaying == false);
 }
 
-TEST_CASE("SequencerCore: without a running transport the plugin stays silent (REQ-10-4)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: without a running transport the plugin stays silent (REQ-SEQ-100004)", "[SequencerCore]") {
     ScenarioRunner runner(makeSingleLaneConfig());
     std::vector<MidiEvent> events{makeNoteOn(0, 1, 60, 100)};
     runner.runChunk(makeInput(events, transportStopped(), 4096));
@@ -152,7 +152,7 @@ TEST_CASE("SequencerCore: without a running transport the plugin stays silent (R
     CHECK(runner.captured().empty());
 }
 
-TEST_CASE("SequencerCore: held keys at transport start drive lanes at once (REQ-10-5)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: held keys at transport start drive lanes at once (REQ-SEQ-100005)", "[SequencerCore]") {
     ScenarioRunner runner(makeSingleLaneConfig());
     std::vector<MidiEvent> events{makeNoteOn(0, 1, 60, 100)};
     runner.runChunk(makeInput(events, transportStopped(), 4096));  // held before transport starts
@@ -168,7 +168,7 @@ TEST_CASE("SequencerCore: held keys at transport start drive lanes at once (REQ-
 }
 
 TEST_CASE("SequencerCore: deferred startup with a sub-sample gate ends at its onset without allocation",
-          "[SequencerCore][startup-input][REQ-10-5][REQ-17-1]") {
+          "[SequencerCore][startup-input][REQ-SEQ-100005][REQ-SEQ-170001]") {
     const bool acrossBlocks = GENERATE(false, true);
     const double nextTempo = GENERATE(60.0, 240.0);
     auto config = makeSingleLaneConfig();
@@ -205,7 +205,7 @@ TEST_CASE("SequencerCore: deferred startup with a sub-sample gate ends at its on
 }
 
 TEST_CASE("SequencerCore: projected startup rendezvous survives tempo and same-offset boundaries",
-          "[SequencerCore][D-70][startup-input][REQ-TRANSPORT-05]") {
+          "[SequencerCore][D-SEQ-70][startup-input][REQ-SEQ-900005]") {
     const double nextTempo = GENERATE(60.0, 240.0);
     auto config = makeSingleLaneConfig();
     config.lanes[0].gatePercent = 80;
@@ -236,14 +236,14 @@ TEST_CASE("SequencerCore: projected startup rendezvous survives tempo and same-o
     CHECK(runner.allNotesClosed());
 }
 
-// --- REQ-10-7: playhead discontinuity ---------------------------------------------------
+// --- REQ-SEQ-100007: playhead discontinuity ---------------------------------------------------
 
-TEST_CASE("SequencerCore: backward playhead move (loop wrap) releases and re-derives position (REQ-10-7)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: backward playhead move (loop wrap) releases and re-derives position (REQ-SEQ-100007)", "[SequencerCore]") {
     ScenarioRunner runner(makeSingleLaneConfig());
     std::vector<MidiEvent> events{makeNoteOn(0, 1, 60, 100)};
     runner.runChunk(makeInput(events, transportAt(0.0), static_cast<int>(samplesPerBeatConst)));  // 1 beat block, note sounding
     // Default lane: 1/16 straight note = 0.25 beat/step (stepSamples = 6000, as fixed by the
-    // REQ-20-5 scenario above), so a full 1-beat (24000-sample) block triggers steps 0-3 (abs 0,
+    // REQ-SEQ-200005 scenario above), so a full 1-beat (24000-sample) block triggers steps 0-3 (abs 0,
     // 6000, 12000, 18000), all the same held pitch: 4 Note-Ons, not 1 (corrected test expectation;
     // the original "== 1" assumed one step per beat, contradicting the file's own stepSamples math).
     REQUIRE(countKindForPitch(runner, MidiEventKind::noteOn, 60) == 4);
@@ -255,10 +255,10 @@ TEST_CASE("SequencerCore: backward playhead move (loop wrap) releases and re-der
 
     auto atWrap = eventsAt(runner, wrapCursor);
     REQUIRE(atWrap.size() >= 1);
-    CHECK(atWrap.front().kind == MidiEventKind::noteOff);  // all sounding notes end first (D-17)
+    CHECK(atWrap.front().kind == MidiEventKind::noteOff);  // all sounding notes end first (D-SEQ-17)
 }
 
-TEST_CASE("SequencerCore: forward locate beyond one buffer is a discontinuity (REQ-10-7)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: forward locate beyond one buffer is a discontinuity (REQ-SEQ-100007)", "[SequencerCore]") {
     ScenarioRunner runner(makeSingleLaneConfig());
     std::vector<MidiEvent> events{makeNoteOn(0, 1, 60, 100)};
     runner.runChunk(makeInput(events, transportAt(0.0), static_cast<int>(samplesPerBeatConst)));
@@ -274,9 +274,9 @@ TEST_CASE("SequencerCore: forward locate beyond one buffer is a discontinuity (R
     CHECK(atLocate.front().kind == MidiEventKind::noteOff);
 }
 
-// --- REQ-10-10: tempo change -------------------------------------------------------------
+// --- REQ-SEQ-100010: tempo change -------------------------------------------------------------
 
-TEST_CASE("SequencerCore: tempo change moves the Note-Off sample but not its beat (REQ-10-10)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: tempo change moves the Note-Off sample but not its beat (REQ-SEQ-100010)", "[SequencerCore]") {
     ScenarioRunner runner(makeSingleLaneConfig());
     std::vector<MidiEvent> events{makeNoteOn(0, 1, 60, 100)};
     runner.runChunk(makeInput(events, transportAt(0.0, 120.0), 3000));  // 0.125 beat elapsed at 120 BPM
@@ -299,7 +299,7 @@ TEST_CASE("SequencerCore: tempo change moves the Note-Off sample but not its bea
     CHECK(atNewTempoOffset.front().kind == MidiEventKind::noteOff);
 }
 
-// --- REQ-10-11/13: sample accuracy and block-size invariance ----------------------------
+// --- REQ-SEQ-100011/REQ-SEQ-100013: sample accuracy and block-size invariance ----------------------------
 
 namespace {
 
@@ -324,7 +324,7 @@ std::vector<std::int64_t> runSingleLaneNoteOnOffsets(int blockSize, std::int64_t
 
 }  // namespace
 
-TEST_CASE("SequencerCore: block-size invariance produces identical absolute Note-On samples (REQ-10-13)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: block-size invariance produces identical absolute Note-On samples (REQ-SEQ-100013)", "[SequencerCore]") {
     const std::int64_t totalSamples = 14000;  // covers Note-Ons at 0, 6000, 12000
     const auto reference = runSingleLaneNoteOnOffsets(64, totalSamples);
     for (int blockSize : {480, 1024, 4096}) {
@@ -366,9 +366,9 @@ TEST_CASE("SequencerCore: Thru/Consume toggled while keys held never leaves a ha
     CHECK(runner.allNotesClosed());
 }
 
-// --- REQ-21: bypass behavior -------------------------------------------------------------
+// --- S-SEQ-21: bypass behavior -------------------------------------------------------------
 
-TEST_CASE("SequencerCore: entering bypass ends passed-through and lane notes, forwards new input raw (REQ-21-1/2/3)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: entering bypass ends passed-through and lane notes, forwards new input raw (REQ-SEQ-210001/REQ-SEQ-210002/REQ-SEQ-210003)", "[SequencerCore]") {
     SequencerConfiguration config = makeSingleLaneConfig();
     config.global.thru = true;
     config.global.consume = false;
@@ -376,12 +376,12 @@ TEST_CASE("SequencerCore: entering bypass ends passed-through and lane notes, fo
 
     std::vector<MidiEvent> events{makeNoteOn(0, 1, 60, 100), makeNoteOn(0, 2, 70, 90)};
     runner.runChunk(makeInput(events, transportAt(0.0), 4096));
-    // With thru=true/consume=false every input channel is forwarded raw (sec. 3.3), including
+    // With thru=true/consume=false every input channel is forwarded raw (S-SEQ-303), including
     // channel 1, which lane 0 also follows (default chordInputChannel/outputChannel == 1). The
     // raw pass-through voice and the lane's own voice both occupy the (channel 1, pitch 60) voice
     // registry slot, so the lane's same-offset trigger retriggers/evicts the pass-through voice:
     // one Note-On from the pass-through path, a Note-Off from the retrigger, then the lane's own
-    // Note-On (retrigger semantics; sec. 5.2/5.3 ordering keeps this deterministic). So pitch 60
+    // Note-On (retrigger semantics; S-SEQ-502/5.3 ordering keeps this deterministic). So pitch 60
     // legitimately gets 2 Note-On events here, not 1.
     REQUIRE(countKindForPitch(runner, MidiEventKind::noteOn, 60) == 2);  // pass-through + lane 0
     REQUIRE(countKindForPitch(runner, MidiEventKind::noteOn, 70) == 1);  // pass-through
@@ -397,19 +397,19 @@ TEST_CASE("SequencerCore: entering bypass ends passed-through and lane notes, fo
             ++offCount;
         }
     }
-    CHECK(offCount == 2);  // both the lane's and the passed-through note end (REQ-21-2/3)
+    CHECK(offCount == 2);  // both the lane's and the passed-through note end (REQ-SEQ-210002/REQ-SEQ-210003)
 
     auto rawForward = eventsAt(runner, bypassCursor + 100);
     REQUIRE(rawForward.size() == 1);
     CHECK(rawForward[0].kind == MidiEventKind::noteOn);
     CHECK(rawForward[0].channel == 3);
     CHECK(rawForward[0].pitch == 80);
-    CHECK(rawForward[0].velocity == 64);  // forwarded unchanged (REQ-21-1)
+    CHECK(rawForward[0].velocity == 64);  // forwarded unchanged (REQ-SEQ-210001)
 
     CHECK(runner.core().playbackStatus().bypassed == true);
 }
 
-TEST_CASE("SequencerCore: leaving bypass resumes from the playhead, no reset to step 1 (REQ-21-4)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: leaving bypass resumes from the playhead, no reset to step 1 (REQ-SEQ-210004)", "[SequencerCore]") {
     ScenarioRunner runner(makeSingleLaneConfig());
     std::vector<MidiEvent> events{makeNoteOn(0, 1, 60, 100)};
     runner.runChunk(makeInput(events, transportAt(0.0), 4096));  // step 0 @ abs 0
@@ -435,9 +435,9 @@ TEST_CASE("SequencerCore: leaving bypass resumes from the playhead, no reset to 
     CHECK(atStep4.back().kind == MidiEventKind::noteOn);
 }
 
-// --- REQ-9.3-9 / REQ-11-6: seeded random Note-Off guarantee / glitch-free fuzz ----------
+// --- REQ-SEQ-90309 / REQ-SEQ-110006: seeded random Note-Off guarantee / glitch-free fuzz ----------
 
-TEST_CASE("SequencerCore: random event/parameter fuzz never leaves a hanging note (REQ-9.3-9, REQ-11-6)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: random event/parameter fuzz never leaves a hanging note (REQ-SEQ-90309, REQ-SEQ-110006)", "[SequencerCore]") {
     std::mt19937 rng(12345);  // fixed seed: deterministic, reproducible failures
     std::uniform_int_distribution<int> pitchDist(48, 72);
     std::uniform_int_distribution<int> velocityDist(1, 127);
@@ -501,9 +501,9 @@ TEST_CASE("SequencerCore: random event/parameter fuzz never leaves a hanging not
     CHECK(runner.allNotesClosed());
 }
 
-// --- REQ-17-1: no allocation on the processBlock path -----------------------------------
+// --- REQ-SEQ-170001: no allocation on the processBlock path -----------------------------------
 
-TEST_CASE("SequencerCore: processBlock performs no heap allocation (REQ-17-1)", "[SequencerCore]") {
+TEST_CASE("SequencerCore: processBlock performs no heap allocation (REQ-SEQ-170001)", "[SequencerCore]") {
     // Drives SequencerCore::processBlock directly (not via ScenarioRunner, whose own capture
     // log grows dynamically and would contaminate the allocation count being measured here).
     SequencerCore core;
@@ -566,7 +566,7 @@ void runPlaying(ScenarioRunner& runner, double startBeat, std::int64_t samples,
 
 }  // namespace
 
-TEST_CASE("SequencerCore: adopted step pattern drives step on/off and By Step velocity", "[SequencerCore][REQ-6][REQ-7]") {
+TEST_CASE("SequencerCore: adopted step pattern drives step on/off and By Step velocity", "[SequencerCore][S-SEQ-6][S-SEQ-7]") {
     ScenarioRunner runner(makeEighthByStepConfig());
 
     struct Step { int index; int velocity; };
@@ -597,7 +597,7 @@ TEST_CASE("SequencerCore: adopted step pattern drives step on/off and By Step ve
 }
 
 TEST_CASE("SequencerCore: future nonzero startup step and its gate are independent of buffer partition",
-          "[SequencerCore][D-70][startup-input][REQ-TRANSPORT-05]") {
+          "[SequencerCore][D-SEQ-70][startup-input][REQ-SEQ-900005]") {
     const double rate = GENERATE(44100.0, 96000.0);
     const double bpm = GENERATE(120.0, 133.0);
     const int blockSize = GENERATE(1, 127, 480, 4096);
@@ -650,7 +650,7 @@ TEST_CASE("SequencerCore: future nonzero startup step and its gate are independe
 }
 
 TEST_CASE("SequencerCore: transport starts restore project phase at off-grid and on-grid playheads",
-          "[SequencerCore][REQ-TRANSPORT-01][REQ-TRANSPORT-04]") {
+          "[SequencerCore][REQ-SEQ-900001][REQ-SEQ-900004]") {
     ScenarioRunner runner(makeEighthByStepConfig());
     const std::vector<MidiEvent> chord{makeNoteOn(0, 1, 50, 64)};
 
@@ -732,8 +732,8 @@ std::vector<CapturedEvent> runChordChangeAtStep(double ppqAheadSamples, bool ste
 
 }  // namespace
 
-TEST_CASE("SequencerCore: chord change at the step sample plays the new chord despite host ppq noise (D-60)",
-          "[SequencerCore][REQ-4][D-60]") {
+TEST_CASE("SequencerCore: chord change at the step sample plays the new chord despite host ppq noise (D-SEQ-60)",
+          "[SequencerCore][S-SEQ-4][D-SEQ-60]") {
     const double ppqAheadSamples = GENERATE(0.0, 0.001, 0.4, 0.9);
     const bool stepOnBlockEnd = GENERATE(false, true);
     INFO("ppq ahead by " << ppqAheadSamples << " samples, step on block end " << stepOnBlockEnd);
@@ -744,7 +744,7 @@ TEST_CASE("SequencerCore: chord change at the step sample plays the new chord de
     CHECK(ons[0].absoluteSample == bar3Sample);
 }
 
-TEST_CASE("SequencerCore: chord change after the step sample waits for the next step (sec. 4.4)", "[SequencerCore][REQ-4][D-60]") {
+TEST_CASE("SequencerCore: chord change after the step sample waits for the next step (S-SEQ-404)", "[SequencerCore][S-SEQ-4][D-SEQ-60]") {
     const bool stepOnBlockEnd = GENERATE(false, true);
     const auto ons = runChordChangeAtStep(0.0, stepOnBlockEnd, 1);
     REQUIRE(ons.size() == 1);

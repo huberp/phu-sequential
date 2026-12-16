@@ -11,7 +11,7 @@
 
 namespace phu::sequencing {
 
-// Undo/redo stacks of commands (sec. 23.4). Distinct from juce::UndoManager (D-56). [MT]
+// Undo/redo stacks of commands (S-SEQ-2304). Distinct from juce::UndoManager (D-SEQ-56). [MT]
 class UndoManager {
 public:
     explicit UndoManager(std::size_t maxDepth = constants::defaultUndoDepth);

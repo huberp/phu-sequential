@@ -8,7 +8,7 @@ using namespace phu::sequencing;
 using namespace phu::sequencing::constants;
 using namespace phu::sequencing::constants::lanes;
 
-// M11 Voice registry (§9.1, §9.2, §9.3, §9.4, #9)
+// M11 Voice registry (S-SEQ-901, S-SEQ-902, S-SEQ-903, S-SEQ-904, #9)
 
 TEST_CASE("VoiceRegistry::constructor creates empty registry", "[M11]") {
     VoiceRegistry registry;
@@ -17,7 +17,7 @@ TEST_CASE("VoiceRegistry::constructor creates empty registry", "[M11]") {
     CHECK(registry.nextScheduledEnd() == std::nullopt);
 }
 
-TEST_CASE("VoiceRegistry::startVoice emits Note-On when buffer accepts", "[M11][REQ-9.1]") {
+TEST_CASE("VoiceRegistry::startVoice emits Note-On when buffer accepts", "[M11][S-SEQ-901]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 10;
     OutputEventBuffer buffer(bufCapacity);
@@ -55,7 +55,7 @@ TEST_CASE("VoiceRegistry::startVoice returns invalid handle if buffer full", "[M
     CHECK(registry.soundingCount() == 1);  // Only the first voice counts
 }
 
-TEST_CASE("VoiceRegistry::endVoice emits Note-Off (velocity 0) when voice sounding", "[M11][REQ-9.1]") {
+TEST_CASE("VoiceRegistry::endVoice emits Note-Off (velocity 0) when voice sounding", "[M11][S-SEQ-901]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 10;
     OutputEventBuffer buffer(bufCapacity);
@@ -81,7 +81,7 @@ TEST_CASE("VoiceRegistry::endVoice emits Note-Off (velocity 0) when voice soundi
     CHECK(events[0].data2 == 0);  // note-off velocity = 0
 }
 
-TEST_CASE("VoiceRegistry::endVoice returns false and suppresses Note-Off if handle stale", "[M11][REQ-9.1]") {
+TEST_CASE("VoiceRegistry::endVoice returns false and suppresses Note-Off if handle stale", "[M11][S-SEQ-901]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 10;
     OutputEventBuffer buffer(bufCapacity);
@@ -104,7 +104,7 @@ TEST_CASE("VoiceRegistry::endVoice returns false and suppresses Note-Off if hand
     CHECK(buffer.size() == 0);  // No Note-Off emitted
 }
 
-TEST_CASE("VoiceRegistry::startVoice retrigger: emits Off then On for same (channel, pitch)", "[M11][REQ-9.1]") {
+TEST_CASE("VoiceRegistry::startVoice retrigger: emits Off then On for same (channel, pitch)", "[M11][S-SEQ-901]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 10;
     OutputEventBuffer buffer(bufCapacity);
@@ -148,7 +148,7 @@ TEST_CASE("VoiceRegistry::startVoice retrigger: emits Off then On for same (chan
     CHECK(buffer.size() == 1);
 }
 
-TEST_CASE("VoiceRegistry::startVoice ownership transfer across lanes", "[M11][REQ-9.1]") {
+TEST_CASE("VoiceRegistry::startVoice ownership transfer across lanes", "[M11][S-SEQ-901]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 10;
     OutputEventBuffer buffer(bufCapacity);
@@ -168,7 +168,7 @@ TEST_CASE("VoiceRegistry::startVoice ownership transfer across lanes", "[M11][RE
     CHECK(registry.ownerOf(1, 60) == 1);
 }
 
-TEST_CASE("VoiceRegistry::startVoice per-owner limit evicts oldest voice when limit exceeded", "[M11][REQ-9.4]") {
+TEST_CASE("VoiceRegistry::startVoice per-owner limit evicts oldest voice when limit exceeded", "[M11][S-SEQ-904]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 100;
     OutputEventBuffer buffer(bufCapacity);
@@ -203,7 +203,7 @@ TEST_CASE("VoiceRegistry::startVoice per-owner limit evicts oldest voice when li
     // Last event: new Note-On
 }
 
-TEST_CASE("VoiceRegistry::setVoiceLimit only affects specified owner", "[M11][REQ-9.4]") {
+TEST_CASE("VoiceRegistry::setVoiceLimit only affects specified owner", "[M11][S-SEQ-904]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 100;
     OutputEventBuffer buffer(bufCapacity);
@@ -257,7 +257,7 @@ TEST_CASE("VoiceRegistry::releaseOwner emits Note-Offs for all owner's voices (o
     }
 }
 
-TEST_CASE("VoiceRegistry::releaseAll emits Note-Offs for all voices (oldest first)", "[M11][REQ-9.3]") {
+TEST_CASE("VoiceRegistry::releaseAll emits Note-Offs for all voices (oldest first)", "[M11][S-SEQ-903]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 100;
     OutputEventBuffer buffer(bufCapacity);
@@ -546,7 +546,7 @@ TEST_CASE("VoiceRegistry: valid pitches 0-127 accepted", "[M11]") {
     CHECK(handleHigh.isValid() == true);
 }
 
-TEST_CASE("VoiceRegistry: retrigger eviction order is retrigger-Off, eviction-Off, Note-On (D-29)", "[M11]") {
+TEST_CASE("VoiceRegistry: retrigger eviction order is retrigger-Off, eviction-Off, Note-On (D-SEQ-29)", "[M11]") {
     VoiceRegistry registry;
     const int bufCapacity = capacity::noteOffReserveEvents + 100;
     OutputEventBuffer buffer(bufCapacity);

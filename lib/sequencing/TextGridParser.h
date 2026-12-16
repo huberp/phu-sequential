@@ -13,7 +13,7 @@
 namespace phu::sequencing {
 
 struct TextGrid {                                    // a VALID grid only
-    int entryCount = 0;                              // 0..64; 0 = "no grid" (D-9)
+    int entryCount = 0;                              // 0..64; 0 = "no grid" (D-SEQ-9)
     std::array<NoteLength, constants::timing::textGridMaximumEntries> entries{};
     [[nodiscard]] std::span<const NoteLength> activeEntries() const noexcept;
     friend bool operator==(const TextGrid&, const TextGrid&) noexcept; // first entryCount entries
@@ -32,7 +32,7 @@ enum class TextGridErrorReason : std::uint8_t {
 
 struct TextGridError {
     int entryIndex;                 // 0-based entry index (0 for emptyText)
-    std::size_t textBegin;          // byte range in the original text, for red marking (§5.3)
+    std::size_t textBegin;          // byte range in the original text, for red marking (S-SEQ-503)
     std::size_t textEnd;            // exclusive
     TextGridErrorReason reason;
 };

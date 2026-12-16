@@ -51,7 +51,7 @@ arpeggiator::ParameterSnapshot ParameterReader::read(std::uint32_t soloMask) con
         for (const auto& row : parameter_table::table()) {
             raw.*(row.raw) = load(p[static_cast<std::size_t>(row.id)]);
         }
-        raw.mute = raw.mute != 0 || (soloMask != 0 && (soloMask & laneBit) == 0);  // solo overlay (sec. 4.7)
+        raw.mute = raw.mute != 0 || (soloMask != 0 && (soloMask & laneBit) == 0);  // solo overlay (S-SEQ-407)
     }
     return snapshot;
 }

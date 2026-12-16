@@ -4,7 +4,7 @@
 
 namespace phu::sequencing {
 
-// splitmix64: a fixed algorithm so a seed yields the same sequence on every platform (§24.5, D-66).
+// splitmix64: a fixed algorithm so a seed yields the same sequence on every platform (S-SEQ-2405, D-SEQ-66).
 // Core code never uses std::rand or std::random_device.
 struct SeededRandom {
     std::uint64_t state;

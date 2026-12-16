@@ -29,7 +29,7 @@ void BlockEngine::prepare() noexcept {
 
 void BlockEngine::process(juce::MidiBuffer& midi, int numSamples, const arpeggiator::TransportInfo& transportInfo,
                           double sampleRate, bool bypassed, const arpeggiator::SequencerConfiguration& config) noexcept {
-    // Step 0 (D-53): a zero-sample host block never touches the core or the output writer; every
+    // Step 0 (D-SEQ-53): a zero-sample host block never touches the core or the output writer; every
     // host event is deferred (in input order) for delivery at the next non-empty block.
     if (numSamples == 0) {
         for (const auto metadata : midi) {
@@ -42,7 +42,7 @@ void BlockEngine::process(juce::MidiBuffer& midi, int numSamples, const arpeggia
     OutputMidiWriter writer(outputScratch_, outputOpen_);
     writer.beginBlock();
 
-    // Pass 1 (raw, D-31): deferred events first (offset 0), then the host buffer, in input order.
+    // Pass 1 (raw, D-SEQ-31): deferred events first (offset 0), then the host buffer, in input order.
     // Non-note events are never filtered by Thru/Consume/bypass and never enter a core queue.
     deferredInput_.forEach([&writer](const std::uint8_t* data, int size) {
         const juce::MidiMessageMetadata metadata(data, size, 0);
@@ -56,11 +56,11 @@ void BlockEngine::process(juce::MidiBuffer& midi, int numSamples, const arpeggia
         }
     }
 
-    // Pass 2 (chunks, D-51): deliver only core-routed events (note, CC64) to the core.
+    // Pass 2 (chunks, D-SEQ-51): deliver only core-routed events (note, CC64) to the core.
     const double samplesPerBeat = (transportInfo.hasMusicalPosition && transportInfo.tempoBeatsPerMinute > 0.0)
                                       ? sampleRate * 60.0 / transportInfo.tempoBeatsPerMinute
                                       : 0.0;
-    // D-59: a looping host may jump back to the loop start inside this block; cut a chunk there so
+    // D-SEQ-59: a looping host may jump back to the loop start inside this block; cut a chunk there so
     // the core sees the jump at the exact sample instead of at the next host block.
     const int wrapSample = (transportInfo.isPlaying && transportInfo.isLooping && samplesPerBeat > 0.0)
         ? sequencing::loopWrapSampleOffset(transportInfo.playheadBeat, transportInfo.loopStartBeat,
@@ -92,7 +92,7 @@ void BlockEngine::process(juce::MidiBuffer& midi, int numSamples, const arpeggia
         writer.appendCoreEvents(coreOutput_.events(), descriptor.startSample);
     }
 
-    // Step 5 (copy to host, D-45/D-54). `outputScratch_.data.size()` is the real number of bytes
+    // Step 5 (copy to host, D-SEQ-45/D-SEQ-54). `outputScratch_.data.size()` is the real number of bytes
     // written this block (public juce::Array API); `needed` can never exceed
     // outputMidiReserveBytes because OutputMidiWriter enforces that budget itself.
     const auto needed = static_cast<std::size_t>(outputScratch_.data.size());

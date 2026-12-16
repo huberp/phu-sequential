@@ -96,7 +96,7 @@ private:
     // anything; the caller is responsible for emitting a Note-Off (or not) beforehand/afterwards.
     void removeVoiceBookkeeping(std::uint16_t slot) noexcept;
 
-    // Shared retrigger + per-owner-limit-eviction bookkeeping for startVoice/adoptVoice (D-29).
+    // Shared retrigger + per-owner-limit-eviction bookkeeping for startVoice/adoptVoice (D-SEQ-29).
     // Emits via `buffer` at `sampleOffset` iff buffer is non-null (startVoice); adoptVoice emits nothing.
     void retriggerAndEvict(OwnerId owner, std::uint16_t slot, SampleOffset sampleOffset,
                             OutputEventBuffer* buffer) noexcept;

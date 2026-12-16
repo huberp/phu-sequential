@@ -9,7 +9,7 @@
 
 namespace phu::plugin::editor {
 
-// Parameter input of RandomGridCommand (spec 24.2.2, 14; D-66): target length, entry count, allowed note values
+// Parameter input of RandomGridCommand (spec 24.2.2, 14; D-SEQ-66): target length, entry count, allowed note values
 // (plain/dotted/triplet per denominator) and seed. Every change runs checkRandomGrid; while it fails the reason is
 // shown and Apply is disabled. Apply calls the handler and closes the enclosing call-out. [MT]
 class RandomGridPanel final : public juce::Component {

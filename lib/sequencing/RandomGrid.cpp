@@ -14,7 +14,7 @@ namespace {
 // Largest possible number of grids: 21 values ^ 64 entries < 2^282.
 constexpr std::size_t bigCountWords = 5;
 
-// Fixed-width unsigned integer (320 bit, little endian words) for exact counting of grids (D-66).
+// Fixed-width unsigned integer (320 bit, little endian words) for exact counting of grids (D-SEQ-66).
 struct BigCount {
     std::array<std::uint64_t, bigCountWords> words{};
 

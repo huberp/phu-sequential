@@ -4,7 +4,7 @@
 
 namespace phu::plugin {
 
-// 115 spec parameters (sec. 12) plus host bypass. Ranges, defaults and choice lists come from constants/registries. [MT]
+// 115 spec parameters (S-SEQ-12) plus host bypass. Ranges, defaults and choice lists come from constants/registries. [MT]
 [[nodiscard]] juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
 } // namespace phu::plugin

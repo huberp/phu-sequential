@@ -54,6 +54,9 @@ jobs:
       - name: Check documentation single source
         run: cmake -P scripts/check_doc_single_source.cmake
 
+      - name: Check spec anchors
+        run: python3 scripts/check_anchors.py
+
       - name: Resolve preset
         run: echo "PRESET=macos-${{ inputs.arch == 'x64' && 'x64' || 'arm64' }}-release" >> "$GITHUB_ENV"
 

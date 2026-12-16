@@ -6,9 +6,9 @@
 using namespace phu::sequencing;
 using namespace phu::sequencing::constants;
 
-// M07 Held-note tracker (§3.1, §3.2, §4.3, #7)
+// M07 Held-note tracker (S-SEQ-301, S-SEQ-302, S-SEQ-403, #7)
 
-TEST_CASE("HeldNoteTracker::reset clears all held notes and pedal states", "[M07][REQ-3.1-1]") {
+TEST_CASE("HeldNoteTracker::reset clears all held notes and pedal states", "[M07][REQ-SEQ-30101]") {
     HeldNoteTracker tracker;
 
     // Apply some events
@@ -48,7 +48,7 @@ TEST_CASE("HeldNoteTracker::apply returns false for unrelated events", "[M07]") 
     CHECK(changed == false);
 }
 
-TEST_CASE("HeldNoteTracker: Note-On adds note to chord", "[M07][REQ-3.1-1]") {
+TEST_CASE("HeldNoteTracker: Note-On adds note to chord", "[M07][REQ-SEQ-30101]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -61,7 +61,7 @@ TEST_CASE("HeldNoteTracker: Note-On adds note to chord", "[M07][REQ-3.1-1]") {
     CHECK(tracker.isHeld(1, 67) == true);
 }
 
-TEST_CASE("HeldNoteTracker: Note-Off removes note from chord", "[M07][REQ-3.1-1]") {
+TEST_CASE("HeldNoteTracker: Note-Off removes note from chord", "[M07][REQ-SEQ-30101]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -76,7 +76,7 @@ TEST_CASE("HeldNoteTracker: Note-Off removes note from chord", "[M07][REQ-3.1-1]
     CHECK(tracker.isHeld(1, 67) == true);
 }
 
-TEST_CASE("HeldNoteTracker: Note-On with velocity 0 acts as Note-Off", "[M07][REQ-3.1-2]") {
+TEST_CASE("HeldNoteTracker: Note-On with velocity 0 acts as Note-Off", "[M07][REQ-SEQ-30102]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -86,7 +86,7 @@ TEST_CASE("HeldNoteTracker: Note-On with velocity 0 acts as Note-Off", "[M07][RE
     CHECK(tracker.isHeld(1, 60) == false);
 }
 
-TEST_CASE("HeldNoteTracker: Repeat Note-On replaces velocity (size stays 1)", "[M07][REQ-3.1-3]") {
+TEST_CASE("HeldNoteTracker: Repeat Note-On replaces velocity (size stays 1)", "[M07][REQ-SEQ-30103]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 50));
@@ -103,7 +103,7 @@ TEST_CASE("HeldNoteTracker: Repeat Note-On replaces velocity (size stays 1)", "[
 }
 
 TEST_CASE("HeldNoteTracker: Pedal on (CC64 >= 64) holds notes after Note-Off",
-          "[M07][REQ-3.1-4][REQ-3.1-7]") {
+          "[M07][REQ-SEQ-30104][REQ-SEQ-30107]") {
     HeldNoteTracker tracker;
 
     // Pedal on
@@ -119,7 +119,7 @@ TEST_CASE("HeldNoteTracker: Pedal on (CC64 >= 64) holds notes after Note-Off",
     CHECK(tracker.heldCount(1) == 1);
 }
 
-TEST_CASE("HeldNoteTracker: Pedal off (CC64 < 64) releases sustained notes", "[M07][REQ-3.1-5]") {
+TEST_CASE("HeldNoteTracker: Pedal off (CC64 < 64) releases sustained notes", "[M07][REQ-SEQ-30105]") {
     HeldNoteTracker tracker;
 
     // Pedal on
@@ -142,7 +142,7 @@ TEST_CASE("HeldNoteTracker: Pedal off (CC64 < 64) releases sustained notes", "[M
     CHECK(tracker.heldCount(1) == 0);
 }
 
-TEST_CASE("HeldNoteTracker: Pedal threshold is 63 (off) / 64 (on)", "[M07][REQ-3.1-7]") {
+TEST_CASE("HeldNoteTracker: Pedal threshold is 63 (off) / 64 (on)", "[M07][REQ-SEQ-30107]") {
     HeldNoteTracker tracker;
 
     // CC64 = 63: no hold
@@ -164,7 +164,7 @@ TEST_CASE("HeldNoteTracker: Pedal threshold is 63 (off) / 64 (on)", "[M07][REQ-3
     CHECK(tracker.isHeld(1, 60) == true);
 }
 
-TEST_CASE("HeldNoteTracker: Pedal is per-channel", "[M07][REQ-3.1-4]") {
+TEST_CASE("HeldNoteTracker: Pedal is per-channel", "[M07][REQ-SEQ-30104]") {
     HeldNoteTracker tracker;
 
     // Pedal on for channel 1
@@ -182,7 +182,7 @@ TEST_CASE("HeldNoteTracker: Pedal is per-channel", "[M07][REQ-3.1-4]") {
     CHECK(tracker.isHeld(2, 60) == false);
 }
 
-TEST_CASE("HeldNoteTracker::isSustainPedalDown reports pedal state per channel", "[M07][REQ-3.1-4]") {
+TEST_CASE("HeldNoteTracker::isSustainPedalDown reports pedal state per channel", "[M07][REQ-SEQ-30104]") {
     HeldNoteTracker tracker;
 
     // Initially pedal up
@@ -202,8 +202,8 @@ TEST_CASE("HeldNoteTracker::isSustainPedalDown reports pedal state per channel",
     CHECK(tracker.isSustainPedalDown(1) == false);
 }
 
-TEST_CASE("HeldNoteTracker::heldNoteAtIndex returns notes in ascending pitch order (REQ-3.4-1)",
-          "[M07][REQ-3.4-1]") {
+TEST_CASE("HeldNoteTracker::heldNoteAtIndex returns notes in ascending pitch order (REQ-SEQ-30401)",
+          "[M07][REQ-SEQ-30401]") {
     HeldNoteTracker tracker;
 
     // Add notes in descending order
@@ -225,7 +225,7 @@ TEST_CASE("HeldNoteTracker::heldNoteAtIndex returns notes in ascending pitch ord
     CHECK(note2->pitch == 67);  // Highest
 }
 
-TEST_CASE("HeldNoteTracker::heldNoteAtIndex returns nullopt for index >= size", "[M07][REQ-4.2-4]") {
+TEST_CASE("HeldNoteTracker::heldNoteAtIndex returns nullopt for index >= size", "[M07][REQ-SEQ-40204]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -254,7 +254,7 @@ TEST_CASE("HeldNoteTracker::heldNoteAtIndex is O(128) rescan", "[M07]") {
     }
 }
 
-TEST_CASE("HeldNoteTracker::mostRecentNote returns most recent held note (sec. 4.3)", "[M07][REQ-4.3-1]") {
+TEST_CASE("HeldNoteTracker::mostRecentNote returns most recent held note (S-SEQ-403)", "[M07][REQ-SEQ-40301]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -266,7 +266,7 @@ TEST_CASE("HeldNoteTracker::mostRecentNote returns most recent held note (sec. 4
 }
 
 TEST_CASE("HeldNoteTracker::mostRecentNote returns nullopt after release of followed note",
-          "[M07][REQ-4.3-2]") {
+          "[M07][REQ-SEQ-40302]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -281,14 +281,14 @@ TEST_CASE("HeldNoteTracker::mostRecentNote returns nullopt after release of foll
 }
 
 TEST_CASE("HeldNoteTracker::mostRecentNote returns nullopt before any note on channel",
-          "[M07][REQ-4.3-3]") {
+          "[M07][REQ-SEQ-40303]") {
     HeldNoteTracker tracker;
 
     const auto recent = tracker.mostRecentNote(1);
     CHECK(recent.has_value() == false);
 }
 
-TEST_CASE("HeldNoteTracker::mostRecentNote ignores older notes when newer is held", "[M07][REQ-4.3-4]") {
+TEST_CASE("HeldNoteTracker::mostRecentNote ignores older notes when newer is held", "[M07][REQ-SEQ-40304]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -303,8 +303,8 @@ TEST_CASE("HeldNoteTracker::mostRecentNote ignores older notes when newer is hel
     CHECK(recent->pitch == 64);
 }
 
-TEST_CASE("HeldNoteTracker::mostRecentNote stays while sustained, ends on pedal up (sec. 3.1, REQ-3.1-6)",
-          "[M07][REQ-3.1-6]") {
+TEST_CASE("HeldNoteTracker::mostRecentNote stays while sustained, ends on pedal up (S-SEQ-301, REQ-SEQ-30106)",
+          "[M07][REQ-SEQ-30106]") {
     HeldNoteTracker tracker;
     tracker.apply(MidiEvent{0, MidiEventKind::controlChange, 1, midi::sustainPedalController, 127});
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -318,14 +318,14 @@ TEST_CASE("HeldNoteTracker::mostRecentNote stays while sustained, ends on pedal 
     CHECK_FALSE(tracker.mostRecentNote(1).has_value());
 }
 
-TEST_CASE("HeldNoteTracker: release of a never-pressed pitch under pedal is not held", "[M07][REQ-3.1-4]") {
+TEST_CASE("HeldNoteTracker: release of a never-pressed pitch under pedal is not held", "[M07][REQ-SEQ-30104]") {
     HeldNoteTracker tracker;
     tracker.apply(MidiEvent{0, MidiEventKind::controlChange, 1, midi::sustainPedalController, 127});
     tracker.apply(makeNoteOff(0, 1, 60));
     CHECK(tracker.heldCount(1) == 0);
 }
 
-TEST_CASE("HeldNoteTracker: Out-of-range channel ignored", "[M07][REQ-3.2-2]") {
+TEST_CASE("HeldNoteTracker: Out-of-range channel ignored", "[M07][REQ-SEQ-30202]") {
     HeldNoteTracker tracker;
 
     // Channel 0 (out of range, 1-16 valid)
@@ -361,7 +361,7 @@ TEST_CASE("HeldNoteTracker: heldCount returns 0 for empty channel", "[M07]") {
     CHECK(tracker.heldCount(16) == 0);
 }
 
-TEST_CASE("HeldNoteTracker: Multiple channels independent", "[M07][REQ-3.2-1]") {
+TEST_CASE("HeldNoteTracker: Multiple channels independent", "[M07][REQ-SEQ-30201]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -381,7 +381,7 @@ TEST_CASE("HeldNoteTracker: Multiple channels independent", "[M07][REQ-3.2-1]") 
     CHECK(tracker.isHeld(2, 60) == false);
 }
 
-TEST_CASE("HeldNoteTracker: Re-sort on release maintains sorted order", "[M07][REQ-3.4-1]") {
+TEST_CASE("HeldNoteTracker: Re-sort on release maintains sorted order", "[M07][REQ-SEQ-30401]") {
     HeldNoteTracker tracker;
 
     // Add notes
@@ -415,7 +415,7 @@ TEST_CASE("HeldNoteTracker::apply returns true on Release with pedal active", "[
     CHECK(changed == true);
 }
 
-TEST_CASE("HeldNoteTracker: Pedal down on CC64 value 64 (boundary)", "[M07][REQ-3.1-7]") {
+TEST_CASE("HeldNoteTracker: Pedal down on CC64 value 64 (boundary)", "[M07][REQ-SEQ-30107]") {
     HeldNoteTracker tracker;
 
     // Exactly at threshold
@@ -429,7 +429,7 @@ TEST_CASE("HeldNoteTracker: Pedal down on CC64 value 64 (boundary)", "[M07][REQ-
     CHECK(tracker.isSustainPedalDown(1) == true);
 }
 
-TEST_CASE("HeldNoteTracker: Keys held before release still held after pedal off", "[M07][REQ-3.1-5]") {
+TEST_CASE("HeldNoteTracker: Keys held before release still held after pedal off", "[M07][REQ-SEQ-30105]") {
     HeldNoteTracker tracker;
 
     // Start with note held (key down)
@@ -458,7 +458,7 @@ TEST_CASE("HeldNoteTracker: Keys held before release still held after pedal off"
     CHECK(tracker.isHeld(1, 64) == true);
 }
 
-TEST_CASE("HeldNoteTracker: Chord rebuild from held notes after channel change", "[M07][REQ-3.2-2]") {
+TEST_CASE("HeldNoteTracker: Chord rebuild from held notes after channel change", "[M07][REQ-SEQ-30202]") {
     HeldNoteTracker tracker;
 
     // Hold some notes on ch1

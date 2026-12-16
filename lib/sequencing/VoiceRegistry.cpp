@@ -33,7 +33,7 @@ void VoiceRegistry::reset() noexcept {
     endHeapSize_ = 0;
     soundingCount_ = 0;
     // ownerLimit_, nextVoiceId_ and nextStartSequence_ are configuration/monotonic counters and
-    // intentionally survive a reset (used only after a flush, §3.11 architecture.md).
+    // intentionally survive a reset (used only after a flush, S-SEQ-1000311 architecture.md).
 }
 
 void VoiceRegistry::setVoiceLimit(OwnerId owner, int maximumVoices) noexcept {
@@ -63,7 +63,7 @@ VoiceId VoiceRegistry::allocateVoiceId() noexcept {
     const VoiceId id = nextVoiceId_;
     ++nextVoiceId_;
     if (nextVoiceId_ == invalidVoiceId) {
-        // Wrap skipping 0 (invalidVoiceId), per §3.11 architecture.md.
+        // Wrap skipping 0 (invalidVoiceId), per S-SEQ-1000311 architecture.md.
         nextVoiceId_ = 1;
     }
     return id;
@@ -208,7 +208,7 @@ void VoiceRegistry::removeVoiceBookkeeping(std::uint16_t slot) noexcept {
 void VoiceRegistry::retriggerAndEvict(OwnerId owner, std::uint16_t slot, SampleOffset sampleOffset,
                                        OutputEventBuffer* buffer) noexcept {
     // (1) Retrigger: a voice already sounding on this (channel, pitch) is ended and ownership
-    // transfers to the new owner (§9.1, D-29 step 1).
+    // transfers to the new owner (S-SEQ-901, D-SEQ-29 step 1).
     if (slots_[slot].id != invalidVoiceId) {
         const int channel = slot / constants::midi::pitchCount + 1;
         const int pitch = slot % constants::midi::pitchCount;
@@ -219,7 +219,7 @@ void VoiceRegistry::retriggerAndEvict(OwnerId owner, std::uint16_t slot, SampleO
     }
 
     // (2) Per-owner voice limit eviction: if the owner is still at its limit, its oldest voice is
-    // ended before the new one starts (§9.4, D-29 step 2).
+    // ended before the new one starts (S-SEQ-904, D-SEQ-29 step 2).
     const int limit = ownerLimit_[owner];
     if (limit > 0 && ownerCount_[owner] >= limit) {
         const std::uint16_t oldest = ownerHead_[owner];
@@ -294,7 +294,7 @@ VoiceHandle VoiceRegistry::adoptVoice(const VoiceStartRequest& request) noexcept
 
 bool VoiceRegistry::endVoice(VoiceHandle handle, SampleOffset sampleOffset, OutputEventBuffer& buffer) noexcept {
     if (!handle.isValid() || handle.slot >= slots_.size() || slots_[handle.slot].id != handle.id) {
-        // Stale handle (superseded by a retrigger/eviction) or never registered: suppressed (§9.1).
+        // Stale handle (superseded by a retrigger/eviction) or never registered: suppressed (S-SEQ-901).
         return false;
     }
 

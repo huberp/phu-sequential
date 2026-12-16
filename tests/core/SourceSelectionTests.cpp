@@ -10,10 +10,10 @@
 using namespace phu::sequencing;
 using namespace phu::sequencing::constants;
 
-// M08 Source selection and input mode strategies (§3.8, §16.4, #7)
+// M08 Source selection and input mode strategies (S-SEQ-1000308, S-SEQ-1604, #7)
 
 TEST_CASE("SourceSelection: selectChordFollowSource uses heldNoteAtIndex on chord input channel",
-          "[M08][REQ-4.2-1][REQ-4.2-2][REQ-4.2-3][REQ-4.2-4]") {
+          "[M08][REQ-SEQ-40201][REQ-SEQ-40202][REQ-SEQ-40203][REQ-SEQ-40204]") {
     HeldNoteTracker tracker;
 
     // Set up chord on ch2
@@ -35,7 +35,7 @@ TEST_CASE("SourceSelection: selectChordFollowSource uses heldNoteAtIndex on chor
 }
 
 TEST_CASE("SourceSelection: selectChordFollowSource returns nullopt when index out of range",
-          "[M08][REQ-4.2-4]") {
+          "[M08][REQ-SEQ-40204]") {
     HeldNoteTracker tracker;
 
     // Chord with only 3 notes
@@ -52,7 +52,7 @@ TEST_CASE("SourceSelection: selectChordFollowSource returns nullopt when index o
 }
 
 TEST_CASE("SourceSelection: selectChordFollowSource returns nullopt for empty chord",
-          "[M08][REQ-4.2-3]") {
+          "[M08][REQ-SEQ-40203]") {
     HeldNoteTracker tracker;
 
     SourceSelector selector;
@@ -64,7 +64,7 @@ TEST_CASE("SourceSelection: selectChordFollowSource returns nullopt for empty ch
 }
 
 TEST_CASE("SourceSelection: selectChannelSource uses mostRecentNote on follow channel",
-          "[M08][REQ-4.3-1]") {
+          "[M08][REQ-SEQ-40301]") {
     HeldNoteTracker tracker;
 
     // Set up notes on ch3
@@ -80,7 +80,7 @@ TEST_CASE("SourceSelection: selectChannelSource uses mostRecentNote on follow ch
 }
 
 TEST_CASE("SourceSelection: selectChannelSource returns nullopt before first note on channel",
-          "[M08][REQ-4.3-3]") {
+          "[M08][REQ-SEQ-40303]") {
     HeldNoteTracker tracker;
 
     SourceSelector selector;
@@ -91,7 +91,7 @@ TEST_CASE("SourceSelection: selectChannelSource returns nullopt before first not
 }
 
 TEST_CASE("SourceSelection: selectChannelSource returns nullopt after release of most recent note",
-          "[M08][REQ-4.3-2]") {
+          "[M08][REQ-SEQ-40302]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -108,7 +108,7 @@ TEST_CASE("SourceSelection: selectChannelSource returns nullopt after release of
 }
 
 TEST_CASE("SourceSelection: selectChannelSource ignores older notes not the most recent",
-          "[M08][REQ-4.3-4]") {
+          "[M08][REQ-SEQ-40304]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -196,7 +196,7 @@ TEST_CASE("SourceSelection::classifySourceChange detects unchanged (same note ex
     CHECK(change == SourceChange::unchanged);
 }
 
-TEST_CASE("SourceSelection: inputModeRegistry has inputModeCount entries", "[M08][REQ-16.4-1]") {
+TEST_CASE("SourceSelection: inputModeRegistry has inputModeCount entries", "[M08][REQ-SEQ-160401]") {
     CHECK(inputModeRegistry.size() == inputModeCount);
 }
 
@@ -224,7 +224,7 @@ TEST_CASE("SourceSelection: channel mode is at index 1", "[M08]") {
 }
 
 TEST_CASE("SourceSelection: custom strategy can be registered without modifying existing code",
-          "[M08][REQ-16.4-1]") {
+          "[M08][REQ-SEQ-160401]") {
     // This test demonstrates that a strategy following the interface can work
     // without altering existing code. We'll create a simple test strategy.
 
@@ -266,7 +266,7 @@ TEST_CASE("SourceSelection: SourceSelector equality operator works", "[M08]") {
 }
 
 TEST_CASE("SourceSelection: selectChordFollowSource preserves velocity from held note",
-          "[M08][REQ-4.2-1]") {
+          "[M08][REQ-SEQ-40201]") {
     HeldNoteTracker tracker;
 
     // Note with specific velocity
@@ -323,7 +323,7 @@ TEST_CASE("SourceSelection: Multiple modes on same tracker maintain independence
     CHECK(source2->pitch == 70);
 }
 
-TEST_CASE("SourceSelection: Pedal-sustained notes work with chord follow", "[M08][REQ-3.1-4]") {
+TEST_CASE("SourceSelection: Pedal-sustained notes work with chord follow", "[M08][REQ-SEQ-30104]") {
     HeldNoteTracker tracker;
 
     // Pedal on
@@ -376,7 +376,7 @@ TEST_CASE("SourceSelection: Out-of-range channel treated as silent for channel m
 }
 
 TEST_CASE("SourceSelection: Chord re-sorting after release updates chord follow index",
-          "[M08][REQ-4.2-5]") {
+          "[M08][REQ-SEQ-40205]") {
     HeldNoteTracker tracker;
 
     tracker.apply(makeNoteOn(0, 1, 60, 100));
@@ -402,7 +402,7 @@ TEST_CASE("SourceSelection: Chord re-sorting after release updates chord follow 
 }
 
 TEST_CASE("SourceSelection: selectSourcePitches returns the pitch set the selector draws from",
-          "[M08][REQ-4.9-2]") {
+          "[M08][REQ-SEQ-40902]") {
     HeldNoteTracker tracker;
     tracker.apply(makeNoteOn(0, 1, 60, 100));
     tracker.apply(makeNoteOn(0, 1, 64, 100));

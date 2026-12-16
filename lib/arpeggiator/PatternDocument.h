@@ -21,20 +21,20 @@ struct LaneColor {
     friend constexpr bool operator==(const LaneColor&, const LaneColor&) noexcept = default;
 };
 
-// Palette color of a lane (sec. 20); the index is clamped.
+// Palette color of a lane (S-SEQ-20); the index is clamped.
 [[nodiscard]] LaneColor defaultLaneColor(int laneIndex) noexcept;
 
 struct LaneDocument {
     LanePattern pattern;          // step data + applied (last valid) text grid
-    std::string textGridText;     // exactly what the user typed, possibly invalid (sec. 5.3)
+    std::string textGridText;     // exactly what the user typed, possibly invalid (S-SEQ-503)
     LaneColor color;
-    std::string name;             // user-editable, <= lanes::maximumNameLength; empty = default "Lane N" (sec. 4.8)
+    std::string name;             // user-editable, <= lanes::maximumNameLength; empty = default "Lane N" (S-SEQ-408)
 
     // Compares persisted content only; revision counters are runtime bookkeeping.
     friend bool operator==(const LaneDocument&, const LaneDocument&) noexcept;
 };
 
-// Message-thread model of all non-parameter state (sec. 12, 13). Pure C++, no JUCE. [MT]
+// Message-thread model of all non-parameter state (S-SEQ-12, 13). Pure C++, no JUCE. [MT]
 class PatternDocument {
 public:
     PatternDocument();
@@ -46,12 +46,12 @@ public:
     void setStepEnabled(int laneIndex, int stepIndex, bool enabled);
     void setStepValue(int laneIndex, int stepIndex, sequencing::VelocityMode, int value);  // value clamped
 
-    // The text is always stored; the applied grid changes only when the text is valid (sec. 5.3).
+    // The text is always stored; the applied grid changes only when the text is valid (S-SEQ-503).
     sequencing::TextGridParseResult setTextGridText(int laneIndex, std::string text);
     void setLaneColor(int laneIndex, LaneColor);
     // Truncated to lanes::maximumNameLength characters.
     void setLaneName(int laneIndex, std::string name);
-    // Display order (sec. 4.8): global, not part of any lane, never read by the audio thread. An invalid order
+    // Display order (S-SEQ-408): global, not part of any lane, never read by the audio thread. An invalid order
     // is replaced by the ascending order. Does not change the revision (no snapshot content changes).
     void setLaneOrder(const LaneOrder&) noexcept;
     [[nodiscard]] const LaneOrder& laneOrder() const noexcept { return order_; }

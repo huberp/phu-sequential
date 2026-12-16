@@ -14,7 +14,7 @@
 #include <type_traits>
 #include <utility>
 
-// Single source of truth for the per-lane host parameters (M20/M22, spec sec. 12, 20, 22.1).
+// Single source of truth for the per-lane host parameters (M20/M22, spec S-SEQ-12, 20, 22.1).
 // The APVTS layout, the realtime reader, the state serializer and the lane-state apply loop are
 // all driven by this table. Adding a lane parameter means: add the field to LaneParameters and
 // RawLaneParameterValues, add the LaneParameter enumerator, add ONE row below.
@@ -30,7 +30,7 @@ enum class Kind : std::uint8_t { toggle, integer, choice };
 struct ChoiceSource {
     int (*count)() noexcept;
     std::string_view (*name)(int) noexcept;  // host display text
-    std::string_view (*key)(int) noexcept;   // stable key written to plugin state (sec. 20)
+    std::string_view (*key)(int) noexcept;   // stable key written to plugin state (S-SEQ-20)
 };
 
 struct Descriptor {
@@ -108,7 +108,7 @@ Descriptor choice(LaneParameter id, std::string_view suffix, std::string_view di
 }
 
 // Row order == LaneParameter enumerator order == position in the host parameter list.
-// Existing rows keep their position; new parameters are appended (D-68).
+// Existing rows keep their position; new parameters are appended (D-SEQ-68).
 [[nodiscard]] inline const std::array<Descriptor, parameter_ids::laneParameterCount>& table()
 {
     using namespace sequencing::constants;

@@ -8,7 +8,7 @@
 
 // M16 Pass-through filter: Thru/Consume policy, per-note Note-Off tracking that survives
 // later parameter changes, CC64 handling, and the bypass raw-note adoption lifecycle
-// (sec. 3.3, 21, arch. 4.5, #11).
+// (S-SEQ-303, 21, arch. 4.5, #11).
 
 using namespace phu::arpeggiator;
 using namespace phu::sequencing;
@@ -35,7 +35,7 @@ GlobalParameters makeGlobal(bool thru, bool consume, int chordInputChannel = 1) 
 
 }  // namespace
 
-// --- PassThroughPolicy (REQ-3.3-1..3) ---------------------------------------------------
+// --- PassThroughPolicy (REQ-SEQ-30301..REQ-SEQ-30303) ---------------------------------------------------
 
 TEST_CASE("PassThroughPolicy: Thru off blocks every channel", "[PassThroughFilter]") {
     std::array<LaneParameters, constants::lanes::laneCount> lanes{};
@@ -45,7 +45,7 @@ TEST_CASE("PassThroughPolicy: Thru off blocks every channel", "[PassThroughFilte
     }
 }
 
-TEST_CASE("PassThroughPolicy: Thru on, Consume off passes all 16 channels (REQ-3.3-1)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughPolicy: Thru on, Consume off passes all 16 channels (REQ-SEQ-30301)", "[PassThroughFilter]") {
     std::array<LaneParameters, constants::lanes::laneCount> lanes{};
     auto policy = makePassThroughPolicy(makeGlobal(true, false), lanes);
     for (int ch = 1; ch <= constants::midi::channelCount; ++ch) {
@@ -53,7 +53,7 @@ TEST_CASE("PassThroughPolicy: Thru on, Consume off passes all 16 channels (REQ-3
     }
 }
 
-TEST_CASE("PassThroughPolicy: Consume on blocks followed channels even with Thru on (REQ-3.3-2)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughPolicy: Consume on blocks followed channels even with Thru on (REQ-SEQ-30302)", "[PassThroughFilter]") {
     std::array<LaneParameters, constants::lanes::laneCount> lanes{};
     lanes[1].inputMode = InputMode::channel;
     lanes[1].followChannel = 3;
@@ -63,7 +63,7 @@ TEST_CASE("PassThroughPolicy: Consume on blocks followed channels even with Thru
     CHECK(policy.passesNoteOn(2));        // not followed by anything
 }
 
-TEST_CASE("PassThroughPolicy: Consume off lets followed channels pass when Thru on (REQ-3.3-3)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughPolicy: Consume off lets followed channels pass when Thru on (REQ-SEQ-30303)", "[PassThroughFilter]") {
     std::array<LaneParameters, constants::lanes::laneCount> lanes{};
     lanes[1].inputMode = InputMode::channel;
     lanes[1].followChannel = 3;
@@ -72,7 +72,7 @@ TEST_CASE("PassThroughPolicy: Consume off lets followed channels pass when Thru 
     CHECK(policy.passesNoteOn(3));
 }
 
-TEST_CASE("PassThroughPolicy: only CURRENT channel-mode lanes contribute to followed channels (D-25)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughPolicy: only CURRENT channel-mode lanes contribute to followed channels (D-SEQ-25)", "[PassThroughFilter]") {
     std::array<LaneParameters, constants::lanes::laneCount> lanes{};
     lanes[1].inputMode = InputMode::chordFollow;  // not channel mode: its followChannel must not count
     lanes[1].followChannel = 5;
@@ -80,9 +80,9 @@ TEST_CASE("PassThroughPolicy: only CURRENT channel-mode lanes contribute to foll
     CHECK(policy.passesNoteOn(5));
 }
 
-// --- PassThroughFilter::process (REQ-3.3-4..6) ------------------------------------------
+// --- PassThroughFilter::process (REQ-SEQ-30304..REQ-SEQ-30306) ------------------------------------------
 
-TEST_CASE("PassThroughFilter: passed Note-On is remembered and later ends the voice (REQ-3.3-4)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughFilter: passed Note-On is remembered and later ends the voice (REQ-SEQ-30304)", "[PassThroughFilter]") {
     PassThroughFilter filter;
     VoiceRegistry voices;
     OutputEventBuffer output{constants::capacity::outputEventsPerBlock};
@@ -99,7 +99,7 @@ TEST_CASE("PassThroughFilter: passed Note-On is remembered and later ends the vo
     CHECK(voices.soundingCount(passThroughOwner) == 0);
 }
 
-TEST_CASE("PassThroughFilter: a Note-Off is suppressed if its Note-On was blocked (REQ-3.3-4 reverse)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughFilter: a Note-Off is suppressed if its Note-On was blocked (REQ-SEQ-30304 reverse)", "[PassThroughFilter]") {
     PassThroughFilter filter;
     VoiceRegistry voices;
     OutputEventBuffer output{constants::capacity::outputEventsPerBlock};
@@ -116,7 +116,7 @@ TEST_CASE("PassThroughFilter: a Note-Off is suppressed if its Note-On was blocke
     CHECK(output.size() == 0);
 }
 
-TEST_CASE("PassThroughFilter: tracking survives later Consume/follow-channel changes (REQ-3.3-5)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughFilter: tracking survives later Consume/follow-channel changes (REQ-SEQ-30305)", "[PassThroughFilter]") {
     PassThroughFilter filter;
     VoiceRegistry voices;
     OutputEventBuffer output{constants::capacity::outputEventsPerBlock};
@@ -138,7 +138,7 @@ TEST_CASE("PassThroughFilter: tracking survives later Consume/follow-channel cha
     CHECK(voices.soundingCount(passThroughOwner) == 0);
 }
 
-TEST_CASE("PassThroughFilter: sustain pedal (CC64) does not alter Note-Off pass-through (REQ-3.3-6)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughFilter: sustain pedal (CC64) does not alter Note-Off pass-through (REQ-SEQ-30306)", "[PassThroughFilter]") {
     PassThroughFilter filter;
     VoiceRegistry voices;
     OutputEventBuffer output{constants::capacity::outputEventsPerBlock};
@@ -157,7 +157,7 @@ TEST_CASE("PassThroughFilter: sustain pedal (CC64) does not alter Note-Off pass-
     CHECK(countEventsOfKind(output, MidiEventKind::noteOff) == 1);  // Note-Off still passes immediately
 }
 
-// --- Bypass raw-note tracking (REQ-21-2..5) ---------------------------------------------
+// --- Bypass raw-note tracking (REQ-SEQ-210002..REQ-SEQ-210005) ---------------------------------------------
 
 TEST_CASE("PassThroughFilter: clearTracking forgets remembered handles", "[PassThroughFilter]") {
     PassThroughFilter filter;
@@ -191,7 +191,7 @@ TEST_CASE("PassThroughFilter: trackRawNote records held keys during bypass", "[P
     CHECK_FALSE(voices.ownerOf(1, 60).has_value());  // released before bypass ended: not adopted
 }
 
-TEST_CASE("PassThroughFilter: adoptRawNotes adopts without emitting output (REQ-21-4)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughFilter: adoptRawNotes adopts without emitting output (REQ-SEQ-210004)", "[PassThroughFilter]") {
     PassThroughFilter filter;
     filter.trackRawNote(makeNoteOn(0, 1, 64, 90));
 
@@ -202,7 +202,7 @@ TEST_CASE("PassThroughFilter: adoptRawNotes adopts without emitting output (REQ-
     CHECK(voices.soundingCount(passThroughOwner) == 1);
 }
 
-TEST_CASE("PassThroughFilter: a key adopted after bypass passes its later Note-Off (REQ-21-4)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughFilter: a key adopted after bypass passes its later Note-Off (REQ-SEQ-210004)", "[PassThroughFilter]") {
     PassThroughFilter filter;
     filter.trackRawNote(makeNoteOn(0, 1, 64, 90));
 
@@ -216,9 +216,9 @@ TEST_CASE("PassThroughFilter: a key adopted after bypass passes its later Note-O
     CHECK(countEventsOfKind(output, MidiEventKind::noteOff) == 1);
 }
 
-// --- Retrigger vs pass-through (REQ-9.1-5) ----------------------------------------------
+// --- Retrigger vs pass-through (REQ-SEQ-90105) ----------------------------------------------
 
-TEST_CASE("PassThroughFilter: a lane retriggering a passed-through key ends it first (REQ-9.1-5)", "[PassThroughFilter]") {
+TEST_CASE("PassThroughFilter: a lane retriggering a passed-through key ends it first (REQ-SEQ-90105)", "[PassThroughFilter]") {
     PassThroughFilter filter;
     VoiceRegistry voices;
     voices.setVoiceLimit(0, constants::lanes::maximumVoicesPerLane);

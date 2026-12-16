@@ -7,9 +7,9 @@ namespace phu::sequencing {
 using SampleOffset = std::int32_t;
 
 enum class MidiEventKind : std::uint8_t {
-    noteOn,          // data1 = pitch, data2 = velocity (0 allowed on INPUT; normalized by consumers, §3.1)
+    noteOn,          // data1 = pitch, data2 = velocity (0 allowed on INPUT; normalized by consumers, S-SEQ-301)
     noteOff,         // data1 = pitch, data2 = release velocity
-    controlChange    // data1 = controller, data2 = value (the arpeggiator core only receives CC64, D-31)
+    controlChange    // data1 = controller, data2 = value (the arpeggiator core only receives CC64, D-SEQ-31)
 };
 
 struct MidiEvent {

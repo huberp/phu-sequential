@@ -66,7 +66,7 @@ target_sources(phu-sequential PRIVATE ${PHU_PLUGIN_SOURCES})
 
 target_include_directories(phu-sequential PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-# M28 (D-61): debug build that writes a host trace to <Documents>/phu-sequential/host-traces/.
+# M28 (D-SEQ-61): debug build that writes a host trace to <Documents>/phu-sequential/host-traces/.
 option(PHU_ENABLE_HOST_TRACE "Record host blocks, transport and MIDI to a trace file (debugging only)" OFF)
 if(PHU_ENABLE_HOST_TRACE)
     target_compile_definitions(phu-sequential PRIVATE PHU_HOST_TRACE=1)

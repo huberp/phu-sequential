@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-// The only place spelling parameter IDs (M20, sec. 12). Lane IDs use user-visible lane numbers 1..8.
+// The only place spelling parameter IDs (M20, S-SEQ-12). Lane IDs use user-visible lane numbers 1..8.
 namespace phu::plugin::parameter_ids {
 
 inline constexpr std::string_view thru = "thru";
@@ -16,7 +16,7 @@ inline constexpr std::string_view bypass = "bypass";
 enum class LaneParameter : std::uint8_t {
     mute, latch, inputMode, followIndex, followChannel, outputChannel, transpose,
     gate, timingSource, baseTiming, subdivision, swing, stepCount, velocityMode,
-    restartMode, restartQuantize  // appended (D-68): existing enumerators keep their values
+    restartMode, restartQuantize  // appended (D-SEQ-68): existing enumerators keep their values
 };
 
 inline constexpr int laneParameterCount = 16;

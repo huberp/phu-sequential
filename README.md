@@ -13,7 +13,7 @@ A VST3 MIDI effect arpeggiator sequencer. See [spec/README.md](spec/README.md) f
 - For Windows: Visual Studio 2022 with C++ workload
 
 Windows installer builds use Inno Setup 6.6, which is free to use for this
-project (see [D-69](docs/architecture/10-design-decisions.md) and the
+project (see [D-SEQ-69](docs/architecture/10-design-decisions.md) and the
 [installer design](docs/architecture/13-installers.md#135-windows-installer-toolkit)
 for licensing notes and redistribution obligations). Installer release
 integration is not yet implemented.
@@ -167,7 +167,7 @@ Each plugin instance then writes
 PHU_HOST_TRACE_FILE=/path/to/trace.txt ./SequentialAdapterTests "[.host-trace-replay]"
 ```
 
-See [docs/architecture/06-juce-adapter.md](docs/architecture/06-juce-adapter.md) §6.8.
+See [docs/architecture/06-juce-adapter.md](docs/architecture/06-juce-adapter.md) S-SEQ-1000608.
 
 ## Linux-Specific Setup
 

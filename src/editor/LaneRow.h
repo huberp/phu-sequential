@@ -19,14 +19,14 @@ namespace phu::plugin::editor {
 // One lane: sidebar + control strip | text grid field above the step display; lane number badge in lane color. [MT]
 class LaneRow final : public juce::Component {
 public:
-    // Creates a lane row with a callback for its transient solo control (spec sec. 4.7).
+    // Creates a lane row with a callback for its transient solo control (spec S-SEQ-407).
     LaneRow(juce::AudioProcessorValueTreeState&, LaneEditHistory&, int laneIndex,
             LaneControlStrip::SoloClickHandler);
 
     // Updates the visual mute and solo states from the current parameters and solo mask.
     void update(const arpeggiator::LaneParameters&, const arpeggiator::LaneDocument&,
                 const arpeggiator::LaneDisplayGeometry&, std::uint32_t soloMask);
-    // Drag-and-drop reordering (sec. 14): dragging the badge asks to move by a number of rows; the row itself
+    // Drag-and-drop reordering (S-SEQ-14): dragging the badge asks to move by a number of rows; the row itself
     // never changes the order.
     using MoveHandler = std::function<void(int fromLane, int rowOffset)>;
     void setMoveHandlers(MoveHandler dropHandler, LaneControlStrip::MoveHandler stepHandler);

@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstdint>
 
-// The single beats->samples boundary (§10, §16.2, §17). Pure, header-only.
+// The single beats->samples boundary (S-SEQ-10, S-SEQ-1602, S-SEQ-17). Pure, header-only.
 namespace phu::sequencing {
 
 using SampleOffset = std::int32_t;
@@ -29,7 +29,7 @@ using SampleOffset = std::int32_t;
     return samples / samplesPerBeat;
 }
 
-// D-15/D-60: ceil((beat - blockStartBeat) * samplesPerBeat - sampleRoundingEpsilon), i.e. the first sample at or
+// D-SEQ-15/D-SEQ-60: ceil((beat - blockStartBeat) * samplesPerBeat - sampleRoundingEpsilon), i.e. the first sample at or
 // after the beat, clamped to [0, numSamples-1] (returns 0 when numSamples <= 0). Rounding up keeps a host event
 // for the same musical position (floored, rounded or ceiled by the host) at or before the generated event.
 [[nodiscard]] inline SampleOffset beatToSampleOffset(Beats beat, Beats blockStartBeat,
@@ -45,7 +45,7 @@ using SampleOffset = std::int32_t;
     return static_cast<SampleOffset>(clampedOffset);
 }
 
-// D-59: sample offset in a host block at which a looping host jumps from loopEndBeat back to the loop
+// D-SEQ-59: sample offset in a host block at which a looping host jumps from loopEndBeat back to the loop
 // start: ceil((loopEndBeat - blockStartBeat) * samplesPerBeat - sampleRoundingEpsilon), i.e. the first
 // sample at or after the loop end. -1 if the block does not cross the loop end inside (0, numSamples).
 [[nodiscard]] inline int loopWrapSampleOffset(Beats blockStartBeat, Beats loopStartBeat, Beats loopEndBeat,

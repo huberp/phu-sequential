@@ -6,13 +6,13 @@
 #include <set>
 #include <string>
 
-// M21 core part: PatternDocument (sec. 5.3, 12, 13, 20, #14).
+// M21 core part: PatternDocument (S-SEQ-503, 12, 13, 20, #14).
 
 using namespace phu::arpeggiator;
 using namespace phu::sequencing;
 using namespace phu::sequencing::constants;
 
-TEST_CASE("PatternDocument: default colors follow the palette in lane order", "[M21][REQ-4-5][REQ-20-4]") {
+TEST_CASE("PatternDocument: default colors follow the palette in lane order", "[M21][REQ-SEQ-40005][REQ-SEQ-200004]") {
     std::set<std::uint32_t> distinct;
     for (int i = 0; i < lanes::laneCount; ++i) {
         const auto color = defaultLaneColor(i);
@@ -24,7 +24,7 @@ TEST_CASE("PatternDocument: default colors follow the palette in lane order", "[
     CHECK(distinct.size() == static_cast<std::size_t>(lanes::laneCount));
 }
 
-TEST_CASE("PatternDocument: changing one lane color leaves the others unchanged", "[M21][REQ-4-6]") {
+TEST_CASE("PatternDocument: changing one lane color leaves the others unchanged", "[M21][REQ-SEQ-40006]") {
     PatternDocument document;
     const PatternDocument before = document;
     document.setLaneColor(2, LaneColor{1, 2, 3});
@@ -36,7 +36,7 @@ TEST_CASE("PatternDocument: changing one lane color leaves the others unchanged"
     }
 }
 
-TEST_CASE("PatternDocument: an invalid text grid is stored but not applied", "[M21][REQ-5.3-2]") {
+TEST_CASE("PatternDocument: an invalid text grid is stored but not applied", "[M21][REQ-SEQ-50302]") {
     PatternDocument document;
     REQUIRE(document.setTextGridText(0, "1/8, 1/4").isValid());
     const auto applied = document.lane(0).pattern.appliedTextGrid;
@@ -47,7 +47,7 @@ TEST_CASE("PatternDocument: an invalid text grid is stored but not applied", "[M
     CHECK(document.lane(0).pattern.appliedTextGrid == applied);
 }
 
-TEST_CASE("PatternDocument: step count invariant resets slots beyond the effective count", "[M21][REQ-5.4-1]") {
+TEST_CASE("PatternDocument: step count invariant resets slots beyond the effective count", "[M21][REQ-SEQ-50401]") {
     PatternDocument document;
     document.setStepEnabled(0, 20, false);
     document.setStepValue(0, 20, VelocityMode::byStep, 5);

@@ -2,7 +2,7 @@
 
 #include <cstddef>
 
-// REQ-17-1: verifies that a scope (typically one or a few SequencerCore::processBlock calls)
+// REQ-SEQ-170001: verifies that a scope (typically one or a few SequencerCore::processBlock calls)
 // performs zero heap allocations. Implemented by replacing the global operator new/delete with
 // counting versions (tests/support/AllocationGuard.cpp); this is standard, portable C++ and
 // works identically on every CI platform (Windows/Linux/macOS, any compiler), unlike relying on

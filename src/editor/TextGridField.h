@@ -10,8 +10,8 @@
 
 namespace phu::plugin::editor {
 
-// Editable text grid of one lane; invalid entries are overlaid in red (sec. 5.3). Editable regardless of the
-// Timing Source (sec. 14). [MT]
+// Editable text grid of one lane; invalid entries are overlaid in red (S-SEQ-503). Editable regardless of the
+// Timing Source (S-SEQ-14). [MT]
 class TextGridField final : public juce::Component {
 public:
     TextGridField(LaneEditHistory&, int laneIndex);

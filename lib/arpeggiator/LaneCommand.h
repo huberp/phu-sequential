@@ -5,7 +5,7 @@
 
 namespace phu::arpeggiator {
 
-// Implemented by the adapter over PatternStore + APVTS (D-55); keeps commands JUCE-free. [MT]
+// Implemented by the adapter over PatternStore + APVTS (D-SEQ-55); keeps commands JUCE-free. [MT]
 class LaneStateAccess {
 public:
     virtual ~LaneStateAccess() = default;
@@ -13,7 +13,7 @@ public:
     virtual void set(int laneIndex, const LaneState&) = 0;
 };
 
-// Command modifying one lane (sec. 23.3). execute() captures the lane as memento, applies doExecute() and
+// Command modifying one lane (S-SEQ-2303). execute() captures the lane as memento, applies doExecute() and
 // writes the result back; undo() writes the memento back. [MT]
 class LaneCommand : public sequencing::Command {
 public:

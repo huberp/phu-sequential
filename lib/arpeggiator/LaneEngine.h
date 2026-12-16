@@ -54,7 +54,7 @@ public:
         bool releaseVoices,
         LaneContext& context) noexcept;
 
-    // Restart (spec 4.9, D-68): a restart is a second timeline event; it re-anchors step 0 at its boundary.
+    // Restart (spec 4.9, D-SEQ-68): a restart is a second timeline event; it re-anchors step 0 at its boundary.
     void onHeldNotesChanged(sequencing::SampleOffset offset, LaneContext& context) noexcept;
 
     [[nodiscard]] sequencing::Beats nextTimelineBeat() const noexcept;
@@ -154,7 +154,7 @@ private:
     NextStepStart nextStepStart_{};
     int currentStepIndex_ = -1;
     std::optional<sequencing::SourceNote> lastObservedSource_;
-    std::bitset<sequencing::constants::midi::pitchCount> lastObservedPitches_;  // RestartMode::chordChange (D-68)
+    std::bitset<sequencing::constants::midi::pitchCount> lastObservedPitches_;  // RestartMode::chordChange (D-SEQ-68)
     bool restartAtNextStep_ = false;                  // pending restart, RestartQuantize::nextStep
     std::optional<sequencing::Beats> restartImmediateBeat_;  // pending restart, RestartQuantize::immediate
     std::optional<sequencing::SourceNote> latchMemory_;
